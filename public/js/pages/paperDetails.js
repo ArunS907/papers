@@ -18,9 +18,8 @@ const urlInput = document.getElementById('url-input');
 const abstractInput = document.getElementById('abstract-input');
 const notesInput = document.getElementById('notes-input');
 
-const allFields = [
-  titleInput, authorInput, pubdateInput, categoryInput, statusInput,
-  doiInput, tagsInput, urlInput, abstractInput, notesInput
+const personalFields = [
+  categoryInput, statusInput, tagsInput, notesInput
 ];
 
 const editBtn = document.getElementById('edit-btn');
@@ -59,7 +58,7 @@ function fillForm(data){
 }
 
 function setEditing(isEditing){
-  allFields.forEach(f => { f.disabled = !isEditing; });
+  personalFields.forEach(f => { f.disabled = !isEditing; });
   editBtn.hidden = isEditing;
   saveBtn.hidden = !isEditing;
   cancelBtn.hidden = !isEditing;
@@ -101,15 +100,9 @@ detailsForm.addEventListener('submit', async (e) => {
   errorNote.style.display = 'none';
 
   const payload = {
-    title: titleInput.value.trim(),
-    author: authorInput.value.trim(),
-    publicationDate: pubdateInput.value.trim(),
     category: categoryInput.value.trim(),
     readingStatus: statusInput.value,
-    doi: doiInput.value.trim(),
     tags: tagsInput.value,
-    url: urlInput.value.trim(),
-    abstract: abstractInput.value.trim(),
     notes: notesInput.value.trim()
   };
 

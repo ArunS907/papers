@@ -138,21 +138,45 @@ exports.getPaperById = async (req, res) => {
 
 exports.updatePaper = async (req, res) => {
   try {
-    const {
-      title, author, publicationDate, doi, url, abstract,
-      category, tags, readingStatus, notes
-    } = req.body;
+    // The route ID identifies a personal library entry, never a shared Paper.
+    if (!/^[a-fA-F0-9]{24}$/.test(req.params.id)) {
+      return res.status(404).json({ error: 'Paper not found in your library.' });
+    }
 
     const entry = await UserPaper.findOne({
       _id: req.params.id,
       userId: req.user._id
-    });
+    }).populate('paperId');
 
-    if (!entry) {
+    if (!entry || !entry.paperId) {
       return res.status(404).json({ error: 'Paper not found in your library.' });
     }
 
+    const editableFields = ['category', 'tags', 'readingStatus', 'notes'];
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      return res.status(400).json({ error: 'An object containing personal library fields is required.' });
+    }
+    if (Object.keys(req.body).some(field => !editableFields.includes(field))) {
+      return res.status(400).json({
+        error: 'Only category, tags, readingStatus, and notes may be edited. Shared paper metadata, ownership, and other fields are read-only.'
+      });
+    }
+
+    const { category, tags, readingStatus, notes } = req.body;
     const validStatuses = ['to-read', 'in-progress', 'completed', 'dnf', 'dropped'];
+    if (category !== undefined && (typeof category !== 'string' || !category.trim())) {
+      return res.status(400).json({ error: 'Category must be a non-empty string.' });
+    }
+    if (notes !== undefined && typeof notes !== 'string') {
+      return res.status(400).json({ error: 'Notes must be a string.' });
+    }
+    if (tags !== undefined && typeof tags !== 'string' &&
+        !(Array.isArray(tags) && tags.every(tag => typeof tag === 'string'))) {
+      return res.status(400).json({ error: 'Tags must be a comma-separated string or an array of strings.' });
+    }
+    if (readingStatus !== undefined && !validStatuses.includes(readingStatus)) {
+      return res.status(400).json({ error: 'Invalid reading status.' });
+    }
 
     if (category !== undefined) entry.category = category.trim();
     if (notes !== undefined) entry.personalNotes = notes;
@@ -174,22 +198,11 @@ exports.updatePaper = async (req, res) => {
 
     await entry.save();
 
-    const paper = await Paper.findById(entry.paperId);
-    if (paper) {
-      if (title !== undefined && title.trim()) paper.title = title.trim();
-      if (author !== undefined && author.trim()) {
-        paper.authors = author.split(',').map(a => a.trim()).filter(Boolean);
-      }
-      if (publicationDate !== undefined) paper.publicationDate = publicationDate;
-      if (doi !== undefined) paper.doi = doi.trim();
-      if (url !== undefined) paper.url = url.trim();
-      if (abstract !== undefined) paper.abstract = abstract.trim();
-      await paper.save();
-    }
-
-    const freshEntry = await UserPaper.findById(entry._id).populate('paperId');
-    res.json(shapeEntry(freshEntry, freshEntry.paperId));
+    res.json(shapeEntry(entry, entry.paperId));
   } catch (err) {
+    if (err.name === 'ValidationError') {
+      return res.status(400).json({ error: 'Invalid personal library fields.' });
+    }
     console.error('updatePaper error:', err);
     res.status(500).json({ error: 'Could not update the paper. Please try again.' });
   }
