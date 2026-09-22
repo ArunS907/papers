@@ -155,7 +155,8 @@ test('paper routes require authentication before update registration', () => {
   const updatePaper = () => {};
   loadModule('server/routes/paperRoutes.js', {
     express: { Router: () => router }, '../middleware/authMiddleware': auth,
-    '../controllers/paperController': { updatePaper }
+    '../controllers/paperController': { updatePaper },
+    '../controllers/paperVerificationController': { verifyDoi() {} }
   });
   assert.deepEqual(calls[0], ['use', auth.ensureAuthenticated]);
   assert.ok(calls.some(call => call[0] === 'put' && call[1] === '/:id' && call[2] === updatePaper));

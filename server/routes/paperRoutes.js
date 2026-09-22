@@ -2,9 +2,11 @@ const express = require('express');
 const router = express.Router();
 const { ensureAuthenticated } = require('../middleware/authMiddleware');
 const paperController = require('../controllers/paperController');
+const { verifyDoi } = require('../controllers/paperVerificationController');
 
 router.use(ensureAuthenticated);
 
+router.post('/verify-doi', verifyDoi);
 router.post('/', paperController.createPaper);
 router.get('/', paperController.getMyPapers);
 router.get('/search', paperController.searchPapers);
