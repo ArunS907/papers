@@ -61,7 +61,10 @@ const CogniShelfUI = (() => {
     btn.setAttribute("aria-pressed", activeFilter === key ? "true" : "false");
     if (dotColor){
       btn.style.color = activeFilter === key ? "var(--ink)" : dotColor;
-      btn.innerHTML = '<span class="dot" style="background:' + dotColor + '"></span>' + label;
+      const dot = document.createElement("span");
+      dot.className = "dot";
+      dot.style.background = dotColor;
+      btn.append(dot, label);
     } else {
       btn.textContent = label;
     }
@@ -90,7 +93,10 @@ const CogniShelfUI = (() => {
       const label = document.createElement("h3");
       label.className = "shelf-label";
       label.style.setProperty("--accent", colorFor(cat));
-      label.innerHTML = cat + ' <span class="count">(' + items.length + ')</span>';
+      const count = document.createElement("span");
+      count.className = "count";
+      count.textContent = '(' + items.length + ')';
+      label.append(cat + ' ', count);
       shelf.appendChild(label);
 
       const row = document.createElement("div");
@@ -127,9 +133,12 @@ const CogniShelfUI = (() => {
 
     const meta = document.createElement("p");
     meta.className = "paper-meta";
-    meta.innerHTML =
-      '<span>' + (p.shelfmark || "") + '</span>' +
-      '<span class="status-badge">' + statusSymbol(p.readingStatus) + '</span>';
+    const shelfmark = document.createElement("span");
+    shelfmark.textContent = p.shelfmark || "";
+    const status = document.createElement("span");
+    status.className = "status-badge";
+    status.textContent = statusSymbol(p.readingStatus);
+    meta.append(shelfmark, status);
 
     card.appendChild(removeBtn);
     card.appendChild(title);

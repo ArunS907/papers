@@ -188,9 +188,15 @@ function renderPaperCard(p, categoryIconMap) {
 
   const catRow = document.createElement('div');
   catRow.className = 'card-category-row';
-  catRow.innerHTML =
-    `<i class="ti ${tiClassForIconId(iconId)}" style="color:${accent};" aria-hidden="true"></i>` +
-    `<span class="card-category-label" style="color:${accent};">${p.category}</span>`;
+  const categoryIcon = document.createElement('i');
+  categoryIcon.className = `ti ${tiClassForIconId(iconId)}`;
+  categoryIcon.style.color = accent;
+  categoryIcon.setAttribute('aria-hidden', 'true');
+  const categoryLabel = document.createElement('span');
+  categoryLabel.className = 'card-category-label';
+  categoryLabel.style.color = accent;
+  categoryLabel.textContent = p.category;
+  catRow.append(categoryIcon, categoryLabel);
   card.appendChild(catRow);
 
   const body = document.createElement('div');
@@ -216,9 +222,18 @@ function renderPaperCard(p, categoryIconMap) {
   const meta = document.createElement('div');
   meta.className = 'paper-meta';
   const dateText = p.publicationDate || (p.dateAdded ? new Date(p.dateAdded).getFullYear() : '');
-  meta.innerHTML =
-    `<span><i class="ti ti-calendar" aria-hidden="true"></i> ${dateText}</span>` +
-    `<span class="status-badge"><i class="ti ${statusIconClass(p.readingStatus)}" aria-hidden="true"></i> ${statusLabel(p.readingStatus)}</span>`;
+  const date = document.createElement('span');
+  const dateIcon = document.createElement('i');
+  dateIcon.className = 'ti ti-calendar';
+  dateIcon.setAttribute('aria-hidden', 'true');
+  date.append(dateIcon, ` ${dateText}`);
+  const status = document.createElement('span');
+  status.className = 'status-badge';
+  const statusIcon = document.createElement('i');
+  statusIcon.className = `ti ${statusIconClass(p.readingStatus)}`;
+  statusIcon.setAttribute('aria-hidden', 'true');
+  status.append(statusIcon, ` ${statusLabel(p.readingStatus)}`);
+  meta.append(date, status);
   card.appendChild(meta);
 
   const actions = document.createElement('div');

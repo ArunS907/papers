@@ -35,12 +35,20 @@ function populateCategoryDropdown(){
     item.className = "popover-item" + (categoryFilter === cat ? " active" : "");
     const accent = colorFor(cat);
     const tiClass = tiClassForIconId(iconIdFor(cat, categoryIconMap));
-    item.innerHTML = `<i class="ti ${tiClass}" style="color:${accent};" aria-hidden="true"></i>${cat}`;
+    const icon = document.createElement("i");
+    icon.className = `ti ${tiClass}`;
+    icon.style.color = accent;
+    icon.setAttribute("aria-hidden", "true");
+    item.append(icon, cat);
     item.addEventListener("click", () => {
       categoryFilter = cat;
       closeCategoryDropdown();
       setAllPapersActive(false);
-      categoryToggleBtn.innerHTML = `<i class="ti ${tiClass}" style="color:currentColor;" aria-hidden="true"></i> ${cat} ▾`;
+      const selectedIcon = document.createElement("i");
+      selectedIcon.className = `ti ${tiClass}`;
+      selectedIcon.style.color = "currentColor";
+      selectedIcon.setAttribute("aria-hidden", "true");
+      categoryToggleBtn.replaceChildren(selectedIcon, ` ${cat} ▾`);
       render();
     });
     categoryDropdown.appendChild(item);
@@ -128,7 +136,10 @@ function render(){
 
     const label = document.createElement("h3");
     label.className = "shelf-label";
-    label.innerHTML = `${cat} <span class="count">(${items.length})</span>`;
+    const count = document.createElement("span");
+    count.className = "count";
+    count.textContent = `(${items.length})`;
+    label.append(`${cat} `, count);
     head.appendChild(label);
 
     if (!isSearching && items.length > SHELF_CAP) {
