@@ -1,0 +1,15 @@
+const express = require('express');
+const router = express.Router();
+const { ensureAuthenticated } = require('../middleware/authMiddleware');
+const paperController = require('../controllers/paperController');
+
+router.use(ensureAuthenticated);
+
+router.post('/', paperController.createPaper);
+router.get('/', paperController.getMyPapers);
+router.get('/search', paperController.searchPapers);
+router.get('/:id', paperController.getPaperById);
+router.put('/:id', paperController.updatePaper);
+router.delete('/:id', paperController.deletePaper);
+
+module.exports = router;

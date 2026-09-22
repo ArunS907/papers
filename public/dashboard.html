@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CogniShelf — Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="masthead-brand">
+        <img src="assets/logo.svg" alt="CogniShelf logo" class="brand-mark">
+        <h1>CogniShelf</h1>
+      </div>
+
+      <div class="nav-search">
+        <label for="nav-search-input" class="visually-hidden">Search your library</label>
+        <div class="search-input-wrap">
+          <input type="text" id="nav-search-input" placeholder="Search your library…" aria-label="Search your library" autocomplete="off">
+          <button type="button" class="search-clear-btn" id="search-clear-btn" aria-label="Clear search" hidden>×</button>
+        </div>
+      </div>
+
+      <div class="masthead-actions">
+        <img id="user-avatar" class="user-avatar" alt="" referrerpolicy="no-referrer" hidden>
+        <span class="user-name" id="user-name"></span>
+        <div class="popover-wrap">
+          <button class="btn-ghost icon-btn" id="settings-toggle-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="settings-dropdown" aria-label="Settings" title="Settings">
+            <i class="ti ti-settings" aria-hidden="true"></i>
+          </button>
+          <div class="popover-panel" id="settings-dropdown" hidden>
+            <a href="manage-categories.html" class="popover-item"><i class="ti ti-tags" aria-hidden="true"></i>Manage categories</a>
+            <a href="https://www.linkedin.com/in/arun-s-70212b170" target="_blank" rel="noopener noreferrer" class="popover-item"><i class="ti ti-brand-linkedin" aria-hidden="true"></i>Contact developer</a>
+          </div>
+        </div>
+        <button id="logout-btn" class="btn-ghost">Sign out</button>
+      </div>
+    </div>
+  </header>
+  <script>
+    (function(){
+      const btn = document.getElementById('settings-toggle-btn');
+      const panel = document.getElementById('settings-dropdown');
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = !panel.hidden;
+        panel.hidden = isOpen;
+        btn.setAttribute('aria-expanded', String(!isOpen));
+      });
+      document.addEventListener('click', (e) => {
+        if (!panel.hidden && !e.target.closest('.popover-wrap')) {
+          panel.hidden = true;
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    })();
+  </script>
+
+  <main class="container-fluid dashboard-grid">
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <section class="dash-section" aria-labelledby="reading-heading">
+          <div class="dash-section-head">
+            <h2 id="reading-heading">Currently Reading</h2>
+            <a href="library.html" class="view-more-link">View library →</a>
+          </div>
+          <div id="reading-list" class="shelf-row"></div>
+          <p class="empty-state-inline" id="reading-empty">Nothing in progress yet.</p>
+        </section>
+
+        <section class="dash-section" aria-labelledby="recent-heading">
+          <div class="dash-section-head">
+            <h2 id="recent-heading">Recently Added</h2>
+            <a href="library.html" class="view-more-link">View library →</a>
+          </div>
+          <div id="recent-list" class="shelf-row"></div>
+          <p class="empty-state-inline" id="recent-empty">
+            Your research shelf is empty. Use the + button to add your first paper.
+          </p>
+        </section>
+      </div>
+
+      <div class="col-lg-4">
+        <section class="stats-panel" aria-labelledby="overview-heading">
+          <h2 id="overview-heading">Research Overview</h2>
+          <dl class="stat-list">
+            <div class="stat-row">
+              <dt>Total Papers</dt>
+              <dd id="stat-total">0</dd>
+            </div>
+            <div class="stat-row">
+              <dt>○ To Read</dt>
+              <dd id="stat-to-read">0</dd>
+            </div>
+            <div class="stat-row">
+              <dt>◐ In Progress</dt>
+              <dd id="stat-in-progress">0</dd>
+            </div>
+            <div class="stat-row">
+              <dt>✓ Completed</dt>
+              <dd id="stat-completed">0</dd>
+            </div>
+            <div class="stat-row">
+              <dt>Read This Month</dt>
+              <dd id="stat-this-month">0</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <button id="fab-add" class="fab-add" aria-haspopup="dialog" aria-controls="add-choice-modal">
+    <span aria-hidden="true">+</span>
+    <span class="visually-hidden">Add a paper</span>
+  </button>
+
+  <div class="modal-backdrop" id="add-choice-modal" role="dialog" aria-modal="true" aria-labelledby="add-choice-title" hidden>
+    <div class="modal-panel modal-panel-sm">
+      <button class="modal-close" data-close-modal aria-label="Close">×</button>
+      <p class="eyebrow">Add a paper</p>
+      <h2 id="add-choice-title">How would you like to add it?</h2>
+      <div class="add-choice-buttons">
+        <button class="btn-brass" id="choose-manual">Add Manually</button>
+        <button class="btn-ghost" id="choose-search" style="border-color: var(--ink-soft, #5B6459); color: inherit;">
+          Search Academic Databases
+        </button>
+      </div>
+      <p class="ticket-footnote">Search draws on OpenAlex. Crossref and Semantic Scholar are coming in a later phase.</p>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="manual-add-modal" role="dialog" aria-modal="true" aria-labelledby="manual-add-title" hidden>
+    <div class="modal-panel">
+      <button class="modal-close" data-close-modal aria-label="Close">×</button>
+      <p class="eyebrow" id="manual-add-eyebrow">Accession slip</p>
+      <h2 id="manual-add-title">Add a paper to the desk</h2>
+
+      <form id="paper-form">
+        <div class="field">
+          <label for="title-input">Paper / journal title <span aria-hidden="true">*</span></label>
+          <input type="text" class="form-control" id="title-input" placeholder="e.g. Attention Is All You Need" required>
+        </div>
+        <div class="field">
+          <label for="author-input">Author(s) <span aria-hidden="true">*</span></label>
+          <input type="text" class="form-control" id="author-input" placeholder="e.g. Vaswani et al." required>
+        </div>
+        <div class="field">
+          <label for="pubdate-input">Publication date / year <span aria-hidden="true">*</span></label>
+          <input type="text" class="form-control" id="pubdate-input" placeholder="e.g. 2017" required>
+        </div>
+        <div class="field">
+          <label for="category-input">Category / field <span aria-hidden="true">*</span></label>
+          <input type="text" class="form-control" id="category-input" list="category-options" placeholder="Choose or type one" required>
+          <datalist id="category-options"></datalist>
+        </div>
+        <div class="field">
+          <label for="status-input">Reading status <span aria-hidden="true">*</span></label>
+          <select class="form-control" id="status-input" required>
+            <option value="to-read">○ To Read</option>
+            <option value="in-progress">◐ In Progress</option>
+            <option value="completed">✓ Completed</option>
+            <option value="dnf">× DNF</option>
+            <option value="dropped">× Dropped</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="doi-input">DOI <span class="optional-tag">(optional)</span></label>
+          <input type="text" class="form-control" id="doi-input" placeholder="e.g. 10.1000/xyz123">
+        </div>
+        <div class="field">
+          <label for="tags-input">Tags <span class="optional-tag">(optional, comma separated)</span></label>
+          <input type="text" class="form-control" id="tags-input" placeholder="e.g. transformers, attention">
+        </div>
+        <div class="field">
+          <label for="url-input">URL <span class="optional-tag">(optional)</span></label>
+          <input type="url" class="form-control" id="url-input" placeholder="https://…">
+        </div>
+        <div class="field">
+          <label for="abstract-input">Abstract <span class="optional-tag">(optional)</span></label>
+          <textarea class="form-control" id="abstract-input" rows="3"></textarea>
+        </div>
+        <div class="field">
+          <label for="notes-input">Personal notes <span class="optional-tag">(optional)</span></label>
+          <textarea class="form-control" id="notes-input" rows="3"></textarea>
+        </div>
+
+        <button type="submit" class="btn-brass" style="width:100%;">Shelve it</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="academic-search-modal" role="dialog" aria-modal="true" aria-labelledby="academic-search-title" hidden>
+    <div class="modal-panel">
+      <button class="modal-close" data-close-modal aria-label="Close">×</button>
+      <p class="eyebrow">Search academic databases</p>
+      <h2 id="academic-search-title">Find a paper</h2>
+
+      <form id="academic-search-form" style="display:flex; gap:0.5rem; margin-bottom:0.25rem;">
+        <input type="text" class="form-control" id="academic-search-input" placeholder="Search by title, author, or topic…" required style="flex:1;">
+        <button type="submit" class="btn-brass" style="flex-shrink:0; padding:0.6rem 1rem;">Search</button>
+      </form>
+
+      <p class="search-status-note" id="academic-search-status"></p>
+      <div class="search-results-list" id="academic-search-results"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="icon-picker-modal" role="dialog" aria-modal="true" aria-labelledby="icon-picker-title" hidden>
+    <div class="modal-panel modal-panel-sm">
+      <button class="modal-close" data-close-modal aria-label="Close">×</button>
+      <p class="eyebrow">New category</p>
+      <h2 id="icon-picker-title">Choose an icon</h2>
+      <p class="ticket-footnote" style="margin-top:0;">Optional. You can add or change one later from Manage categories.</p>
+      <div class="icon-picker-grid" id="icon-picker-grid"></div>
+      <div style="display:flex; gap:0.6rem;">
+        <button type="button" class="btn-ghost" id="icon-skip-btn" style="flex:1;">Skip for now</button>
+        <button type="button" class="btn-brass" id="icon-use-btn" style="flex:1;">Use this icon</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/utils/shared.js"></script>
+  <script src="js/pages/dashboard.js"></script>
+</body>
+</html>

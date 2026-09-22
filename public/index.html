@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CogniShelf — Your Research, Organized</title>
+  <meta name="description" content="CogniShelf is a personal research paper and academic journal tracker. Find, save, organize, and remember what you read.">
+  <meta property="og:title" content="CogniShelf">
+  <meta property="og:description" content="Find research. Build your library. Track what you read. Remember what you learn.">
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="login-page">
+
+  <svg class="login-bg-watermark" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+    <!-- neural network nodes -->
+    <g stroke="#F1EAD6" stroke-width="1" fill="none" opacity="0.08">
+      <circle cx="90" cy="90" r="4"/><circle cx="150" cy="130" r="4"/><circle cx="60" cy="170" r="4"/>
+      <circle cx="150" cy="60" r="4"/><circle cx="210" cy="110" r="4"/>
+      <line x1="90" y1="90" x2="150" y2="130"/><line x1="150" y1="130" x2="60" y2="170"/>
+      <line x1="90" y1="90" x2="150" y2="60"/><line x1="150" y1="60" x2="210" y2="110"/>
+      <line x1="150" y1="130" x2="210" y2="110"/>
+    </g>
+    <!-- DNA helix -->
+    <g stroke="#F1EAD6" stroke-width="1.1" fill="none" opacity="0.07">
+      <path d="M1080 480 Q1115 498 1080 516 Q1045 534 1080 552 Q1115 570 1080 588"/>
+      <path d="M1132 480 Q1097 498 1132 516 Q1167 534 1132 552 Q1097 570 1132 588"/>
+      <line x1="1087" y1="483" x2="1125" y2="483"/><line x1="1087" y1="516" x2="1125" y2="516"/>
+      <line x1="1087" y1="552" x2="1125" y2="552"/><line x1="1087" y1="585" x2="1125" y2="585"/>
+    </g>
+    <!-- orbit rings -->
+    <g stroke="#F1EAD6" stroke-width="1" fill="none" opacity="0.06">
+      <circle cx="1100" cy="140" r="55"/><circle cx="1100" cy="140" r="82"/>
+    </g>
+    <!-- math symbols -->
+    <g fill="#F1EAD6" opacity="0.09" font-family="Georgia, serif">
+      <text x="1000" y="620" font-size="26">&#960;</text>
+      <text x="60" y="600" font-size="22">&#8734;</text>
+      <text x="1140" y="640" font-size="20">&#931;</text>
+      <text x="30" y="450" font-size="24">&#8734;</text>
+      <text x="640" y="60" font-size="20">&#8747;</text>
+    </g>
+    <!-- clock -->
+    <g stroke="#F1EAD6" stroke-width="1" fill="none" opacity="0.07">
+      <circle cx="960" cy="610" r="14"/>
+      <path d="M960 596 L960 588 M974 610 L982 610 M960 624 L960 632 M946 610 L938 610" stroke-width="1"/>
+    </g>
+    <!-- leaf (biology) -->
+    <g stroke="#F1EAD6" stroke-width="1" fill="none" opacity="0.07">
+      <circle cx="150" cy="480" r="11"/>
+      <path d="M150 469 L150 462 M161 480 L168 480 M150 491 L150 498 M139 480 L132 480" stroke-width="0.9"/>
+    </g>
+    <!-- cup/mug -->
+    <g stroke="#F1EAD6" stroke-width="1.1" fill="none" stroke-linecap="round" opacity="0.07">
+      <circle cx="90" cy="620" r="16"/>
+      <path d="M74 630 Q90 650 106 630" stroke-width="1"/>
+    </g>
+    <!-- corner brackets -->
+    <g stroke="#F1EAD6" stroke-width="1" fill="none" opacity="0.06">
+      <path d="M40 30 h16 M48 22 v16"/>
+      <path d="M1140 30 h16 M1148 22 v16"/>
+      <path d="M1160 250 h14 M1167 243 v14"/>
+      <path d="M20 250 h14 M27 243 v14"/>
+    </g>
+    <!-- notebook lines -->
+    <g stroke="#F1EAD6" stroke-width="1" fill="none" opacity="0.07">
+      <circle cx="530" cy="640" r="13"/>
+      <path d="M523 636 h14 M523 641 h14 M523 646 h9" stroke-width="0.9"/>
+    </g>
+    <!-- bow / ribbon -->
+    <g stroke="#F1EAD6" stroke-width="1" fill="none" opacity="0.06">
+      <path d="M1040 30 Q1055 15 1070 30 Q1055 45 1040 30 Z"/>
+      <path d="M1055 30 v-14"/>
+    </g>
+    <!-- molecule -->
+    <g stroke="#F1EAD6" stroke-width="1" fill="none" opacity="0.06">
+      <ellipse cx="200" cy="30" rx="20" ry="8" transform="rotate(20 200 30)"/>
+      <ellipse cx="200" cy="30" rx="20" ry="8" transform="rotate(80 200 30)"/>
+    </g>
+    <!-- flask (chemistry) -->
+    <g stroke="#F1EAD6" stroke-width="1.1" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.08">
+      <path d="M640 460 h20 M645 460 v25 l-15 30 h30 l-15 -30" />
+    </g>
+    <!-- scale (law) -->
+    <g stroke="#F1EAD6" stroke-width="1" fill="none" stroke-linecap="round" opacity="0.07">
+      <path d="M300 570 v-30 M285 540 h30"/>
+      <path d="M270 555 l15 -15 15 15" />
+      <path d="M300 555 l15 -15 15 15" />
+      <circle cx="278" cy="562" r="7"/>
+      <circle cx="322" cy="562" r="7"/>
+    </g>
+    <!-- globe (social sciences) -->
+    <g stroke="#F1EAD6" stroke-width="1" fill="none" opacity="0.07">
+      <circle cx="1080" cy="330" r="20"/>
+      <ellipse cx="1080" cy="330" rx="8" ry="20"/>
+      <line x1="1060" y1="330" x2="1100" y2="330"/>
+      <path d="M1064 320 h32 M1064 340 h32" stroke-width="0.8"/>
+    </g>
+    <!-- currency (economics) -->
+    <g fill="#F1EAD6" opacity="0.08" font-family="Georgia, serif">
+      <text x="90" y="330" font-size="22">$</text>
+    </g>
+    <!-- gear (engineering) -->
+    <g stroke="#F1EAD6" stroke-width="1" fill="none" opacity="0.07">
+      <circle cx="620" cy="640" r="12"/>
+      <circle cx="620" cy="640" r="5"/>
+      <path d="M620 625 v6 M620 649 v6 M605 640 h6 M629 640 h6 M609 629 l4 4 M627 651 l4 4 M631 629 l-4 4 M613 651 l-4 4" stroke-width="0.9"/>
+    </g>
+    <!-- open book -->
+    <g stroke="#F1EAD6" stroke-width="1" fill="none" stroke-linecap="round" opacity="0.075">
+      <path d="M1150 500 Q1170 493 1190 500 L1190 525 Q1170 518 1150 525 Z"/>
+      <line x1="1170" y1="496" x2="1170" y2="522"/>
+    </g>
+  </svg>
+
+  <header class="masthead masthead-hero">
+    <div class="masthead-inner" style="justify-content:center;">
+      <div class="masthead-brand">
+        <img src="assets/logo.svg" alt="CogniShelf logo" class="brand-mark">
+        <h1>CogniShelf</h1>
+        <span class="masthead-tagline">— A quiet shelf for what you're learning</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="login-hero-shell">
+
+    <div class="login-illustration" aria-hidden="true">
+      <svg viewBox="140 15 440 430" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" focusable="false">
+        <style>
+          .li-blink{ animation: liBlink 1.5s steps(1) infinite; }
+          .li-sway{ animation: liSway 5s ease-in-out infinite; transform-origin: 270px 400px; }
+          .li-floatA{ animation: liFloat 3.2s ease-in-out infinite; }
+          .li-floatB{ animation: liFloat 4.1s ease-in-out infinite; }
+          .li-floatC{ animation: liFloat 4.8s ease-in-out infinite; }
+          .li-pulse{ animation: liPulse 6s ease-in-out infinite; }
+          @keyframes liBlink{ 0%,49%{ opacity:1; } 50%,100%{ opacity:0; } }
+          @keyframes liSway{ 0%,100%{ transform: rotate(-0.6deg); } 50%{ transform: rotate(0.6deg); } }
+          @keyframes liFloat{ 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(-7px); } }
+          @keyframes liPulse{ 0%,100%{ opacity:0.18; } 50%{ opacity:0.28; } }
+        </style>
+        <defs>
+          <linearGradient id="swirlgrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#AD8A4E"/>
+            <stop offset="45%" stop-color="#6B7A5E"/>
+            <stop offset="100%" stop-color="#3E6E7E"/>
+          </linearGradient>
+        </defs>
+
+        <path class="li-pulse" d="M230 30
+          Q150 52 140 130
+          Q130 195 185 225
+          Q130 255 140 320
+          Q150 395 240 425
+          Q262 455 262 495
+          L282 495
+          Q282 455 304 425
+          Q378 405 388 330
+          Q396 275 345 245
+          Q396 215 388 150
+          Q378 75 304 48
+          Q265 30 230 30 Z"
+          fill="url(#swirlgrad)"/>
+
+        <g class="li-floatA" stroke="#F1EAD6" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.6">
+          <circle cx="262" cy="68" r="16"/>
+          <line x1="262" y1="84" x2="262" y2="92"/>
+          <line x1="255" y1="92" x2="269" y2="92"/>
+          <path d="M255 68 Q262 56 269 68" stroke-width="1.2"/>
+        </g>
+        <g class="li-floatB" stroke="#F1EAD6" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.48">
+          <path d="M185 115 Q197 122 185 129 Q173 136 185 143 Q197 150 185 157" stroke-width="1.8"/>
+          <line x1="178" y1="117" x2="192" y2="117"/>
+          <line x1="178" y1="157" x2="192" y2="157"/>
+        </g>
+        <g class="li-floatC" stroke="#F1EAD6" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.48">
+          <circle cx="343" cy="120" r="4"/>
+          <ellipse cx="343" cy="120" rx="21" ry="7" transform="rotate(15 343 120)"/>
+          <ellipse cx="343" cy="120" rx="21" ry="7" transform="rotate(75 343 120)"/>
+          <ellipse cx="343" cy="120" rx="21" ry="7" transform="rotate(135 343 120)"/>
+        </g>
+        <g fill="#F1EAD6" opacity="0.42" font-family="Georgia, serif">
+          <text class="li-floatB" x="170" y="200" font-size="24">&#960;</text>
+          <text class="li-floatC" x="345" y="200" font-size="22">&#931;</text>
+          <text class="li-floatA" x="335" y="255" font-size="22">&#8734;</text>
+        </g>
+        <g class="li-floatC" stroke="#F1EAD6" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.4">
+          <path d="M192 165 Q190 153 201 149 Q212 153 210 165 Q205 172 201 168 Q196 172 192 165 Z"/>
+        </g>
+
+        <g class="li-sway">
+          <path d="M228 260 Q228 195 270 190 Q312 195 312 260 L312 335 Q270 348 228 335 Z" fill="#3E6E7E" opacity="0.9"/>
+
+          <path d="M240 235 Q222 280 228 330 Q230 362 244 388 L258 380 Q248 352 246 322 Q244 270 254 238 Z" fill="#6B4226"/>
+          <path d="M300 235 Q318 280 312 330 Q310 362 296 388 L282 380 Q292 352 294 322 Q296 270 286 238 Z" fill="#6B4226"/>
+
+          <path d="M234 300 Q262 288 292 300 L298 350 Q262 362 228 350 Z" fill="#D8A94A"/>
+          <circle cx="240" cy="310" r="3" fill="#C08F35"/>
+          <circle cx="240" cy="322" r="3" fill="#C08F35"/>
+
+          <path d="M236 350 L228 408 Q228 416 236 416 L250 416 Q254 416 254 408 L252 350 Z" fill="#2C4A52"/>
+          <path d="M290 350 L298 408 Q298 416 290 416 L276 416 Q272 416 272 408 L274 350 Z" fill="#2C4A52"/>
+          <ellipse cx="234" cy="420" rx="13" ry="7" fill="#F1EAD6"/>
+          <rect x="221" y="420" width="26" height="3" fill="#8C6E39"/>
+          <ellipse cx="294" cy="420" rx="13" ry="7" fill="#F1EAD6"/>
+          <rect x="281" y="420" width="26" height="3" fill="#8C6E39"/>
+
+          <g stroke="#1D2A22" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="196" y1="352" x2="344" y2="352"/>
+            <line x1="206" y1="352" x2="206" y2="398"/>
+            <line x1="334" y1="352" x2="334" y2="398"/>
+          </g>
+
+          <path d="M244,348 L296,348 L288,362 L252,362 Z" fill="#1D2A22"/>
+          <rect x="242" y="312" width="56" height="38" rx="2" fill="#1D2A22"/>
+          <rect x="247" y="317" width="46" height="28" fill="#2B3830"/>
+          <path class="li-blink" d="M262,331 L270,324 L278,331 L270,338 Z" fill="#F1EAD6" opacity="0.85"/>
+
+          <path d="M234 304 Q218 322 228 346" stroke="#D8A94A" stroke-width="15" fill="none" stroke-linecap="round"/>
+          <circle cx="228" cy="350" r="8" fill="#E8C39E"/>
+          <path d="M292 304 Q310 322 300 346" stroke="#D8A94A" stroke-width="15" fill="none" stroke-linecap="round"/>
+          <circle cx="300" cy="350" r="8" fill="#E8C39E"/>
+
+          <rect x="259" y="288" width="14" height="16" fill="#E8C39E"/>
+          <circle cx="266" cy="262" r="21" fill="#E8C39E"/>
+          <path d="M244 254 Q246 232 266 228 Q286 232 288 254 Q283 242 266 240 Q249 242 244 254 Z" fill="#6B4226"/>
+          <path d="M244 252 Q240 260 246 266 Q246 256 250 250 Z" fill="#6B4226"/>
+          <path d="M288 252 Q292 260 286 266 Q286 256 282 250 Z" fill="#6B4226"/>
+        </g>
+
+        <g class="li-floatB" opacity="0.95">
+          <rect x="150" y="356" width="16" height="32" rx="1" fill="#B5615B"/>
+          <rect x="167" y="360" width="16" height="28" rx="1" fill="#6B8F71"/>
+          <rect x="184" y="352" width="16" height="36" rx="1" fill="#7A6C8F"/>
+        </g>
+        <g class="li-floatA" stroke="#F1EAD6" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.55">
+          <path d="M348 378 Q346 365 357 361 Q368 365 366 378 Q360 385 357 380 Q353 385 348 378 Z"/>
+          <line x1="357" y1="385" x2="357" y2="398"/>
+        </g>
+
+        <g class="li-floatC" opacity="0.92">
+          <rect x="450" y="360" width="120" height="16" rx="2" fill="#3E6E7E"/>
+          <rect x="458" y="340" width="112" height="18" rx="2" fill="#B5615B"/>
+          <rect x="446" y="320" width="120" height="18" rx="2" fill="#6B8F71"/>
+          <rect x="460" y="300" width="105" height="18" rx="2" fill="#AD8A4E"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="login-card-wrap">
+      <div class="login-card">
+        <p class="eyebrow">Welcome back</p>
+        <h2>Sign in to your shelf</h2>
+        <p class="tagline">Find research. Build your library. Track what you read. Remember what you learn.</p>
+
+        <button id="google-signin-btn" class="google-signin-btn" type="button" autofocus>
+          <span class="google-g-icon">
+            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+              <path d="M19.8 10.2c0-.7-.06-1.4-.18-2.1H10v4h5.5c-.24 1.3-.96 2.4-2.05 3.15v2.6h3.3c1.94-1.78 3.05-4.4 3.05-7.65z" fill="#4285F4"/>
+              <path d="M10 20c2.7 0 4.97-.9 6.63-2.42l-3.3-2.6c-.9.6-2.06.96-3.33.96-2.56 0-4.73-1.73-5.5-4.06H1.1v2.68C2.75 17.74 6.1 20 10 20z" fill="#34A853"/>
+              <path d="M4.5 11.88c-.2-.6-.31-1.23-.31-1.88s.11-1.28.31-1.88V5.44H1.1A9.99 9.99 0 000 10c0 1.61.39 3.14 1.1 4.56l3.4-2.68z" fill="#FBBC05"/>
+              <path d="M10 3.96c1.47 0 2.79.51 3.83 1.5l2.87-2.87C14.96.98 12.7 0 10 0 6.1 0 2.75 2.26 1.1 5.44l3.4 2.68C5.27 5.79 7.44 3.96 10 3.96z" fill="#EA4335"/>
+            </svg>
+          </span>
+          <span id="btn-label">Sign in with Google</span>
+        </button>
+        <p class="signup-note">New here? Signing in creates your account automatically — no separate sign-up needed.</p>
+
+        <p id="login-error" class="error-note mt-3" role="alert" aria-live="assertive" style="display:none;">
+          Sign-in did not complete. Please try again.
+        </p>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span class="footer-copy">&copy; 2026 CogniShelf</span>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="about.html">About</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+        <a href="https://www.linkedin.com/in/arun-s-70212b170" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="js/pages/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CogniShelf — Manage Categories</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a href="dashboard.html" class="masthead-brand" style="text-decoration:none;">
+        <img src="assets/logo.svg" alt="CogniShelf logo" class="brand-mark">
+        <h1>CogniShelf</h1>
+      </a>
+      <div class="masthead-actions">
+        <img id="user-avatar" class="user-avatar" alt="" referrerpolicy="no-referrer" hidden>
+        <span class="user-name" id="user-name"></span>
+        <button id="logout-btn" class="btn-ghost">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container-fluid" style="max-width:760px;">
+    <div class="dash-section-head" style="margin-bottom:0.5rem;">
+      <h2 style="font-size:1.4rem;">Manage Categories</h2>
+      <a href="library.html" class="view-more-link">← Back to library</a>
+    </div>
+    <p class="ticket-footnote" style="margin:0 0 1.5rem;">
+      You can get back here anytime from the settings icon in the top navigation.
+    </p>
+
+    <div id="category-list" class="paper-list"></div>
+    <p class="empty-state-inline" id="empty-state" style="display:none;">No categories yet — they'll appear here once you add your first paper.</p>
+  </main>
+
+  <div class="modal-backdrop" id="edit-category-modal" role="dialog" aria-modal="true" aria-labelledby="edit-category-title" hidden>
+    <div class="modal-panel">
+      <button class="modal-close" data-close-modal aria-label="Close">×</button>
+      <p class="eyebrow">Edit category</p>
+      <h2 id="edit-category-title">Edit category</h2>
+
+      <div class="field">
+        <label for="edit-category-name-input">Name</label>
+        <input type="text" class="form-control" id="edit-category-name-input">
+      </div>
+
+      <p class="ticket-footnote" style="margin-top:0;">Icon</p>
+      <div class="icon-picker-grid" id="edit-icon-picker-grid"></div>
+
+      <div style="display:flex; gap:0.6rem;">
+        <button type="button" class="btn-ghost" id="edit-cancel-btn" style="flex:1;">Cancel</button>
+        <button type="button" class="btn-brass" id="edit-save-btn" style="flex:1;">Save changes</button>
+      </div>
+      <p class="error-note" id="edit-error-note" role="alert" style="display:none; margin-top:0.75rem;"></p>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="delete-category-modal" role="dialog" aria-modal="true" aria-labelledby="delete-category-title" hidden>
+    <div class="modal-panel modal-panel-sm">
+      <button class="modal-close" data-close-modal aria-label="Close">×</button>
+      <p class="eyebrow">Remove category</p>
+      <h2 id="delete-category-title">Remove "<span id="delete-category-name"></span>"?</h2>
+      <p style="font-size:0.9rem; color:var(--ink-soft); margin-bottom:1.25rem;">
+        This only resets its icon. Any papers already using this category keep it — they'll just show the default icon until you set one again.
+      </p>
+      <div class="add-choice-buttons">
+        <button class="btn-brass" id="confirm-delete-category-btn" style="background:#a13a35;">Yes, remove it</button>
+        <button class="btn-ghost" data-close-modal>Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/utils/shared.js"></script>
+  <script src="js/pages/manageCategories.js"></script>
+</body>
+</html>

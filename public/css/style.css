@@ -1,0 +1,1206 @@
+/* ==========================================================================
+   CogniShelf Design System
+   "Reading room" aesthetic — dark green field, cream paper cards, brass accents
+   ========================================================================== */
+
+:root{
+  --bg: #2B3830;
+  --bg-deep: #223028;
+  --paper: #F1EAD6;
+  --paper-line: #DDD2B4;
+  --ink: #1D2A22;
+  --ink-soft: #5B6459;
+  --brass: #AD8A4E;
+  --brass-dark: #8C6E39;
+
+  --c-neuro: #B5615B;
+  --c-bio: #6B8F71;
+  --c-cs: #3E6E7E;
+  --c-phil: #7A6C8F;
+  --c-other: var(--brass);
+}
+
+* { box-sizing: border-box; }
+
+html{ margin: 0; }
+
+body{
+  background: var(--bg);
+  background-image:
+    radial-gradient(circle at 10% 0%, rgba(255,255,255,0.03), transparent 40%),
+    radial-gradient(circle at 90% 100%, rgba(255,255,255,0.02), transparent 40%);
+  color: var(--paper);
+  font-family: "IBM Plex Sans", sans-serif;
+  margin: 0;
+  min-height: 100vh;
+}
+
+h1, h2, h3, h4, .font-serif{
+  font-family: "Lora", serif;
+}
+
+.visually-hidden{
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+/* ---- Masthead / top nav ---- */
+.masthead{
+  padding: 1.1rem 0;
+  border-bottom: 1px solid rgba(241,234,214,0.15);
+}
+.masthead-inner{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+.masthead-brand{
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+.brand-mark{
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: block;
+  object-fit: contain;
+}
+.masthead h1{
+  font-weight: 600;
+  font-size: 1.35rem;
+  letter-spacing: 0.01em;
+  margin: 0;
+  color: var(--paper);
+}
+.masthead-actions{
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+.masthead-actions .user-name{
+  font-size: 0.88rem;
+  color: rgba(241,234,214,0.75);
+}
+
+.nav-search{
+  flex: 1 1 auto;
+  max-width: 420px;
+}
+.nav-search input{
+  width: 100%;
+  background: rgba(241,234,214,0.08);
+  border: 1px solid rgba(241,234,214,0.2);
+  color: var(--paper);
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+}
+.nav-search input::placeholder{ color: rgba(241,234,214,0.45); }
+.nav-search input:focus{
+  outline: 2px solid var(--brass);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.masthead-hero{ padding: 1.75rem 0; }
+.masthead-hero .masthead-inner{ justify-content: center; }
+.masthead-hero h1{ font-size: 1.9rem; }
+.masthead-hero .brand-mark{ width: 44px; height: 44px; }
+
+main.container-fluid{
+  max-width: 1180px;
+  padding-top: 2rem;
+  padding-bottom: 6rem;
+  margin: 0 auto;
+}
+
+/* ---- Buttons ---- */
+.btn-brass{
+  background: var(--brass-dark);
+  color: var(--paper);
+  border: none;
+  font-weight: 600;
+  font-size: 0.95rem;
+  padding: 0.6rem 1.1rem;
+  border-radius: 2px;
+  transition: background 0.15s ease;
+}
+.btn-brass:hover{ background: #75592c; color: var(--paper); }
+.btn-brass:active{ transform: translateY(1px); }
+.btn-brass:disabled{
+  opacity: 0.75;
+  cursor: default;
+}
+
+.btn-ghost{
+  background: transparent;
+  border: 1px solid rgba(241,234,214,0.35);
+  color: rgba(241,234,214,0.85);
+  font-size: 0.88rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 2px;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.btn-ghost:hover{ border-color: rgba(241,234,214,0.6); color: var(--paper); }
+
+/* Icon-only ghost button (e.g. the settings/gear link in the masthead) */
+.icon-btn{
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  border-radius: 4px;
+  text-decoration: none;
+}
+
+/* ---- Dashboard sections (left column) ---- */
+.dash-section{ margin-bottom: 2.25rem; }
+.dash-section-head{
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.9rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--brass);
+}
+.dash-section-head h2{
+  font-weight: 600;
+  font-size: 1.15rem;
+  margin: 0;
+  color: var(--paper);
+}
+.view-more-link{
+  font-size: 0.85rem;
+  color: rgba(241,234,214,0.7);
+  text-decoration: none;
+}
+.view-more-link:hover{ color: var(--paper); text-decoration: underline; }
+
+.paper-list{
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.paper-row{
+  background: var(--paper);
+  color: var(--ink);
+  border-left: 5px solid var(--accent, var(--brass));
+  border-radius: 2px;
+  padding: 0.75rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  animation: settle 0.3s ease-out;
+}
+@keyframes settle{
+  from{ opacity: 0; transform: translateY(6px); }
+  to{ opacity: 1; transform: translateY(0); }
+}
+.paper-row-main{ min-width: 0; }
+.paper-row-title{
+  font-family: "Lora", serif;
+  font-weight: 600;
+  font-size: 0.98rem;
+  margin: 0 0 0.2rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.paper-row-meta{
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  margin: 0;
+}
+.paper-row-status{
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent, var(--brass-dark));
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.empty-state-inline{
+  font-size: 0.9rem;
+  color: rgba(241,234,214,0.6);
+  font-style: italic;
+  font-family: "Lora", serif;
+  margin: 0;
+}
+
+/* ---- Research overview stats (right column) ---- */
+.stats-panel{
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 2px;
+  padding: 1.5rem;
+  box-shadow: 0 12px 28px rgba(0,0,0,0.22);
+}
+.stats-panel h2{
+  font-weight: 600;
+  font-size: 1.05rem;
+  margin: 0 0 1.1rem;
+  color: var(--ink);
+  padding-bottom: 0.7rem;
+  border-bottom: 1px dashed var(--paper-line);
+}
+.stat-list{ margin: 0; }
+.stat-row{
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-bottom: 1px dashed var(--paper-line);
+}
+.stat-row:last-child{ border-bottom: none; }
+.stat-row dt{
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+.stat-row dd{
+  font-family: "Lora", serif;
+  font-weight: 600;
+  font-size: 1.05rem;
+  margin: 0;
+  color: var(--ink);
+}
+
+/* ---- Floating add button ---- */
+.fab-add{
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--brass-dark);
+  color: var(--paper);
+  border: none;
+  font-size: 1.8rem;
+  line-height: 1;
+  box-shadow: 0 10px 24px rgba(0,0,0,0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+.fab-add:hover{ background: #75592c; transform: translateY(-2px); }
+.fab-add:active{ transform: translateY(0); }
+
+/* ---- Modals ---- */
+.modal-backdrop{
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 20, 16, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  z-index: 1000;
+}
+.modal-backdrop[hidden]{ display: none; }
+
+.modal-panel{
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 2px;
+  padding: 1.75rem 1.75rem 1.6rem;
+  position: relative;
+  max-width: 480px;
+  width: 100%;
+  max-height: 88vh;
+  overflow-y: auto;
+  box-shadow: 0 24px 48px rgba(0,0,0,0.4);
+}
+.modal-panel-sm{ max-width: 380px; }
+
+.modal-close{
+  position: absolute;
+  top: 0.75rem;
+  right: 0.85rem;
+  background: none;
+  border: none;
+  font-family: "Lora", serif;
+  font-size: 1.3rem;
+  color: var(--ink-soft);
+  line-height: 1;
+}
+.modal-close:hover{ color: #a13a35; }
+
+.modal-panel .eyebrow{
+  font-family: "Lora", serif;
+  font-style: italic;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  margin: 0 0 0.15rem;
+}
+.modal-panel h2{
+  font-weight: 600;
+  font-size: 1.3rem;
+  margin: 0 0 1.1rem;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px dashed var(--paper-line);
+}
+
+.add-choice-buttons{
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+
+/* ---- Form fields (shared by modal forms) ---- */
+.field{ margin-bottom: 1.1rem; }
+.field label{
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  margin-bottom: 0.25rem;
+  display: block;
+}
+.optional-tag{ font-style: italic; font-weight: 400; }
+.form-control{
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--paper-line);
+  border-radius: 0;
+  padding: 0.35rem 0.1rem;
+  font-size: 1.02rem;
+  color: var(--ink);
+  width: 100%;
+  font-family: "IBM Plex Sans", sans-serif;
+}
+.form-control:focus{
+  box-shadow: none;
+  border-bottom-color: var(--brass-dark);
+  outline: none;
+}
+.form-control::placeholder{ color: #a49d86; }
+textarea.form-control{ resize: vertical; }
+
+.ticket-footnote{
+  margin-top: 1.1rem;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  font-style: italic;
+  font-family: "Lora", serif;
+}
+
+/* ---- Library page: filter tabs + shelves ---- */
+.filter-row{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 2rem;
+}
+.filter-tab{
+  background: transparent;
+  border: 1px solid rgba(241,234,214,0.35);
+  color: rgba(241,234,214,0.85);
+  font-size: 0.85rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.filter-tab .dot{
+  display: inline-block;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  margin-right: 0.45rem;
+  vertical-align: middle;
+  background: currentColor;
+}
+.filter-tab:hover{ border-color: rgba(241,234,214,0.6); }
+.filter-tab.active{
+  background: rgba(241,234,214,0.92);
+  color: var(--ink);
+  border-color: rgba(241,234,214,0.92);
+}
+
+.shelf{ margin-bottom: 2.1rem; }
+.shelf-label{
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: var(--paper);
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0 0 0.9rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--accent, var(--brass));
+}
+.shelf-label .count{
+  font-family: "IBM Plex Sans", sans-serif;
+  font-weight: 400;
+  font-size: 0.82rem;
+  color: rgba(241,234,214,0.55);
+}
+.shelf-row{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+}
+
+.paper-card{
+  background: var(--paper);
+  color: var(--ink);
+  width: 240px;
+  padding: 1rem 1rem 0.85rem;
+  border-radius: 2px;
+  border-left: 5px solid var(--accent, var(--brass));
+  position: relative;
+  animation: settle 0.32s ease-out;
+  height: 220px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.paper-card.leaving{ animation: lift 0.22s ease-in forwards; }
+@keyframes lift{ to{ opacity: 0; transform: translateY(-6px) scale(0.97); } }
+.paper-card.expanded{
+  height: auto;
+}
+.paper-card .remove-btn{
+  position: absolute;
+  top: 0.55rem;
+  right: 0.6rem;
+  background: none;
+  border: none;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0.1rem 0.3rem;
+  font-family: "Lora", serif;
+}
+.paper-card .remove-btn:hover{ color: #a13a35; }
+.paper-card .paper-title{
+  font-weight: 600;
+  font-size: 1.02rem;
+  line-height: 1.32;
+  margin: 0 1.3rem 0.35rem 0;
+}
+.paper-card .paper-author{
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+  margin: 0 0 0.7rem;
+}
+.paper-card .paper-meta{
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  color: var(--accent, var(--brass-dark));
+  margin: 0;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--paper-line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Status pill: a fixed brass tone regardless of the card's category
+   accent color, matching the reference design — simpler than trying
+   to tint per-category, and avoids relying on color-mix() which some
+   editors/linters (and a few older browsers) don't fully recognize. */
+.paper-card .status-badge{
+  color: var(--brass-dark);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(173,138,78,0.16);
+  font-weight: 600;
+}
+
+/* ---- Login page: two-column layout (illustration / card) ---- */
+body.login-page{
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+}
+body.login-page .masthead-hero{
+  flex: 0 0 auto;
+  padding: 1.1rem 0;
+  position: relative;
+  z-index: 1;
+}
+body.login-page .site-footer{
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 1;
+}
+
+.login-bg-watermark{
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.masthead-tagline{
+  font-family: "Lora", serif;
+  font-style: italic;
+  font-size: 0.85rem;
+  color: rgba(241,234,214,0.5);
+  margin-left: 0.35rem;
+  white-space: nowrap;
+}
+
+.login-hero-shell{
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 0;
+  max-width: 1180px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0.5rem 2rem;
+  position: relative;
+  z-index: 1;
+}
+
+.login-illustration{
+  flex: 0 1 auto;
+  height: min(74vh, 540px);
+  max-width: 52%;
+  position: relative;
+  z-index: 1;
+}
+.login-illustration svg{
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.login-card-wrap{
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+  margin-left: clamp(-16px, -1vw, -6px);
+  position: relative;
+  z-index: 2;
+}
+
+.login-card{
+  background: var(--paper);
+  color: var(--ink);
+  width: 100%;
+  max-width: 350px;
+  padding: 1.75rem 2rem 1.5rem;
+  border-radius: 2px;
+  text-align: center;
+  position: relative;
+  box-shadow: 0 24px 48px rgba(0,0,0,0.4), inset 0 0 0 1px var(--paper-line);
+  animation: settle 0.32s ease-out;
+}
+
+.login-card .eyebrow{
+  font-family: "Lora", serif;
+  font-style: italic;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  margin: 0 0 0.15rem;
+}
+
+.login-card h2{
+  font-weight: 600;
+  font-size: 1.45rem;
+  margin: 0 0 0.6rem;
+  color: var(--ink);
+}
+
+.login-card .tagline{
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+  margin: 0 0 1.1rem;
+  line-height: 1.5;
+}
+
+/* Google sign-in button: pill shape (per Google's brand guidelines),
+   recolored to the app's own bronze tone instead of pure black.
+   Multicolor G stays official — that's what actually builds trust. */
+.google-signin-btn{
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  background: #8c6d48; /* Default bronze background */
+  color: var(--paper);
+  border: none;
+  border-radius: 999px;
+  padding: 0.7rem 1.3rem;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.05s ease;
+}
+.google-signin-btn:hover{ background: #a67c52; } /* Lighter bronze on hover */
+.google-signin-btn:active{ transform: translateY(1px); }
+.google-signin-btn:disabled{ opacity: 0.75; cursor: default; }
+
+.google-g-icon{
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  background: var(--paper);
+  border-radius: 50%;
+  padding: 3px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.google-g-icon svg{ width: 100%; height: 100%; display: block; }
+
+.login-card .error-note{
+  font-size: 0.82rem;
+  color: #a13a35;
+  margin-top: 0.8rem;
+}
+
+.signup-note{
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  margin: 0.75rem 0 0;
+}
+
+.build-tag{
+  display: block;
+  font-size: 0.7rem;
+  color: rgba(241,234,214,0.45);
+  font-style: italic;
+  margin-top: 0.15rem;
+}
+
+/* Short windows: shrink rather than scroll */
+@media (max-height: 700px){
+  .login-illustration{ height: min(60vh, 400px); }
+  .login-card{ padding: 1.4rem 1.6rem 1.2rem; }
+  .login-card h2{ font-size: 1.25rem; }
+  .login-card .tagline{ margin-bottom: 0.9rem; font-size: 0.84rem; }
+}
+
+/* Narrow windows: drop the illustration, centre the card alone */
+@media (max-width: 900px){
+  .login-illustration{ display: none; }
+  .login-card-wrap{ margin-left: 0; }
+  .login-hero-shell{ justify-content: center; }
+}
+
+@media (max-width: 480px){
+  .masthead-tagline{ display: none; }
+}
+
+
+/* ---- Footer ---- */
+.site-footer{
+  border-top: 1px solid rgba(241,234,214,0.15);
+  padding: 1.25rem 1rem;
+  margin-top: 3rem;
+}
+.site-footer-inner{
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.footer-copy{
+  font-size: 0.8rem;
+  color: rgba(241,234,214,0.5);
+}
+.footer-links{
+  display: flex;
+  gap: 1.25rem;
+}
+.footer-links a{
+  font-size: 0.8rem;
+  color: rgba(241,234,214,0.6);
+  text-decoration: none;
+}
+.footer-links a:hover{ color: var(--paper); text-decoration: underline; }
+
+/* ---- Responsive: login page + masthead on small screens ---- */
+@media (max-width: 480px){
+  .login-card{
+    padding: 1.75rem 1.25rem 1.5rem;
+  }
+  .login-card h2{ font-size: 1.3rem; }
+  .masthead-hero{ padding: 1.5rem 0; }
+  .masthead-hero h1{ font-size: 1.6rem; }
+  .masthead-hero .brand-mark{ width: 38px; height: 38px; }
+}
+
+/* ---- Static content pages (About / Privacy / Terms) ---- */
+.static-page{
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
+}
+.content-card{
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 2px;
+  padding: 2.5rem 2.25rem;
+  box-shadow: 0 18px 36px rgba(0,0,0,0.22);
+}
+.content-card .eyebrow{
+  font-family: "Lora", serif;
+  font-style: italic;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  margin: 0 0 0.25rem;
+}
+.content-card h2{
+  font-weight: 600;
+  font-size: 1.7rem;
+  margin: 0 0 0.4rem;
+}
+.content-card .last-updated{
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  font-style: italic;
+  margin: 0 0 1.75rem;
+}
+.content-card h3{
+  font-weight: 600;
+  font-size: 1.1rem;
+  margin: 1.75rem 0 0.5rem;
+  color: var(--ink);
+}
+.content-card h3:first-of-type{ margin-top: 0.5rem; }
+.content-card p{
+  font-size: 0.97rem;
+  line-height: 1.65;
+  color: var(--ink);
+  margin: 0 0 0.9rem;
+}
+.content-card a{ color: var(--brass-dark); }
+.content-card a:hover{ text-decoration: underline; }
+
+@media (max-width: 600px){
+  .content-card{ padding: 1.75rem 1.4rem; }
+  .content-card h2{ font-size: 1.4rem; }
+}
+
+/* ---- Paper Details page ---- */
+.paper-row:focus-visible{
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+.detail-title-input:disabled,
+#paper-details-card .form-control:disabled,
+#paper-details-card select:disabled,
+#paper-details-card textarea:disabled{
+  color: var(--ink);
+  opacity: 1;
+  cursor: default;
+}
+
+.user-avatar{
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(241,234,214,0.35);
+}
+
+.user-name strong{
+  font-family: "Lora", serif;
+  font-weight: 600;
+  color: var(--paper);
+}
+
+/* ---- Library filter panel ---- */
+.filter-panel{
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 2px;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  box-shadow: 0 12px 28px rgba(0,0,0,0.22);
+}
+.filter-panel-field{
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 200px;
+}
+.filter-panel-field label{
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+.filter-panel-field select.form-control,
+.filter-panel-field input.form-control{
+  border: 1px solid var(--paper-line);
+  border-radius: 2px;
+  padding: 0.4rem 0.55rem;
+  font-family: "IBM Plex Sans", sans-serif;
+  font-size: 0.88rem;
+}
+
+/* ---- Custom search clear button (replaces invisible native one) ---- */
+.search-input-wrap{
+  position: relative;
+  width: 100%;
+}
+.search-input-wrap input{
+  width: 100%;
+  padding-right: 2.2rem;
+}
+.search-clear-btn{
+  position: absolute;
+  right: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: rgba(241,234,214,0.7);
+  font-size: 1.2rem;
+  line-height: 1;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.search-clear-btn:hover{
+  color: var(--paper);
+  background: rgba(241,234,214,0.12);
+}
+
+/* ---- Popover panels (Category / Filters / Sort / Settings dropdowns) ---- */
+.popover-wrap{
+  position: relative;
+  display: inline-block;
+}
+.popover-panel{
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 0.6rem;
+  min-width: 220px;
+  box-shadow: 0 12px 28px rgba(0,0,0,0.28);
+  z-index: 50;
+  display: none;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.popover-panel:not([hidden]){
+  display: flex;
+}
+.popover-panel-wide{
+  min-width: 260px;
+  gap: 0.9rem;
+}
+.popover-item{
+  background: none;
+  border: none;
+  text-align: left;
+  text-decoration: none;
+  padding: 0.5rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.popover-item:hover{ background: rgba(29,42,34,0.06); }
+.popover-item.active{ background: rgba(29,42,34,0.1); font-weight: 600; }
+
+.shelf-view-more{
+  display: inline-block;
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+}
+
+/* ---- Fixed-size, expandable paper cards ---- */
+.paper-card-body{
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.paper-title.clamp-2{
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.paper-author.clamp-1{
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.card-actions{
+  margin-top: 0.4rem;
+  display: flex;
+  justify-content: center;
+}
+
+/* Icon-only expand toggle — just the chevron, full wording lives in
+   the button's aria-label for screen readers. */
+.card-expand-btn{
+  background: none;
+  border: none;
+  font-size: 1rem;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--brass-dark);
+  padding: 0.15rem 0.6rem;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.card-expand-btn:hover{ background: rgba(173,138,78,0.12); }
+
+/* ---- Shelf heading row with "View all" pinned to the right ---- */
+.shelf-head{
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 2px solid var(--accent, var(--brass));
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+.shelf-label{
+  border-bottom: none;
+  padding-bottom: 0;
+  margin: 0;
+}
+.shelf-view-more{
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ---- Explicit close button for the Filters popover ---- */
+.popover-close-btn{
+  position: absolute;
+  top: 0.4rem;
+  right: 0.5rem;
+  background: none;
+  border: none;
+  font-family: "Lora", serif;
+  font-size: 1.1rem;
+  line-height: 1;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.popover-close-btn:hover{ color: #a13a35; }
+
+/* ---- Icon picker grid ---- */
+.icon-picker-grid{
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.5rem;
+  margin: 1rem 0 1.25rem;
+}
+.icon-tile{
+  background: rgba(29,42,34,0.04);
+  border: 1px solid var(--paper-line);
+  border-radius: 4px;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.icon-tile:hover{
+  border-color: var(--brass);
+  background: rgba(173,138,78,0.1);
+}
+.icon-tile.selected{
+  border-color: var(--brass-dark);
+  border-width: 2px;
+  background: rgba(173,138,78,0.18);
+  color: var(--ink);
+}
+
+/* ---- Paper card: dog-ear fold + category icon row ---- */
+.dog-ear{
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 0 18px 18px 0;
+  border-color: transparent var(--paper-line) transparent transparent;
+  pointer-events: none;
+}
+
+.card-category-row{
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  margin-bottom: 0.5rem;
+}
+.card-category-row i{
+  font-size: 0.95rem;
+  line-height: 1;
+}
+.card-category-label{
+  line-height: 1;
+}
+
+/* ---- Academic search modal ---- */
+.search-status-note{
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+  font-style: italic;
+  margin: 0.5rem 0 0.25rem;
+}
+.search-status-note.error{
+  color: #a13a35;
+  font-style: normal;
+}
+.search-results-list{
+  max-height: 360px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0.25rem;
+}
+.search-results-list .paper-row{
+  gap: 0.75rem;
+}
+.search-results-list .paper-row-title{
+  white-space: normal;
+}/* ---- Academic search modal ---- */
+.search-status-note{
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+  font-style: italic;
+  margin: 0.5rem 0 0.25rem;
+}
+.search-status-note.error{
+  color: #a13a35;
+  font-style: normal;
+}
+.search-results-list{
+  max-height: 360px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0.25rem;
+}
+.search-results-list .paper-row{
+  gap: 0.75rem;
+}
+.search-results-list .paper-row-title{
+  white-space: normal;
+}
+
+
+/* ==========================================================================
+   Appended fixes — round corners, cream-background btn-ghost contrast fix,
+   and consistent-width search result buttons. Placed last so these rules
+   win the cascade over earlier same-specificity rules, without needing to
+   locate or edit anything already in the file above.
+   ========================================================================== */
+
+:root{
+  --radius: 8px;
+}
+
+/* Moderate, consistent rounding — softer than the original 2px sharp
+   corners, but far short of a full "pill" look, so the ledger/archive
+   identity (dog-ear folds, dashed dividers) still reads clearly. */
+.btn-brass,
+.btn-ghost,
+.icon-btn,
+.modal-panel,
+.modal-panel-sm,
+.paper-card,
+.paper-row,
+.stats-panel,
+.login-card,
+.content-card,
+.icon-tile{
+  border-radius: var(--radius);
+}
+
+/* .btn-ghost's default colors (light cream border/text) are meant for
+   the dark green page background. Inside a cream card or cream modal,
+   that's invisible — and fully disappears on hover, which was the bug.
+   This gives it dark-ink colors specifically in those cream contexts. */
+.content-card .btn-ghost,
+.modal-panel .btn-ghost{
+  border-color: var(--ink-soft);
+  color: var(--ink);
+}
+.content-card .btn-ghost:hover,
+.modal-panel .btn-ghost:hover{
+  border-color: var(--ink);
+  color: var(--ink);
+  background: rgba(29,42,34,0.06);
+}
+
+/* Academic search results: "Add to library" buttons were wrapping onto
+   multiple lines for longer titles, making each button a different
+   height/width. Fixed width + no-wrap keeps them all identical. */
+.search-results-list .paper-row .btn-brass{
+  flex: 0 0 auto;
+  min-width: 140px;
+  white-space: nowrap;
+  text-align: center;
+}
+
+/* Keep arrow glyphs in back-links from picking up the text underline */
+.btn-ghost .back-arrow{
+  text-decoration: none;
+  display: inline-block;
+}

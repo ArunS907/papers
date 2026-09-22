@@ -1,0 +1,201 @@
+const SHELF_CAP = 4;
+
+let allPapers = [];
+let categoryIconMap = {};
+let categoryFilter = "all";
+let searchTerm = "";
+
+const allPapersBtn = document.getElementById("all-papers-btn");
+const categoryToggleBtn = document.getElementById("category-toggle-btn");
+const categoryDropdown = document.getElementById("category-dropdown");
+const shelvesEl = document.getElementById("shelves");
+const emptyStateEl = document.getElementById("empty-state");
+const searchInput = document.getElementById("nav-search-input");
+const searchClearBtn = document.getElementById("search-clear-btn");
+
+const urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get("q")) {
+  searchTerm = urlParams.get("q").toLowerCase();
+  searchInput.value = urlParams.get("q");
+}
+searchClearBtn.hidden = searchInput.value.length === 0;
+
+function allCategories(papers){
+  const seen = [];
+  papers.forEach(p => { if (!seen.includes(p.category)) seen.push(p.category); });
+  return seen.sort();
+}
+
+function populateCategoryDropdown(){
+  const cats = allCategories(allPapers);
+  categoryDropdown.innerHTML = "";
+  cats.forEach(cat => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "popover-item" + (categoryFilter === cat ? " active" : "");
+    const accent = colorFor(cat);
+    const tiClass = tiClassForIconId(iconIdFor(cat, categoryIconMap));
+    item.innerHTML = `<i class="ti ${tiClass}" style="color:${accent};" aria-hidden="true"></i>${cat}`;
+    item.addEventListener("click", () => {
+      categoryFilter = cat;
+      closeCategoryDropdown();
+      setAllPapersActive(false);
+      categoryToggleBtn.innerHTML = `<i class="ti ${tiClass}" style="color:currentColor;" aria-hidden="true"></i> ${cat} ▾`;
+      render();
+    });
+    categoryDropdown.appendChild(item);
+  });
+}
+
+function openCategoryDropdown(){
+  categoryDropdown.hidden = false;
+  categoryToggleBtn.setAttribute("aria-expanded", "true");
+}
+function closeCategoryDropdown(){
+  categoryDropdown.hidden = true;
+  categoryToggleBtn.setAttribute("aria-expanded", "false");
+}
+categoryToggleBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  categoryDropdown.hidden ? openCategoryDropdown() : closeCategoryDropdown();
+});
+document.addEventListener("click", (e) => {
+  if (!categoryDropdown.hidden && !e.target.closest(".popover-wrap")) {
+    closeCategoryDropdown();
+  }
+});
+
+function setAllPapersActive(isActive){
+  allPapersBtn.classList.toggle("active", isActive);
+  categoryToggleBtn.classList.toggle("active", !isActive);
+  if (isActive) categoryToggleBtn.textContent = "Category ▾";
+}
+allPapersBtn.addEventListener("click", () => {
+  categoryFilter = "all";
+  setAllPapersActive(true);
+  populateCategoryDropdown();
+  render();
+});
+
+searchInput.addEventListener("input", () => {
+  searchTerm = searchInput.value.trim().toLowerCase();
+  searchClearBtn.hidden = searchInput.value.length === 0;
+  render();
+});
+searchClearBtn.addEventListener("click", () => {
+  searchInput.value = "";
+  searchTerm = "";
+  searchClearBtn.hidden = true;
+  render();
+  searchInput.focus();
+});
+
+function getFilteredPapers(){
+  return allPapers.filter(p => {
+    const matchesCategory = categoryFilter === "all" || p.category === categoryFilter;
+    const matchesSearch = !searchTerm ||
+      p.title.toLowerCase().includes(searchTerm) ||
+      p.author.toLowerCase().includes(searchTerm);
+    return matchesCategory && matchesSearch;
+  });
+}
+
+function render(){
+  const filtered = getFilteredPapers();
+  shelvesEl.innerHTML = "";
+
+  if (filtered.length === 0){
+    emptyStateEl.style.display = "block";
+    return;
+  }
+  emptyStateEl.style.display = "none";
+
+  const isSearching = searchTerm.length > 0;
+  const cats = categoryFilter === "all" ? allCategories(filtered) : [categoryFilter];
+
+  cats.forEach(cat => {
+    const items = filtered
+      .filter(p => p.category === cat)
+      .sort((a, b) => new Date(b.dateAdded) - new Date(a.dateAdded));
+    if (items.length === 0) return;
+
+    const shelf = document.createElement("section");
+    shelf.className = "shelf";
+
+    const head = document.createElement("div");
+    head.className = "shelf-head";
+    head.style.setProperty("--accent", colorFor(cat));
+
+    const label = document.createElement("h3");
+    label.className = "shelf-label";
+    label.innerHTML = `${cat} <span class="count">(${items.length})</span>`;
+    head.appendChild(label);
+
+    if (!isSearching && items.length > SHELF_CAP) {
+      const viewMore = document.createElement("a");
+      viewMore.className = "view-more-link shelf-view-more";
+      viewMore.href = `category.html?cat=${encodeURIComponent(cat)}`;
+      viewMore.textContent = `View more →`;
+      head.appendChild(viewMore);
+    }
+    shelf.appendChild(head);
+
+    const row = document.createElement("div");
+    row.className = "shelf-row";
+    const visibleItems = isSearching ? items : items.slice(0, SHELF_CAP);
+    visibleItems.forEach(p => row.appendChild(renderPaperCard(p, categoryIconMap)));
+    shelf.appendChild(row);
+
+    shelvesEl.appendChild(shelf);
+  });
+}
+
+async function loadPapers(){
+  try {
+    const res = await fetch('/api/papers');
+    if (!res.ok) throw new Error('Failed to load papers');
+    allPapers = await res.json();
+    await syncCategoriesFromPapers(allPapers, categoryIconMap);
+    populateCategoryDropdown();
+    render();
+  } catch (err) {
+    console.error(err);
+    emptyStateEl.querySelector(".lead").textContent = "Couldn't load your library.";
+    emptyStateEl.querySelector(".sub").textContent = "Please refresh the page.";
+    emptyStateEl.style.display = "block";
+  }
+}
+
+async function loadUser() {
+  const res = await fetch('/api/auth/me');
+  const data = await res.json();
+  if (!data.isAuthenticated) {
+    window.location.href = 'index.html';
+    return;
+  }
+  const userNameEl = document.getElementById('user-name');
+  userNameEl.textContent = 'Welcome back, ';
+  const nameStrong = document.createElement('strong');
+  nameStrong.textContent = data.user.name;
+  userNameEl.appendChild(nameStrong);
+
+  const avatar = document.getElementById('user-avatar');
+  if (data.user.profileImage) {
+    avatar.src = data.user.profileImage;
+    avatar.alt = data.user.name;
+    avatar.hidden = false;
+  }
+}
+
+document.getElementById('logout-btn').addEventListener('click', async () => {
+  await fetch('/api/auth/logout', { method: 'POST' });
+  window.location.href = 'index.html';
+});
+
+async function init(){
+  await loadUser();
+  categoryIconMap = await loadCategoryIconMap();
+  await loadPapers();
+}
+
+init();

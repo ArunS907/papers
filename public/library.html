@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CogniShelf — Library</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a href="dashboard.html" class="masthead-brand" style="text-decoration:none;">
+        <img src="assets/logo.svg" alt="CogniShelf logo" class="brand-mark">
+        <h1>CogniShelf</h1>
+      </a>
+
+      <div class="nav-search">
+        <label for="nav-search-input" class="visually-hidden">Search your library</label>
+        <div class="search-input-wrap">
+          <input type="text" id="nav-search-input" placeholder="Search your library…" aria-label="Search your library" autocomplete="off">
+          <button type="button" class="search-clear-btn" id="search-clear-btn" aria-label="Clear search" hidden>×</button>
+        </div>
+      </div>
+
+      <div class="masthead-actions">
+        <img id="user-avatar" class="user-avatar" alt="" referrerpolicy="no-referrer" hidden>
+        <span class="user-name" id="user-name"></span>
+        <div class="popover-wrap">
+          <button class="btn-ghost icon-btn" id="settings-toggle-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="settings-dropdown" aria-label="Settings" title="Settings">
+            <i class="ti ti-settings" aria-hidden="true"></i>
+          </button>
+          <div class="popover-panel" id="settings-dropdown" hidden>
+            <a href="manage-categories.html" class="popover-item"><i class="ti ti-tags" aria-hidden="true"></i>Manage categories</a>
+            <a href="https://www.linkedin.com/in/arun-s-70212b170" target="_blank" rel="noopener noreferrer" class="popover-item"><i class="ti ti-brand-linkedin" aria-hidden="true"></i>Contact developer</a>
+          </div>
+        </div>
+        <button id="logout-btn" class="btn-ghost">Sign out</button>
+      </div>
+    </div>
+  </header>
+  <script>
+    (function(){
+      const btn = document.getElementById('settings-toggle-btn');
+      const panel = document.getElementById('settings-dropdown');
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = !panel.hidden;
+        panel.hidden = isOpen;
+        btn.setAttribute('aria-expanded', String(!isOpen));
+      });
+      document.addEventListener('click', (e) => {
+        if (!panel.hidden && !e.target.closest('.popover-wrap')) {
+          panel.hidden = true;
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    })();
+  </script>
+
+  <main class="container-fluid">
+    <div class="dash-section-head" style="margin-bottom:1.25rem;">
+      <h2 style="font-size:1.4rem;">Your Library</h2>
+      <a href="dashboard.html" class="view-more-link">← Back to dashboard</a>
+    </div>
+
+    <div class="filter-row" id="filter-row">
+      <button class="filter-tab active" id="all-papers-btn" type="button">All papers</button>
+      <div class="popover-wrap">
+        <button class="filter-tab" id="category-toggle-btn" type="button" aria-expanded="false" aria-controls="category-dropdown">
+          Category ▾
+       </button>
+        <div class="popover-panel" id="category-dropdown" hidden></div>
+      </div>
+    </div>
+
+    <div id="shelves"></div>
+
+    <div class="empty-state" id="empty-state" style="display:none;">
+      <p class="lead">No papers match here.</p>
+      <p class="sub">Try a different filter or search term, or add a new paper from the dashboard.</p>
+    </div>
+  </main>
+  <script src="js/utils/shared.js"></script>
+  <script src="js/pages/library.js"></script>
+</body>
+</html>

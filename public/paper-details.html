@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Paper Details — CogniShelf</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a href="dashboard.html" class="masthead-brand" style="text-decoration:none;">
+        <img src="assets/logo.svg" alt="CogniShelf logo" class="brand-mark">
+        <h1>CogniShelf</h1>
+      </a>
+      <div class="masthead-actions">
+        <img id="user-avatar" class="user-avatar" alt="" referrerpolicy="no-referrer" hidden>
+        <span class="user-name" id="user-name"></span>
+        <div class="popover-wrap">
+          <button class="btn-ghost icon-btn" id="settings-toggle-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="settings-dropdown" aria-label="Settings" title="Settings">
+            <i class="ti ti-settings" aria-hidden="true"></i>
+          </button>
+          <div class="popover-panel" id="settings-dropdown" hidden>
+            <a href="manage-categories.html" class="popover-item"><i class="ti ti-tags" aria-hidden="true"></i>Manage categories</a>
+            <a href="https://www.linkedin.com/in/arun-s-70212b170" target="_blank" rel="noopener noreferrer" class="popover-item"><i class="ti ti-brand-linkedin" aria-hidden="true"></i>Contact developer</a>
+          </div>
+        </div>
+        <button id="logout-btn" class="btn-ghost">Sign out</button>
+      </div>
+    </div>
+  </header>
+  <script>
+    (function(){
+      const btn = document.getElementById('settings-toggle-btn');
+      const panel = document.getElementById('settings-dropdown');
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = !panel.hidden;
+        panel.hidden = isOpen;
+        btn.setAttribute('aria-expanded', String(!isOpen));
+      });
+      document.addEventListener('click', (e) => {
+        if (!panel.hidden && !e.target.closest('.popover-wrap')) {
+          panel.hidden = true;
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    })();
+  </script>
+
+  <main class="static-page">
+    <a href="dashboard.html" class="btn-ghost" style="display:inline-block; margin-bottom:1.25rem;">← Back to dashboard</a>
+
+    <div class="content-card" id="paper-details-card">
+      <p class="loading-note" id="loading-note">Loading paper…</p>
+
+      <form id="details-form" hidden>
+        <p class="eyebrow" id="shelfmark-tag"></p>
+        <h2 style="margin-bottom:1.5rem;">
+          <input type="text" class="form-control detail-title-input" id="title-input" disabled required
+                 style="font-family:'Lora',serif; font-size:1.5rem; font-weight:600; border:none; padding:0;">
+        </h2>
+
+        <div class="field">
+          <label for="author-input">Author(s)</label>
+          <input type="text" class="form-control" id="author-input" disabled required>
+        </div>
+
+        <div class="field">
+          <label for="pubdate-input">Publication date / year</label>
+          <input type="text" class="form-control" id="pubdate-input" disabled>
+        </div>
+
+        <div class="field">
+          <label for="category-input">Category / field</label>
+          <input type="text" class="form-control" id="category-input" list="category-options" disabled required>
+          <datalist id="category-options">
+            <option value="Cognitive Neuroscience">
+            <option value="Evolutionary Biology">
+            <option value="Computer Science">
+            <option value="Philosophy">
+          </datalist>
+        </div>
+
+        <div class="field">
+          <label for="status-input">Reading status</label>
+          <select class="form-control" id="status-input" disabled required>
+            <option value="to-read">○ To Read</option>
+            <option value="in-progress">◐ In Progress</option>
+            <option value="completed">✓ Completed</option>
+            <option value="dnf">× DNF</option>
+            <option value="dropped">× Dropped</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="doi-input">DOI <span class="optional-tag">(optional)</span></label>
+          <input type="text" class="form-control" id="doi-input" disabled>
+        </div>
+
+        <div class="field">
+          <label for="tags-input">Tags <span class="optional-tag">(optional, comma separated)</span></label>
+          <input type="text" class="form-control" id="tags-input" disabled>
+        </div>
+
+        <div class="field">
+          <label for="url-input">URL <span class="optional-tag">(optional)</span></label>
+          <input type="url" class="form-control" id="url-input" disabled>
+        </div>
+
+        <div class="field">
+          <label for="abstract-input">Abstract <span class="optional-tag">(optional)</span></label>
+          <textarea class="form-control" id="abstract-input" rows="4" disabled></textarea>
+        </div>
+
+        <div class="field">
+          <label for="notes-input">Personal notes <span class="optional-tag">(optional)</span></label>
+          <textarea class="form-control" id="notes-input" rows="4" disabled></textarea>
+        </div>
+
+        <p class="ticket-footnote" id="dates-footnote"></p>
+
+        <div style="display:flex; gap:0.6rem; margin-top:1.5rem; flex-wrap:wrap;">
+          <button type="button" class="btn-brass" id="edit-btn">Edit</button>
+          <button type="submit" class="btn-brass" id="save-btn" hidden>Save changes</button>
+          <button type="button" class="btn-ghost" id="cancel-btn" hidden>Cancel</button>
+          <button type="button" class="btn-ghost" id="delete-btn" style="margin-left:auto; border-color:#a13a35; color:#a13a35;">Remove from library</button>
+        </div>
+      </form>
+
+      <p class="error-note" id="error-note" role="alert" style="display:none;"></p>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="delete-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="delete-confirm-title" hidden>
+    <div class="modal-panel modal-panel-sm">
+      <button class="modal-close" data-close-modal aria-label="Close">×</button>
+      <p class="eyebrow">Remove paper</p>
+      <h2 id="delete-confirm-title">Remove this from your library?</h2>
+      <p style="font-size:0.9rem; color:var(--ink-soft); margin-bottom:1.25rem;">
+        This removes it from your shelf. You can always add it back later.
+      </p>
+      <div class="add-choice-buttons">
+        <button class="btn-brass" id="confirm-delete-btn" style="background:#a13a35;">Yes, remove it</button>
+        <button class="btn-ghost" data-close-modal>Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/pages/paperDetails.js"></script>
+</body>
+</html>
