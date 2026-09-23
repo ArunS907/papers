@@ -1,6 +1,12 @@
 let papers = [];
 let categoryIconMap = {};
 let pendingPayload = null;
+let addMode = "manual";
+let submissionState = "idle";
+let verificationAttempt = 0;
+let verificationController = null;
+let pendingConflict = null;
+let saveNotice = "";
 
 const readingList = document.getElementById("reading-list");
 const readingEmpty = document.getElementById("reading-empty");
@@ -38,6 +44,13 @@ const urlInput = document.getElementById("url-input");
 const abstractInput = document.getElementById("abstract-input");
 const notesInput = document.getElementById("notes-input");
 const submitBtn = form.querySelector('button[type="submit"]');
+const verificationStatus = document.getElementById("manual-verification-status");
+const verificationNotice = document.getElementById("manual-verification-notice");
+const conflictRegion = document.getElementById("manual-verification-conflict");
+const comparisonContainer = document.getElementById("verification-comparison");
+const useCrossrefBtn = document.getElementById("verification-use");
+const keepDetailsBtn = document.getElementById("verification-keep");
+const verificationBackBtn = document.getElementById("verification-back");
 
 const navSearchInput = document.getElementById("nav-search-input");
 const searchClearBtn = document.getElementById("search-clear-btn");
@@ -61,6 +74,11 @@ function openModal(modalEl){
   if (firstField) firstField.focus();
 }
 function closeModal(modalEl){
+  if (modalEl === manualAddModal || modalEl === iconPickerModal) {
+    // Once a creation/category request starts, keep its form until it settles.
+    if (submissionState === "saving" && !pendingPayload) return;
+    resetVerification();
+  }
   modalEl.hidden = true;
 }
 document.querySelectorAll("[data-close-modal]").forEach(btn => {
@@ -82,12 +100,16 @@ document.addEventListener("keydown", (e) => {
 
 fabAdd.addEventListener("click", () => openModal(addChoiceModal));
 chooseManual.addEventListener("click", () => {
+  if (submissionState === "saving") return;
   closeModal(addChoiceModal);
   resetManualForm();
   manualAddEyebrow.textContent = "Accession slip";
   openModal(manualAddModal);
 });
 chooseSearch.addEventListener("click", () => {
+  if (submissionState === "saving") return;
+  resetVerification();
+  addMode = "openalex";
   closeModal(addChoiceModal);
   academicSearchResults.innerHTML = "";
   academicSearchStatus.textContent = "";
@@ -96,8 +118,169 @@ chooseSearch.addEventListener("click", () => {
   openModal(academicSearchModal);
 });
 
-function resetManualForm(){
+function resetManualForm(mode = "manual"){
+  resetVerification();
+  addMode = mode;
+  verificationNotice.textContent = "";
   form.reset();
+}
+
+function setSubmissionState(state){
+  submissionState = state;
+  submitBtn.disabled = state !== "idle";
+  submitBtn.textContent = state === "verifying" ? "Checking DOI…" : state === "saving" ? "Shelving…" : "Shelve it";
+  for (const button of [useCrossrefBtn, keepDetailsBtn, verificationBackBtn]) {
+    button.disabled = state !== "awaiting-conflict-choice";
+  }
+}
+
+function resetVerification(){
+  verificationAttempt++;
+  if (verificationController) verificationController.abort();
+  verificationController = null;
+  pendingConflict = null;
+  pendingPayload = null;
+  saveNotice = "";
+  conflictRegion.hidden = true;
+  comparisonContainer.replaceChildren();
+  verificationStatus.textContent = "";
+  verificationStatus.className = "search-status-note";
+  doiInput.removeAttribute("aria-invalid");
+  setSubmissionState("idle");
+}
+
+function invalidateVerification(){
+  if (submissionState !== "saving") resetVerification();
+}
+form.addEventListener("input", invalidateVerification);
+form.addEventListener("change", invalidateVerification);
+
+function crossrefPayload(payload, metadata){
+  const merged = { ...payload };
+  for (const field of ["title", "doi", "publicationDate", "url", "abstract"]) {
+    if (typeof metadata[field] === "string" && metadata[field].trim()) merged[field] = metadata[field];
+  }
+  const authors = Array.isArray(metadata.authors)
+    ? metadata.authors.filter(author => typeof author === "string" && author.trim()) : [];
+  if (authors.length) merged.author = authors.join(", ");
+  return merged;
+}
+
+function showConflict(payload, data){
+  const metadata = data.metadata;
+  pendingConflict = { payload, metadata };
+  comparisonContainer.replaceChildren();
+  const table = document.createElement("table");
+  const heading = document.createElement("tr");
+  for (const label of ["Field", "Your entry", "Crossref record"]) {
+    const cell = document.createElement("th");
+    cell.scope = "col";
+    cell.textContent = label;
+    heading.appendChild(cell);
+  }
+  const head = document.createElement("thead");
+  head.appendChild(heading);
+  table.appendChild(head);
+  const body = document.createElement("tbody");
+  const rows = [["Title", payload.title, metadata.title]];
+  const fields = data.comparison.fields || {};
+  if (fields.authors?.status === "conflict") rows.push(["Authors", payload.author, Array.isArray(metadata.authors) ? metadata.authors.join(", ") : ""]);
+  if (fields.publicationYear?.status === "conflict") rows.push(["Publication date / year", payload.publicationDate, metadata.publicationDate]);
+  rows.push(["DOI", payload.doi, metadata.doi]);
+  if (metadata.journal) rows.push(["Journal", "", metadata.journal]);
+  for (const values of rows) {
+    const row = document.createElement("tr");
+    values.forEach((value, index) => {
+      const cell = document.createElement(index === 0 ? "th" : "td");
+      if (index === 0) cell.scope = "row";
+      cell.textContent = value || "Not supplied";
+      row.appendChild(cell);
+    });
+    body.appendChild(row);
+  }
+  table.appendChild(body);
+  comparisonContainer.appendChild(table);
+  setSubmissionState("awaiting-conflict-choice");
+  verificationStatus.textContent = "Compare the records below, then choose which details to save or go back to edit.";
+  conflictRegion.hidden = false;
+  conflictRegion.focus();
+}
+
+async function chooseConflict(useCrossref){
+  if (submissionState !== "awaiting-conflict-choice" || !pendingConflict) return;
+  const { payload, metadata } = pendingConflict;
+  pendingConflict = null;
+  conflictRegion.hidden = true;
+  verificationStatus.textContent = "Saving your chosen details…";
+  if (useCrossref) return preparePaperSave(crossrefPayload(payload, metadata));
+  // A conflicting DOI must not establish identity for the retained manual metadata.
+  const manualPayload = { ...payload };
+  delete manualPayload.doi;
+  saveNotice = "Paper saved without the conflicting DOI.";
+  return preparePaperSave(manualPayload);
+}
+useCrossrefBtn.addEventListener("click", () => chooseConflict(true));
+keepDetailsBtn.addEventListener("click", () => chooseConflict(false));
+verificationBackBtn.addEventListener("click", () => {
+  if (submissionState !== "awaiting-conflict-choice") return;
+  resetVerification();
+  doiInput.focus();
+});
+
+async function verifyManualPaper(payload){
+  setSubmissionState("verifying");
+  verificationStatus.textContent = "Checking DOI with Crossref…";
+  const attempt = ++verificationAttempt;
+  const controller = new AbortController();
+  verificationController = controller;
+  const timeout = setTimeout(() => controller.abort(), 10000);
+  let data, response;
+  try {
+    response = await fetch('/api/papers/verify-doi', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({ doi: payload.doi, manualMetadata: {
+        title: payload.title,
+        // Match createPaper's existing comma-separated author representation.
+        authors: payload.author.split(',').map(author => author.trim()).filter(Boolean),
+        publicationDate: payload.publicationDate
+      } })
+    });
+    // Authentication must block creation even if its response body is unreadable.
+    if (response.status !== 401) data = await response.json();
+  } catch {
+    // Service/network failure falls back to the original entry, without retries.
+  } finally {
+    clearTimeout(timeout);
+    if (verificationController === controller) verificationController = null;
+  }
+  if (attempt !== verificationAttempt) return;
+  if (response?.status === 401) {
+    resetVerification();
+    window.location.href = '/';
+    return;
+  }
+  if (response?.status === 400 && data?.status === "invalid_input") {
+    setSubmissionState("idle");
+    verificationStatus.className = "search-status-note error";
+    verificationStatus.textContent = "Correct or remove the DOI before saving. " + (data.error || "The DOI could not be checked.");
+    doiInput.setAttribute("aria-invalid", "true");
+    doiInput.focus();
+    return;
+  }
+  if (response?.ok && data?.comparison?.status === "conflict" && data.metadata) {
+    showConflict(payload, data);
+    return;
+  }
+  if (response?.ok && data?.comparison?.status === "consistent") {
+    verificationStatus.textContent = "DOI matched Crossref. Saving…";
+  } else {
+    saveNotice = response?.ok && data?.comparison?.status === "insufficient"
+      ? "Metadata could not be matched confidently; your entry was saved as entered."
+      : "DOI verification was unavailable; your entry was saved as entered.";
+    verificationStatus.textContent = "Saving your entry without a confirmed metadata match…";
+  }
+  return preparePaperSave(payload);
 }
 
 // ---- Academic search ----
@@ -175,7 +358,8 @@ function renderSearchResultRow(result){
 // is editable, and category/status still must be chosen since they're
 // personal to the user's library, not part of the academic record.
 function openManualAddPrefilled(result){
-  resetManualForm();
+  if (submissionState === "saving") return;
+  resetManualForm("openalex");
   titleInput.value = result.title || "";
   authorInput.value = result.author || "";
   pubdateInput.value = result.publicationDate || "";
@@ -258,8 +442,7 @@ async function loadPapers(){
 }
 
 async function submitPaper(payload){
-  submitBtn.disabled = true;
-  submitBtn.textContent = "Shelving…";
+  setSubmissionState("saving");
 
   try {
     const res = await fetch('/api/papers', {
@@ -275,21 +458,29 @@ async function submitPaper(payload){
     }
 
     papers.unshift(data);
+    verificationNotice.textContent = saveNotice;
     form.reset();
-    closeModal(manualAddModal);
-    closeModal(iconPickerModal);
+    manualAddModal.hidden = true;
+    iconPickerModal.hidden = true;
     draw();
   } catch (err) {
     console.error(err);
     alert("Couldn't save the paper. Check your connection and try again.");
   } finally {
-    submitBtn.disabled = false;
-    submitBtn.textContent = "Shelve it";
+    resetVerification();
+    iconSkipBtn.disabled = false;
+    iconUseBtn.disabled = false;
+    // A failed save from the icon picker returns to the intact editable form.
+    if (!iconPickerModal.hidden) {
+      iconPickerModal.hidden = true;
+      openModal(manualAddModal);
+    }
   }
 }
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (submissionState !== "idle") return;
   const title = titleInput.value.trim();
   const author = authorInput.value.trim();
   const category = categoryInput.value.trim();
@@ -309,49 +500,54 @@ form.addEventListener("submit", async (e) => {
     notes: notesInput.value.trim()
   };
 
+  verificationNotice.textContent = "";
+  if (addMode === "manual" && payload.doi) return verifyManualPaper(payload);
+  return preparePaperSave(payload);
+});
+
+async function preparePaperSave(payload){
+  setSubmissionState("saving");
+  const category = payload.category;
   const key = category.toLowerCase();
 
   if (categoryIconMap[key]) {
-    submitPaper(payload);
-    return;
+    return submitPaper(payload);
   }
 
   const seed = SEED_CATEGORIES.find(s => s.name.toLowerCase() === key);
   if (seed) {
     await saveCategoryIcon(category, seed.icon);
     categoryIconMap[key] = seed.icon;
-    submitPaper(payload);
-    return;
+    return submitPaper(payload);
   }
 
   pendingPayload = payload;
   iconPickerTitle.textContent = `Choose an icon for "${category}"`;
-  closeModal(manualAddModal);
+  manualAddModal.hidden = true;
   renderIconPicker(iconPickerGrid);
   openModal(iconPickerModal);
-});
+}
 
-iconSkipBtn.addEventListener("click", async () => {
+async function finishCategoryChoice(iconId){
   if (!pendingPayload) return;
-  const key = pendingPayload.category.toLowerCase();
-  await saveCategoryIcon(pendingPayload.category, 'bookmark');
-  categoryIconMap[key] = 'bookmark';
   const payload = pendingPayload;
+  // Consume the choice before awaiting, so either icon button can save only once.
   pendingPayload = null;
-  submitPaper(payload);
-});
+  iconSkipBtn.disabled = true;
+  iconUseBtn.disabled = true;
+  await saveCategoryIcon(payload.category, iconId);
+  categoryIconMap[payload.category.toLowerCase()] = iconId;
+  return submitPaper(payload);
+}
+
+iconSkipBtn.addEventListener("click", () => finishCategoryChoice('bookmark'));
 
 iconUseBtn.addEventListener("click", async () => {
   if (!pendingPayload) return;
   const picker = iconPickerGrid._picker;
   const chosen = picker ? picker.getSelected() : null;
   const iconId = chosen || 'bookmark';
-  const key = pendingPayload.category.toLowerCase();
-  await saveCategoryIcon(pendingPayload.category, iconId);
-  categoryIconMap[key] = iconId;
-  const payload = pendingPayload;
-  pendingPayload = null;
-  submitPaper(payload);
+  return finishCategoryChoice(iconId);
 });
 
 const originalRenderIconPicker = renderIconPicker;

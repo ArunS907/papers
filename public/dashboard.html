@@ -62,6 +62,7 @@
   </script>
 
   <main class="container-fluid dashboard-grid">
+    <p id="manual-verification-notice" class="empty-state-inline" role="status" aria-live="polite"></p>
     <div class="row g-4">
       <div class="col-lg-8">
         <section class="dash-section" aria-labelledby="reading-heading">
@@ -171,7 +172,7 @@
         </div>
         <div class="field">
           <label for="doi-input">DOI <span class="optional-tag">(optional)</span></label>
-          <input type="text" class="form-control" id="doi-input" placeholder="e.g. 10.1000/xyz123">
+          <input type="text" class="form-control" id="doi-input" placeholder="e.g. 10.1000/xyz123" aria-describedby="manual-verification-status">
         </div>
         <div class="field">
           <label for="tags-input">Tags <span class="optional-tag">(optional, comma separated)</span></label>
@@ -190,8 +191,18 @@
           <textarea class="form-control" id="notes-input" rows="3"></textarea>
         </div>
 
+        <p id="manual-verification-status" class="search-status-note" role="status" aria-live="polite"></p>
         <button type="submit" class="btn-brass" style="width:100%;">Shelve it</button>
       </form>
+      <section id="manual-verification-conflict" class="verification-conflict" aria-labelledby="verification-conflict-title" tabindex="-1" hidden>
+        <h3 id="verification-conflict-title">This DOI describes different metadata</h3>
+        <div id="verification-comparison"></div>
+        <div class="verification-actions">
+          <button type="button" class="btn-brass" id="verification-use">Use Crossref details</button>
+          <button type="button" class="btn-ghost" id="verification-keep">Keep my details without DOI</button>
+          <button type="button" class="btn-ghost" id="verification-back">Go back</button>
+        </div>
+      </section>
     </div>
   </div>
 

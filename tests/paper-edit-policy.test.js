@@ -207,7 +207,8 @@ function pageFixture(page, script) {
     const tag = [...html.matchAll(/<(?:input|textarea|select)\b[^>]*>/g)].find(match => match[0].includes(`id="${id}"`));
     return { value: '', disabled: !!tag && /\bdisabled\b/.test(tag[0]), hidden: false,
       style: {}, events: {}, addEventListener(name, callback) { this.events[name] = callback; },
-      querySelector() { return element(); }, reset() {}, focus() {}, appendChild() {} };
+      querySelector() { return element(); }, reset() {}, focus() {}, appendChild() {},
+      replaceChildren() {}, removeAttribute() {}, setAttribute() {} };
   }
   const get = id => { if (!nodes.has(id)) nodes.set(id, element(id)); return nodes.get(id); };
   const context = vm.createContext({

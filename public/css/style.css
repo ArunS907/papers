@@ -1095,6 +1095,16 @@ body.login-page .site-footer{
 }
 
 /* ---- Academic search modal ---- */
+.verification-conflict{ margin-top: 1rem; }
+.verification-conflict h3{ font-size: 1rem; }
+.verification-conflict table{ width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 0.85rem; }
+.verification-conflict th, .verification-conflict td{
+  text-align: left; vertical-align: top; padding: 0.4rem; overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--ink-soft);
+}
+.verification-actions{ display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+#manual-verification-notice:empty, #manual-verification-status:empty{ margin: 0; }
+
 .search-status-note{
   font-size: 0.88rem;
   color: var(--ink-soft);
