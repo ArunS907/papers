@@ -17,6 +17,10 @@ function loadModule(file, dependencies) {
   vm.runInNewContext(read(file), {
     module, exports: module.exports,
     require(name) {
+      const pureServices = ['doi', 'metadataComparison', 'paperIdentity'];
+      if (pureServices.some(service => name === `../services/academic/${service}`)) {
+        return require(path.join(root, 'server/controllers', name));
+      }
       assert.ok(Object.hasOwn(dependencies, name), `Unexpected dependency: ${name}`);
       return dependencies[name];
     },
@@ -173,7 +177,7 @@ test('creation accepts reviewed metadata; reuse does not overwrite an existing P
   let created, personal, existing = null;
   const controller = loadModule('server/controllers/paperController.js', {
     '../models/Paper': {
-      async findOne() { return existing; },
+      find() { return { async sort() { return existing ? [existing] : []; } }; },
       async create(data) { created = plain(data); return { ...data, _id: paperId }; }
     },
     '../models/UserPaper': {
@@ -183,7 +187,7 @@ test('creation accepts reviewed metadata; reuse does not overwrite an existing P
     '../services/academic/academicSearchService': {}
   });
   const body = { title: 'Reviewed title', author: 'Reviewed author', publicationDate: '2025',
-    doi: 'unique-fixture', abstract: 'Reviewed abstract', url: 'https://example.com/',
+    doi: '10.1234/unique-fixture', abstract: 'Reviewed abstract', url: 'https://example.com/',
     category: 'Test', readingStatus: 'to-read', notes: 'Private' };
   const res = { status(code) { this.code = code; return this; }, json(data) { this.body = data; } };
   await controller.createPaper({ body, user: { _id: 'owner' } }, res);

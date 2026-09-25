@@ -1,27 +1,27 @@
 const Paper = require('../models/Paper');
 const UserPaper = require('../models/UserPaper');
 const { searchAcademicPapers } = require('../services/academic/academicSearchService');
-
-function normalizeTitle(title) {
-  return title.trim().toLowerCase().replace(/\s+/g, ' ');
-}
+const { InvalidDoiError } = require('../services/academic/doi');
+const { InvalidManualMetadataError } = require('../services/academic/metadataComparison');
+const { creationIdentity, hasMetadataConflict, InvalidPaperInputError, SharedDoiConflictError } = require('../services/academic/paperIdentity');
 
 async function findOrCreatePaper({ title, authors, doi, publicationDate, journal, url, abstract, citationCount }) {
-  let paper = null;
-
   if (doi) {
-    paper = await Paper.findOne({ doi: doi.trim() });
+    // The existing DOI index is nonunique. Check every canonical match so a
+    // conflicting duplicate cannot be hidden by arbitrary findOne ordering.
+    const matches = await Paper.find({ doi }).sort({ _id: 1 });
+    if (matches.some(paper => hasMetadataConflict({ title, authors, publicationDate }, paper))) {
+      throw new SharedDoiConflictError();
+    }
+    if (matches.length) return matches[0];
   }
-  if (!paper) {
-    const normalized = normalizeTitle(title);
-    paper = await Paper.findOne({ title: new RegExp(`^${normalized}$`, 'i') });
-  }
-  if (paper) return paper;
 
-  paper = await Paper.create({
+  // A title is not an identity. In particular, DOI-free submissions must not
+  // inherit DOI identity via a title match. Prefer separate records here.
+  return Paper.create({
     title: title.trim(),
     authors,
-    doi: doi ? doi.trim() : undefined,
+    doi,
     publicationDate,
     journal,
     url,
@@ -29,7 +29,6 @@ async function findOrCreatePaper({ title, authors, doi, publicationDate, journal
     citationCount,
     source: 'manual'
   });
-  return paper;
 }
 
 function shapeEntry(userPaper, paper) {
@@ -56,16 +55,11 @@ function shapeEntry(userPaper, paper) {
 
 exports.createPaper = async (req, res) => {
   try {
+    const { doi, metadata } = creationIdentity(req.body);
     const {
-      title, author, publicationDate, category, readingStatus,
-      doi, tags, url, abstract, notes
+      category, readingStatus, tags, url, abstract, notes
     } = req.body;
-
-    if (!title || !author || !category || !readingStatus) {
-      return res.status(400).json({ error: 'Title, author, category, and reading status are required.' });
-    }
-
-    const authors = author.split(',').map(a => a.trim()).filter(Boolean);
+    const { title, authors, publicationDate } = metadata;
     const tagList = Array.isArray(tags)
       ? tags
       : (tags ? tags.split(',').map(t => t.trim()).filter(Boolean) : []);
@@ -93,6 +87,15 @@ exports.createPaper = async (req, res) => {
 
     res.status(201).json(shapeEntry(userPaper, paper));
   } catch (err) {
+    if (err instanceof SharedDoiConflictError) {
+      return res.status(409).json({ code: 'SHARED_DOI_METADATA_CONFLICT', error: 'This DOI is already associated with conflicting shared metadata. Correct or remove the DOI before saving.' });
+    }
+    if (err instanceof InvalidDoiError) {
+      return res.status(400).json({ code: 'INVALID_DOI', error: 'Provide a valid DOI or omit it.' });
+    }
+    if (err instanceof InvalidPaperInputError || err instanceof InvalidManualMetadataError || err.name === 'ValidationError') {
+      return res.status(400).json({ code: 'INVALID_PAPER_INPUT', error: 'Invalid paper fields or unsupported source/externalId. Check the entered metadata and personal fields.' });
+    }
     if (err.code === 11000) {
       return res.status(409).json({ error: 'This paper is already in your library.' });
     }
