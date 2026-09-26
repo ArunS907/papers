@@ -199,7 +199,7 @@ async function loadUser() {
 }
 
 document.getElementById('logout-btn').addEventListener('click', async () => {
-  await fetch('/api/auth/logout', { method: 'POST' });
+  if (!await signOut()) return;
   window.location.href = 'index.html';
 });
 

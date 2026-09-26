@@ -236,7 +236,7 @@ async function verifyManualPaper(payload){
   const timeout = setTimeout(() => controller.abort(), 10000);
   let data, response;
   try {
-    response = await fetch('/api/papers/verify-doi', {
+    response = await csrfFetch('/api/papers/verify-doi', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       signal: controller.signal,
       body: JSON.stringify({ doi: payload.doi, manualMetadata: {
@@ -258,6 +258,11 @@ async function verifyManualPaper(payload){
   if (response?.status === 401) {
     resetVerification();
     window.location.href = '/';
+    return;
+  }
+  if (response?.status === 403) {
+    resetVerification();
+    verificationStatus.textContent = 'Could not authorize the request. Please try again.';
     return;
   }
   if (response?.status === 400 && data?.status === "invalid_input") {
@@ -445,7 +450,7 @@ async function submitPaper(payload){
   setSubmissionState("saving");
 
   try {
-    const res = await fetch('/api/papers', {
+    const res = await csrfFetch('/api/papers', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
@@ -580,7 +585,7 @@ async function loadUser() {
 }
 
 document.getElementById('logout-btn').addEventListener('click', async () => {
-  await fetch('/api/auth/logout', { method: 'POST' });
+  if (!await signOut()) return;
   window.location.href = '/';
 });
 

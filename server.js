@@ -5,6 +5,7 @@ const cors = require('cors');
 const session = require('express-session');
 const connectDB = require('./server/config/db');
 const passport = require('./server/config/passport');
+const { csrfProtection } = require('./server/middleware/csrf');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -24,6 +25,7 @@ app.use(session({
   saveUninitialized: false,
   cookie: {
     httpOnly: true,
+    sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
     maxAge: 1000 * 60 * 60 * 24 * 7 // 1 week
   }
@@ -32,6 +34,7 @@ app.use(session({
 // Passport (must be initialized after sessions)
 app.use(passport.initialize());
 app.use(passport.session());
+app.use('/api', csrfProtection);
 
 // Serve frontend files
 app.use(express.static(path.join(__dirname, "public")));

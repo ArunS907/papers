@@ -43,7 +43,8 @@ function fixture(options = {}) {
   };
   const router = {};
   for (const method of ['get', 'post']) router[method] = (url, ...handlers) => routes.set(`${method} ${url}`, handlers);
-  load('server/routes/authRoutes.js', { passport, express: { Router: () => router } });
+  load('server/routes/authRoutes.js', { passport, express: { Router: () => router },
+    '../middleware/csrf': require('../server/middleware/csrf') });
   function request(session = {}, query = {}, currentUser) {
     const req = { session, query, body: {}, user: currentUser,
       headers: { host: 'example.invalid' }, connection: { encrypted: true }, url: '/api/auth/google/callback' };
@@ -98,11 +99,13 @@ test('initiation uses built-in SessionStore, generates state, stores it in sessi
 test('valid state succeeds, is consumed, serializes user, rotates session, and redirects to dashboard', async () => {
   const f = fixture({ newUser: true }); const a = await f.start();
   const oldSession = a.req.session;
+  oldSession.csrfToken = 'a'.repeat(64);
   const req = f.request(oldSession, { code: 'fixture-code', state: a.state });
   const res = await f.run('get /google/callback', req);
   assert.equal(res.headers.Location, '/dashboard.html'); assert.equal(req.user, f.user);
   assert.equal(oldSession[f.strategy._key], undefined);
   assert.notEqual(req.session, oldSession); assert.equal(req.session.passport.user, f.user._id);
+  assert.equal(req.session.csrfToken, undefined);
   assert.deepEqual(f.calls, { token: 1, profile: 1, lookup: 1, create: 1, rotate: 1, save: 1, destroy: 0 });
 });
 

@@ -114,7 +114,7 @@ editSaveBtn.addEventListener("click", async () => {
   editSaveBtn.textContent = "Saving…";
 
   try {
-    const res = await fetch(`/api/categories/${encodeURIComponent(activeCategory.name)}`, {
+    const res = await csrfFetch(`/api/categories/${encodeURIComponent(activeCategory.name)}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: newName, icon: chosenIcon })
@@ -149,7 +149,7 @@ confirmDeleteBtn.addEventListener("click", async () => {
   confirmDeleteBtn.disabled = true;
   confirmDeleteBtn.textContent = "Removing…";
   try {
-    const res = await fetch(`/api/categories/${encodeURIComponent(deleteTargetName)}`, {
+    const res = await csrfFetch(`/api/categories/${encodeURIComponent(deleteTargetName)}`, {
       method: "DELETE"
     });
     if (!res.ok) {
@@ -210,7 +210,7 @@ async function loadUser() {
 }
 
 document.getElementById('logout-btn').addEventListener('click', async () => {
-  await fetch('/api/auth/logout', { method: 'POST' });
+  if (!await signOut()) return;
   window.location.href = 'index.html';
 });
 

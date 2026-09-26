@@ -64,6 +64,7 @@ function fixture({ verify = () => resolved('consistent'), create = body => respo
     }
   });
   const run = code => vm.runInContext(code, context);
+  context.csrfFetch = (...args) => context.fetch(...args);
   vm.runInContext(source, context);
   run('categoryIconMap.test = "bookmark"');
   const fields = { publicationDate: 'pubdate', readingStatus: 'status' };
@@ -133,6 +134,15 @@ test('invalid DOI blocks creation, preserves fields, focuses inline error and pe
 test('401 with unreadable body blocks creation and redirects to sign-in', async () => {
   const f = fixture({ verify: () => ({ status: 401, json: () => { throw new Error('must not parse'); } }) });
   await f.submit(); assert.equal(f.saves().length, 0); assert.equal(f.context.window.location.href, '/');
+});
+
+test('CSRF rejection during verification blocks creation and restores the intact form', async () => {
+  const f = fixture({ verify: () => response(403, { code: 'CSRF_INVALID', error: 'Invalid or missing CSRF token.' }) });
+  await f.submit();
+  assert.equal(f.saves().length, 0); assert.equal(f.state(), 'idle');
+  assert.equal(f.get('title-input').value, manual.title);
+  assert.equal(f.get('doi-input').value, manual.doi);
+  assert.match(f.get('manual-verification-status').textContent, /Could not authorize/);
 });
 
 test('double submission is blocked during both verification and creation', async () => {

@@ -135,7 +135,7 @@ async function loadCategoryIconMap() {
 
 async function saveCategoryIcon(name, icon) {
   try {
-    const res = await fetch('/api/categories', {
+    const res = await csrfFetch('/api/categories', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, icon })

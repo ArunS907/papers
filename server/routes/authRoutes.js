@@ -1,6 +1,9 @@
 const express = require('express');
 const passport = require('passport');
 const router = express.Router();
+const { csrfToken } = require('../middleware/csrf');
+
+router.get('/csrf-token', csrfToken);
 
 // Step 1: user clicks "Sign in with Google" -> hits this -> redirects to Google
 router.get('/google',

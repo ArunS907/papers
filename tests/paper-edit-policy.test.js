@@ -220,6 +220,7 @@ function pageFixture(page, script) {
     window: { location: { search: `?id=${entryId}` } }, URLSearchParams,
     fetch: () => new Promise(() => {}), renderIconPicker() {}, console
   });
+  context.csrfFetch = (...args) => context.fetch(...args);
   vm.runInContext(read(`public/js/pages/${script}.js`), context);
   return { get, context, run: code => vm.runInContext(code, context) };
 }

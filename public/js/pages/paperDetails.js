@@ -110,7 +110,7 @@ detailsForm.addEventListener('submit', async (e) => {
   saveBtn.textContent = 'Saving…';
 
   try {
-    const res = await fetch(`/api/papers/${paperEntryId}`, {
+    const res = await csrfFetch(`/api/papers/${paperEntryId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
@@ -145,7 +145,7 @@ confirmDeleteBtn.addEventListener('click', async () => {
   confirmDeleteBtn.disabled = true;
   confirmDeleteBtn.textContent = 'Removing…';
   try {
-    const res = await fetch(`/api/papers/${paperEntryId}`, { method: 'DELETE' });
+    const res = await csrfFetch(`/api/papers/${paperEntryId}`, { method: 'DELETE' });
     if (!res.ok) {
       const data = await res.json();
       showError(data.error || 'Could not remove the paper.');
@@ -188,7 +188,7 @@ async function loadUser() {
 }
 
 document.getElementById('logout-btn').addEventListener('click', async () => {
-  await fetch('/api/auth/logout', { method: 'POST' });
+  if (!await signOut()) return;
   window.location.href = 'index.html';
 });
 
