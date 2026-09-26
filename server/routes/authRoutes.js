@@ -9,10 +9,21 @@ router.get('/google',
 
 // Step 2: Google redirects back here after the user approves
 router.get('/google/callback',
+  (req, res, next) => {
+    // A callback must not be interpreted as a new authorization request.
+    if (typeof req.query.code !== 'string' || !req.query.code) {
+      return res.redirect('/?error=auth_failed');
+    }
+    next();
+  },
   passport.authenticate('google', { failureRedirect: '/?error=auth_failed' }),
   (req, res) => {
     // Successful login -> send them to the dashboard
     res.redirect('/dashboard.html');
+  },
+  (err, req, res, next) => {
+    // State-store, provider, and persistence errors stay inside this route.
+    res.redirect('/?error=auth_failed');
   }
 );
 
