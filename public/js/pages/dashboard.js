@@ -142,6 +142,9 @@ function resetVerification(){
   pendingPayload = null;
   saveNotice = "";
   conflictRegion.hidden = true;
+  useCrossrefBtn.hidden = false;
+  keepDetailsBtn.textContent = 'Keep my details without DOI';
+  document.getElementById('verification-conflict-title').textContent = 'This DOI describes different metadata';
   comparisonContainer.replaceChildren();
   verificationStatus.textContent = "";
   verificationStatus.className = "search-status-note";
@@ -206,9 +209,24 @@ function showConflict(payload, data){
   conflictRegion.focus();
 }
 
+function showDoiFallback(payload, message){
+  pendingConflict = { payload: { ...payload }, fallback: true };
+  comparisonContainer.replaceChildren();
+  document.getElementById('verification-conflict-title').textContent = 'Save this paper without DOI?';
+  useCrossrefBtn.hidden = true;
+  keepDetailsBtn.textContent = 'Save without DOI';
+  verificationStatus.textContent = message;
+  setSubmissionState('awaiting-conflict-choice');
+  iconPickerModal.hidden = true;
+  manualAddModal.hidden = false;
+  conflictRegion.hidden = false;
+  conflictRegion.focus();
+}
+
 async function chooseConflict(useCrossref){
   if (submissionState !== "awaiting-conflict-choice" || !pendingConflict) return;
-  const { payload, metadata } = pendingConflict;
+  const { payload, metadata, fallback } = pendingConflict;
+  if (useCrossref && fallback) return;
   pendingConflict = null;
   conflictRegion.hidden = true;
   verificationStatus.textContent = "Saving your chosen details…";
@@ -216,7 +234,7 @@ async function chooseConflict(useCrossref){
   // A conflicting DOI must not establish identity for the retained manual metadata.
   const manualPayload = { ...payload };
   delete manualPayload.doi;
-  saveNotice = "Paper saved without the conflicting DOI.";
+  saveNotice = fallback ? 'Paper saved without DOI.' : "Paper saved without the conflicting DOI.";
   return preparePaperSave(manualPayload);
 }
 useCrossrefBtn.addEventListener("click", () => chooseConflict(true));
@@ -280,10 +298,8 @@ async function verifyManualPaper(payload){
   if (response?.ok && data?.comparison?.status === "consistent") {
     verificationStatus.textContent = "DOI matched Crossref. Saving…";
   } else {
-    saveNotice = response?.ok && data?.comparison?.status === "insufficient"
-      ? "Metadata could not be matched confidently; your entry was saved as entered."
-      : "DOI verification was unavailable; your entry was saved as entered.";
-    verificationStatus.textContent = "Saving your entry without a confirmed metadata match…";
+    showDoiFallback(payload, 'We could not confidently check this DOI. Save without DOI or go back to edit or try later.');
+    return;
   }
   return preparePaperSave(payload);
 }
@@ -448,6 +464,8 @@ async function loadPapers(){
 
 async function submitPaper(payload){
   setSubmissionState("saving");
+  const attempt = verificationAttempt;
+  let choosingFallback = false;
 
   try {
     const res = await csrfFetch('/api/papers', {
@@ -456,8 +474,15 @@ async function submitPaper(payload){
       body: JSON.stringify(payload)
     });
     const data = await res.json();
+    if (attempt !== verificationAttempt) return;
 
     if (!res.ok) {
+      if (payload.doi && ['DOI_METADATA_CONFLICT', 'DOI_VERIFICATION_REQUIRED', 'DOI_VERIFICATION_UNAVAILABLE',
+        'SHARED_DOI_METADATA_CONFLICT', 'RATE_LIMITED'].includes(data.code)) {
+        choosingFallback = true;
+        showDoiFallback(payload, data.error || 'We could not confirm this DOI. Save without DOI or go back.');
+        return;
+      }
       alert(data.error || "Couldn't save the paper. Please try again.");
       return;
     }
@@ -469,10 +494,12 @@ async function submitPaper(payload){
     iconPickerModal.hidden = true;
     draw();
   } catch (err) {
+    if (attempt !== verificationAttempt) return;
     console.error(err);
     alert("Couldn't save the paper. Check your connection and try again.");
   } finally {
-    resetVerification();
+    if (attempt !== verificationAttempt) return;
+    if (!choosingFallback) resetVerification();
     iconSkipBtn.disabled = false;
     iconUseBtn.disabled = false;
     // A failed save from the icon picker returns to the intact editable form.

@@ -17,6 +17,8 @@ function loadModule(file, dependencies) {
   vm.runInNewContext(read(file), {
     module, exports: module.exports,
     require(name) {
+      if (name === '../middleware/externalRateLimit' && !dependencies[name]) return { newDoiRateLimit(req, res, next) { next(); } };
+      if (name === '../services/academic/crossrefService' && !dependencies[name]) return { lookupCrossrefDoi() { assert.fail('no lookup expected'); } };
       const pureServices = ['doi', 'metadataComparison', 'paperIdentity'];
       if (pureServices.some(service => name === `../services/academic/${service}`)) {
         return require(path.join(root, 'server/controllers', name));
@@ -177,6 +179,7 @@ test('paper routes require authentication before update registration', () => {
 test('creation accepts reviewed metadata; reuse does not overwrite an existing Paper', async () => {
   let created, personal, existing = null;
   const controller = loadModule('server/controllers/paperController.js', {
+    '../services/academic/crossrefService': { async lookupCrossrefDoi() { return { title: body.title, authors: [body.author], doi: body.doi, publicationDate: body.publicationDate }; } },
     '../models/Paper': {
       find() { return { async sort() { return existing ? [existing] : []; } }; },
       async create(data) { created = plain(data); return { ...data, _id: paperId }; }
@@ -187,7 +190,7 @@ test('creation accepts reviewed metadata; reuse does not overwrite an existing P
     },
     '../services/academic/academicSearchService': {}
   });
-  const body = { title: 'Reviewed title', author: 'Reviewed author', publicationDate: '2025',
+  const body = { title: 'Reviewed paper title about cognitive performance', author: 'Reviewed author', publicationDate: '2025',
     doi: '10.1234/unique-fixture', abstract: 'Reviewed abstract', url: 'https://example.com/',
     category: 'Test', readingStatus: 'to-read', notes: 'Private' };
   const res = { status(code) { this.code = code; return this; }, json(data) { this.body = data; } };
@@ -201,7 +204,7 @@ test('creation accepts reviewed metadata; reuse does not overwrite an existing P
   await controller.createPaper({ body: { ...body, title: 'Different review title' }, user: { _id: 'other' } }, res);
   assert.equal(res.code, 201);
   assert.equal(created, null);
-  assert.equal(res.body.title, 'Reviewed title');
+  assert.equal(res.body.title, 'Reviewed paper title about cognitive performance');
   assert.equal(personal.userId, 'other');
 });
 

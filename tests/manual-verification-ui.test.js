@@ -105,19 +105,25 @@ for (const [label, verify] of [
   ['network', () => { throw new Error('offline'); }],
   ['invalid JSON', () => ({ ok: false, status: 502, json: async () => { throw new Error('HTML response'); } })],
   ['unexpected success', () => response(200, {})]
-]) test(`${label} saves original once with a nonblocking notice`, async () => {
+]) test(`${label} offers explicit DOI-free save without retrying verification`, async () => {
   const f = fixture({ verify }); await f.submit();
-  assert.deepEqual(f.saves().map(call => call.body), [manual]); assert.equal(f.checks().length, 1);
-  assert.match(f.get('manual-verification-notice').textContent, /saved as entered/);
+  assert.equal(f.saves().length, 0); assert.equal(f.state(), 'awaiting-conflict-choice');
+  assert.equal(f.get('doi-input').value, manual.doi);
+  await f.click('verification-keep');
+  const { doi, ...withoutDoi } = manual;
+  assert.deepEqual(f.saves().map(call => call.body), [withoutDoi]); assert.equal(f.checks().length, 1);
+  assert.equal(f.get('manual-verification-notice').textContent, 'Paper saved without DOI.');
   assert.equal(f.get('manual-verification-conflict').hidden, true); assert.equal(f.alerts.length, 0);
 });
 
-test('verification timeout aborts and saves original once', async () => {
+test('verification timeout aborts and offers an explicit DOI-free save', async () => {
   const f = fixture({ verify: (body, options) => new Promise((resolve, reject) => {
     options.signal.addEventListener('abort', () => reject(new Error('timeout')));
   }) });
   const pending = f.submit(); [...f.timers.values()][0](); await pending;
-  assert.equal(f.checks()[0].signal.aborted, true); assert.deepEqual(f.saves().map(call => call.body), [manual]);
+  assert.equal(f.checks()[0].signal.aborted, true); assert.equal(f.saves().length, 0);
+  assert.equal(f.state(), 'awaiting-conflict-choice'); await f.click('verification-keep');
+  const { doi, ...withoutDoi } = manual; assert.deepEqual(f.saves().map(call => call.body), [withoutDoi]);
 });
 
 test('invalid DOI blocks creation, preserves fields, focuses inline error and permits correction', async () => {
@@ -343,4 +349,75 @@ test('conflict actions and status regions have keyboard/accessibility markup', (
   }
   assert.match(html, /id="manual-verification-conflict"[^>]*aria-labelledby="verification-conflict-title"[^>]*tabindex="-1"/);
   assert.match(html, /id="manual-verification-status"[^>]*role="status"[^>]*aria-live="polite"/);
+});
+
+for (const code of ['DOI_METADATA_CONFLICT', 'DOI_VERIFICATION_REQUIRED', 'DOI_VERIFICATION_UNAVAILABLE', 'RATE_LIMITED', 'SHARED_DOI_METADATA_CONFLICT']) {
+  test(`creation ${code} offers safe explicit fallback, keeps DOI, and prevents duplicate saves`, async () => {
+    const f = fixture({ create: value => value.doi ? response(code === 'RATE_LIMITED' ? 429 : 409,
+      { code, error: '<b>Could not confirm</b>' }) : response(201, value) });
+    await f.submit();
+    assert.equal(f.saves().length, 1); assert.equal(f.state(), 'awaiting-conflict-choice');
+    assert.equal(f.get('doi-input').value, manual.doi); assert.equal(f.get('verification-use').hidden, true);
+    assert.equal(f.get('verification-keep').textContent, 'Save without DOI');
+    assert.equal(f.get('manual-verification-status').textContent, '<b>Could not confirm</b>');
+    assert.equal(f.get('manual-verification-status').children.length, 0);
+    await f.click('verification-use'); assert.equal(f.saves().length, 1);
+    const saving = f.click('verification-keep'); await f.click('verification-keep'); await f.submit(); await saving;
+    const { doi, ...withoutDoi } = manual;
+    assert.deepEqual(f.saves().map(call => call.body), [manual, withoutDoi]);
+    assert.equal(f.checks().length, 1); assert.equal(f.get('manual-verification-notice').textContent, 'Paper saved without DOI.');
+  });
+}
+
+test('creation fallback Go back keeps every field and does not submit again', async () => {
+  const f = fixture({ create: () => response(422, { code: 'DOI_VERIFICATION_REQUIRED' }) });
+  await f.submit(); await f.click('verification-back');
+  assert.equal(f.saves().length, 1); assert.equal(f.state(), 'idle');
+  for (const [key, value] of Object.entries(manual)) {
+    const id = ({ publicationDate: 'pubdate', readingStatus: 'status' })[key] || key;
+    assert.equal(f.get(id + '-input').value, value);
+  }
+});
+
+test('editing invalidates fallback so an old payload cannot be saved', async () => {
+  const f = fixture({ verify: () => resolved('insufficient') }); await f.submit();
+  f.edit('title', 'Edited title'); await f.click('verification-keep');
+  assert.equal(f.saves().length, 0); assert.equal(f.state(), 'idle');
+});
+
+test('creation fallback from icon picker returns to form and preserves chosen category', async () => {
+  const f = fixture({ create: value => value.doi ? response(503, { code: 'DOI_VERIFICATION_UNAVAILABLE' }) : response(201, value) });
+  f.fill({ category: 'New category' }); await f.submit(); await f.click('icon-use-btn');
+  assert.equal(f.get('manual-add-modal').hidden, false); assert.equal(f.get('icon-picker-modal').hidden, true);
+  assert.equal(f.state(), 'awaiting-conflict-choice'); await f.click('verification-keep');
+  assert.equal(f.saves().length, 2); assert.equal(f.saves()[1].body.category, 'New category');
+  assert.equal(Object.hasOwn(f.saves()[1].body, 'doi'), false);
+});
+
+for (const doi of ['', manual.doi]) test(`OpenAlex review DOI ${JSON.stringify(doi)} obeys creation fallback without extra verification`, async () => {
+  const f = fixture({ create: value => value.doi ? response(409, { code: 'DOI_METADATA_CONFLICT' }) : response(201, value) });
+  f.context.result = { ...manual, doi }; f.run('openManualAddPrefilled(result)');
+  f.fill({ ...manual, doi }); await f.submit();
+  assert.equal(f.checks().length, 0);
+  if (doi) { assert.equal(f.state(), 'awaiting-conflict-choice'); await f.click('verification-keep'); }
+  assert.equal(f.saves().length, doi ? 2 : 1);
+  assert.ok(!f.saves().at(-1).body.doi);
+});
+
+test('late creation rejection cannot replace a newer form state', async () => {
+  const saved = deferred(); const f = fixture({ create: () => saved.promise });
+  const pending = f.submit();
+  for (let i = 0; i < 8; i++) await Promise.resolve();
+  f.run('resetManualForm()'); f.fill({ ...manual, title: 'New session' });
+  saved.resolve(response(503, { code: 'DOI_VERIFICATION_UNAVAILABLE' })); await pending;
+  assert.equal(f.state(), 'idle'); assert.equal(f.get('title-input').value, 'New session');
+  assert.equal(f.get('manual-verification-conflict').hidden, true);
+});
+
+test('stale creation network failure cannot alert or reset a newer form', async () => {
+  const saved = deferred(); const f = fixture({ create: () => saved.promise });
+  const pending = f.submit(); for (let i = 0; i < 8; i++) await Promise.resolve();
+  f.run('resetManualForm()'); f.fill({ ...manual, title: 'New session' });
+  saved.reject(new Error('offline')); await pending;
+  assert.equal(f.alerts.length, 0); assert.equal(f.get('title-input').value, 'New session');
 });

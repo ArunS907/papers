@@ -52,4 +52,7 @@ function createRateLimiter({ limit, windowMs = 60000, maxEntries = 10000,
 
 const searchRateLimit = createRateLimiter({ limit: 30 });
 const doiRateLimit = createRateLimiter({ limit: 10 });
-module.exports = { createRateLimiter, searchRateLimit, doiRateLimit };
+// Creation's independent 10/minute budget applies only after an unseen DOI is
+// established by one read. Existing DOI reuse and DOI-free creation bypass it.
+const newDoiRateLimit = createRateLimiter({ limit: 10 });
+module.exports = { createRateLimiter, searchRateLimit, doiRateLimit, newDoiRateLimit };

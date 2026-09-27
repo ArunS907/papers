@@ -6,6 +6,8 @@ class SharedDoiConflictError extends Error {}
 
 function creationIdentity(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new InvalidPaperInputError();
+  const allowed = ['title', 'author', 'publicationDate', 'category', 'readingStatus', 'doi', 'tags', 'url', 'abstract', 'notes', 'source'];
+  if (Object.keys(body).some(key => !allowed.includes(key))) throw new InvalidPaperInputError();
   // The review form does not send provider identity, and arbitrary client claims
   // are not a trusted OpenAlex handoff. Do not persist or match on those claims.
   if ((body.source !== undefined && body.source !== 'manual') || body.externalId !== undefined) {

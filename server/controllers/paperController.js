@@ -2,10 +2,17 @@ const Paper = require('../models/Paper');
 const UserPaper = require('../models/UserPaper');
 const { searchAcademicPapers } = require('../services/academic/academicSearchService');
 const { InvalidDoiError } = require('../services/academic/doi');
-const { InvalidManualMetadataError } = require('../services/academic/metadataComparison');
+const { compareMetadata, InvalidManualMetadataError } = require('../services/academic/metadataComparison');
+const { lookupCrossrefDoi } = require('../services/academic/crossrefService');
+const { newDoiRateLimit } = require('../middleware/externalRateLimit');
 const { creationIdentity, hasMetadataConflict, InvalidPaperInputError, SharedDoiConflictError } = require('../services/academic/paperIdentity');
 
-async function findOrCreatePaper({ title, authors, doi, publicationDate, journal, url, abstract, citationCount }) {
+class DoiClaimError extends Error {
+  constructor(status, code, message) { super(message); this.status = status; this.code = code; }
+}
+
+async function findOrCreatePaper({ title, authors, doi, publicationDate, journal, url, abstract, citationCount }, req, res) {
+  let source = 'manual';
   if (doi) {
     // The existing DOI index is nonunique. Check every canonical match so a
     // conflicting duplicate cannot be hidden by arbitrary findOne ordering.
@@ -14,6 +21,37 @@ async function findOrCreatePaper({ title, authors, doi, publicationDate, journal
       throw new SharedDoiConflictError();
     }
     if (matches.length) return matches[0];
+
+    let allowed = false;
+    newDoiRateLimit(req, res, () => { allowed = true; });
+    if (!allowed) return null; // No provider call or further database work.
+
+    let candidate;
+    try { candidate = await lookupCrossrefDoi(doi); } catch {
+      throw new DoiClaimError(503, 'DOI_VERIFICATION_UNAVAILABLE', 'We could not check this DOI. Save without DOI or go back and try later.');
+    }
+    const result = compareMetadata({ title, authors, publicationDate }, candidate);
+    if (result.status === 'conflict') {
+      throw new DoiClaimError(409, 'DOI_METADATA_CONFLICT', 'This DOI describes different details. Save without DOI or go back to review them.');
+    }
+    if (result.status !== 'consistent') {
+      throw new DoiClaimError(422, 'DOI_VERIFICATION_REQUIRED', 'We could not confidently match this DOI to your details. Save without DOI or go back to edit.');
+    }
+    // Recheck after the network await, comparing the original submitted evidence.
+    // This narrows, but cannot close, the race without a unique DOI index.
+    const concurrent = await Paper.find({ doi }).sort({ _id: 1 });
+    if (concurrent.some(paper => hasMetadataConflict({ title, authors, publicationDate }, paper))) {
+      throw new SharedDoiConflictError();
+    }
+    if (concurrent.length) return concurrent[0];
+    title = candidate.title || title;
+    authors = candidate.authors.length ? candidate.authors : authors;
+    publicationDate = candidate.publicationDate || publicationDate;
+    journal = candidate.journal || journal;
+    url = candidate.url || url;
+    abstract = candidate.abstract || abstract;
+    citationCount = candidate.citationCount;
+    source = 'crossref';
   }
 
   // A title is not an identity. In particular, DOI-free submissions must not
@@ -27,7 +65,7 @@ async function findOrCreatePaper({ title, authors, doi, publicationDate, journal
     url,
     abstract,
     citationCount,
-    source: 'manual'
+    source
   });
 }
 
@@ -67,7 +105,8 @@ exports.createPaper = async (req, res) => {
     const validStatuses = ['to-read', 'in-progress', 'completed', 'dnf', 'dropped'];
     const finalStatus = validStatuses.includes(readingStatus) ? readingStatus : 'to-read';
 
-    const paper = await findOrCreatePaper({ title, authors, doi, publicationDate, url, abstract });
+    const paper = await findOrCreatePaper({ title, authors, doi, publicationDate, url, abstract }, req, res);
+    if (!paper) return;
 
     const existing = await UserPaper.findOne({ userId: req.user._id, paperId: paper._id });
     if (existing) {
@@ -87,6 +126,9 @@ exports.createPaper = async (req, res) => {
 
     res.status(201).json(shapeEntry(userPaper, paper));
   } catch (err) {
+    if (err instanceof DoiClaimError) {
+      return res.status(err.status).json({ code: err.code, error: err.message });
+    }
     if (err instanceof SharedDoiConflictError) {
       return res.status(409).json({ code: 'SHARED_DOI_METADATA_CONFLICT', error: 'This DOI is already associated with conflicting shared metadata. Correct or remove the DOI before saving.' });
     }

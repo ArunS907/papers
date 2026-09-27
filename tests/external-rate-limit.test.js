@@ -168,6 +168,7 @@ test('real search and verification controllers preserve success/errors; blocked 
   }
   const noDatabase = new Proxy({}, { get() { assert.fail('database operation'); } });
   const dependencies = {
+    '../middleware/externalRateLimit': { newDoiRateLimit() { assert.fail('not used by search'); } },
     '../models/Paper': noDatabase, '../models/UserPaper': noDatabase,
     '../services/academic/paperIdentity': {},
     '../services/academic/doi': { InvalidDoiError: class extends Error {} },
@@ -213,4 +214,11 @@ test('real search and verification controllers preserve success/errors; blocked 
     assert.equal(providerCalls, before);
   }
   assert.equal(providerCalls, 4);
+});
+
+test('production first-claim limiter permits ten requests and is independent of verification/search', () => {
+  const { newDoiRateLimit } = require('../server/middleware/externalRateLimit');
+  for (let i = 0; i < 10; i++) assert.equal(invoke(newDoiRateLimit).calls, 1);
+  assert.equal(invoke(newDoiRateLimit).res.statusCode, 429);
+  assert.equal(invoke(newDoiRateLimit, request({ user: { _id: userB } })).calls, 1);
 });
