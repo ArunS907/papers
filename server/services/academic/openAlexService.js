@@ -1,67 +1,70 @@
-// Talks to the OpenAlex API (no key required) and normalizes results into
-// CogniShelf's paper shape. Node 18+ ships a global fetch — no extra
-// dependency needed.
+const { fetchBoundedJson } = require('./boundedJson');
+
+// Ten results may contain sizeable inverted abstracts and authorships.
+const MAX_BYTES = 2 * 1024 * 1024;
+const MAX_RESULTS = 10;
+const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const text = (value, max) => typeof value === 'string' && value.length <= max ? value : '';
 
 async function searchOpenAlex(query, limit = 10) {
-  if (typeof fetch !== 'function') {
-    throw new Error('Global fetch is unavailable — Node 18+ is required.');
-  }
-
-  const url = `https://api.openalex.org/works?search=${encodeURIComponent(query)}&per-page=${limit}`;
-  const res = await fetch(url, {
-    headers: { 'User-Agent': 'CogniShelf (student research tracker project)' }
-  });
-
-  if (!res.ok) {
-    throw new Error(`OpenAlex request failed with status ${res.status}`);
-  }
-
-  const data = await res.json();
-  return data.results || [];
-}
-
-// OpenAlex stores abstracts as an "inverted index" (word -> array of
-// positions) instead of plain text, to save space. This rebuilds the
-// original sentence order from it.
-function reconstructAbstract(invertedIndex) {
-  if (!invertedIndex) return '';
-  const positions = [];
-  let maxPos = 0;
-
-  for (const word in invertedIndex) {
-    invertedIndex[word].forEach(pos => {
-      positions[pos] = word;
-      if (pos > maxPos) maxPos = pos;
+  const count = Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, MAX_RESULTS) : MAX_RESULTS;
+  const url = `https://api.openalex.org/works?search=${encodeURIComponent(query)}&per-page=${count}`;
+  try {
+    const data = await fetchBoundedJson(url, {
+      maxBytes: MAX_BYTES, timeoutMs: 8000,
+      headers: { 'User-Agent': 'CogniShelf (student research tracker project)' }
     });
+    if (!object(data) || !Array.isArray(data.results)) throw new Error('Invalid response');
+    // Only examine the bounded prefix if the provider ignores per-page.
+    return data.results.slice(0, count).filter(object);
+  } catch {
+    throw new Error('Academic search is temporarily unavailable.');
   }
-
-  const words = [];
-  for (let i = 0; i <= maxPos; i++) {
-    words.push(positions[i] || '');
-  }
-  return words.join(' ').replace(/\s+/g, ' ').trim();
 }
 
-function normalizeOpenAlexWork(work) {
-  const authors = (work.authorships || [])
-    .map(a => a.author && a.author.display_name)
-    .filter(Boolean);
+// Omit ambiguous/excessive abstracts: <=10,000 keys/positions, words <=1,000
+// UTF-16 units, positions 0..9,999, final text <=50,000 units. Never allocate
+// or loop up to a supplied maximum position; sort only the bounded Map.
+function reconstructAbstract(invertedIndex) {
+  if (!object(invertedIndex)) return '';
+  const positions = new Map();
+  let tokens = 0, keys = 0, length = 0;
+  for (const word in invertedIndex) {
+    if (!Object.hasOwn(invertedIndex, word)) continue;
+    if (++keys > 10000 || word.length > 1000) return '';
+    const values = invertedIndex[word];
+    if (!Array.isArray(values) || values.length > 10000 - tokens) return '';
+    for (const pos of values) {
+      if (!Number.isSafeInteger(pos) || pos < 0 || pos > 9999 || positions.has(pos)) return '';
+      tokens++;
+      length += word.length + (tokens > 1 ? 1 : 0);
+      if (length > 50000) return '';
+      positions.set(pos, word);
+    }
+  }
+  return [...positions].sort((a, b) => a[0] - b[0]).map(entry => entry[1]).join(' ').replace(/\s+/g, ' ').trim();
+}
 
-  const doi = work.doi ? work.doi.replace('https://doi.org/', '') : '';
-  const journal = (work.primary_location && work.primary_location.source && work.primary_location.source.display_name) || '';
-  const url = (work.primary_location && work.primary_location.landing_page_url) || work.doi || work.id || '';
-
+function normalizeOpenAlexWork(value) {
+  const work = object(value) ? value : {};
+  // At most 100 names of 500 units (joined maximum 50,198 units).
+  const authors = Array.isArray(work.authorships) ? work.authorships.slice(0, 100)
+    .map(a => object(a) && object(a.author) ? text(a.author.display_name, 500) : '').filter(Boolean) : [];
+  const doi = text(work.doi, 2048);
+  const location = object(work.primary_location) ? work.primary_location : {};
+  const journal = object(location.source) ? text(location.source.display_name, 1000) : '';
   return {
-    title: work.title || work.display_name || 'Untitled',
+    title: text(work.title, 2000) || text(work.display_name, 2000) || 'Untitled',
     author: authors.join(', '),
-    publicationDate: work.publication_year ? String(work.publication_year) : '',
-    doi,
+    publicationDate: Number.isInteger(work.publication_year) && work.publication_year >= 1 && work.publication_year <= 9999
+      ? String(work.publication_year) : '',
+    doi: doi.replace('https://doi.org/', ''),
     journal,
-    url,
+    url: text(location.landing_page_url, 4096) || doi || text(work.id, 2048),
     abstract: reconstructAbstract(work.abstract_inverted_index),
-    citationCount: typeof work.cited_by_count === 'number' ? work.cited_by_count : null,
+    citationCount: Number.isSafeInteger(work.cited_by_count) && work.cited_by_count >= 0 ? work.cited_by_count : null,
     source: 'openalex',
-    externalId: work.id || ''
+    externalId: text(work.id, 2048)
   };
 }
 

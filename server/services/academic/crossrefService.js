@@ -1,7 +1,10 @@
 const { normalizeDoi } = require('./doi');
+const { fetchBoundedJson } = require('./boundedJson');
 
 const CROSSREF_WORKS_URL = 'https://api.crossref.org/works/';
 const TIMEOUT_MS = 8000;
+// Allow one work including references and abstract, without unbounded buffering.
+const MAX_BYTES = 1024 * 1024;
 const ERRORS = {
   404: ['not_found', 'Crossref has no record for this DOI.'],
   429: ['rate_limited', 'Crossref is rate limiting requests. Please try again later.'],
@@ -97,28 +100,24 @@ function normalizeCrossrefWork(data, requestedDoi) {
 
 async function lookupCrossrefDoi(input) {
   const doi = normalizeDoi(input);
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
   let data;
   try {
-    const response = await fetch(CROSSREF_WORKS_URL + encodeURIComponent(doi), {
-      signal: controller.signal,
-      redirect: 'error',
+    data = await fetchBoundedJson(CROSSREF_WORKS_URL + encodeURIComponent(doi), {
+      maxBytes: MAX_BYTES, timeoutMs: TIMEOUT_MS,
       headers: {
         Accept: 'application/json',
         'User-Agent': 'CogniShelf/0.1 (academic DOI verification)'
+      },
+      checkStatus(response) {
+        if (response.status === 404) throw new CrossrefError(404);
+        if (response.status === 429) throw new CrossrefError(429);
+        if (!response.ok) throw new CrossrefError(503);
       }
     });
-    if (response.status === 404) throw new CrossrefError(404);
-    if (response.status === 429) throw new CrossrefError(429);
-    if (!response.ok) throw new CrossrefError(503);
-    data = await response.json();
   } catch (err) {
     if (err instanceof CrossrefError) throw err;
     // Fetch/abort/redirect failures and unreadable JSON are upstream failures.
     throw new CrossrefError(503);
-  } finally {
-    clearTimeout(timeout);
   }
   return normalizeCrossrefWork(data, doi);
 }

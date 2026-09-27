@@ -24,18 +24,20 @@ function load(file, dependencies = {}, globals = {}) {
   }, { filename: file });
   return module.exports;
 }
-const response = (status, body) => ({ status, ok: status >= 200 && status < 300, json: async () => body });
+const response = (status, body) => new Response(JSON.stringify(body), { status });
 const record = message => ({ status: 'ok', 'message-type': 'work', message: { DOI, ...message } });
 
 function fixture(fetch = async () => response(200, record({}))) {
   const calls = [];
   let timer, cleared = false;
-  const service = load('server/services/academic/crossrefService.js', { './doi': doiTools }, {
+  const bounded = load('server/services/academic/boundedJson.js', {}, {
+    Buffer, TextDecoder, Uint8Array,
     AbortController,
     fetch: (...args) => { calls.push(args); return fetch(...args); },
     setTimeout(callback, delay) { timer = { callback, delay }; return timer; },
     clearTimeout(value) { assert.equal(value, timer); cleared = true; }
   });
+  const service = load('server/services/academic/crossrefService.js', { './doi': doiTools, './boundedJson': bounded });
   const controller = load('server/controllers/paperVerificationController.js', {
     '../services/academic/doi': doiTools,
     '../services/academic/metadataComparison': comparisonTools,
@@ -190,7 +192,7 @@ test('timeout aborts both a pending fetch and a pending response body, then clea
         });
         ready();
       });
-      return bodyTimeout ? { ok: true, status: 200, json: pending } : pending();
+      return bodyTimeout ? { ok: true, status: 200, body: { getReader: () => ({ read: pending, cancel() {}, releaseLock() {} }) } } : pending();
     });
     const pending = f.request({ doi: DOI });
     await listening;
@@ -205,7 +207,7 @@ test('timeout aborts both a pending fetch and a pending response body, then clea
 });
 
 test('malformed JSON, shape, missing DOI and mismatched DOI cannot resolve', async () => {
-  const malformed = fixture(async () => ({ ok: true, status: 200, async json() { throw new SyntaxError('Private body'); } }));
+  const malformed = fixture(async () => new Response('Private invalid JSON', { status: 200 }));
   assert.equal((await malformed.request({ doi: DOI })).code, 503);
   for (const body of [null, [], {}, { status: 'ok', message: [] },
     record({ DOI: undefined }), record({ DOI: 'invalid' }), record({ DOI: '10.1002/other' })]) {
