@@ -80,7 +80,7 @@ test('server installs central protection after Passport and before all API route
   const source = read('server.js');
   assert.ok(source.indexOf("app.use('/api', csrfProtection)") > source.indexOf('app.use(passport.session())'));
   for (const route of ['auth', 'papers', 'categories']) assert.ok(source.indexOf("app.use('/api', csrfProtection)") < source.indexOf(`app.use('/api/${route}',`));
-  assert.match(source, /sameSite: 'lax'/);
+  assert.match(read('server/config/session.js'), /sameSite: 'lax'/);
   assert.match(read('server/routes/authRoutes.js'), /router.get\('\/csrf-token', csrfToken\)/);
 });
 
