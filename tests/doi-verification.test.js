@@ -252,12 +252,13 @@ test('route is authenticated and before dynamic routes; verification loads no mo
   for (const method of ['use', 'post', 'get', 'put', 'delete']) router[method] = (...args) => calls.push([method, ...args]);
   load('server/routes/paperRoutes.js', {
     express: { Router: () => router }, '../middleware/authMiddleware': auth,
+    '../middleware/externalRateLimit': require('../server/middleware/externalRateLimit'),
     '../controllers/paperController': {}, '../controllers/paperVerificationController': f.controller
   });
   assert.deepEqual(calls[0], ['use', auth.ensureAuthenticated]);
   const index = calls.findIndex(call => call[0] === 'post' && call[1] === '/verify-doi');
   assert.ok(index > 0 && index < calls.findIndex(call => call[1] === '/:id'));
-  const handler = calls[index][2];
+  const handler = calls[index][3];
   for (const signedIn of [false, true]) {
     let allowed = false;
     const req = { isAuthenticated: () => signedIn, is: () => true, body: { doi: DOI } };

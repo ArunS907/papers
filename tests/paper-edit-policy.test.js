@@ -159,6 +159,7 @@ test('paper routes require authentication before update registration', () => {
   const updatePaper = () => {};
   loadModule('server/routes/paperRoutes.js', {
     express: { Router: () => router }, '../middleware/authMiddleware': auth,
+    '../middleware/externalRateLimit': require('../server/middleware/externalRateLimit'),
     '../controllers/paperController': { updatePaper },
     '../controllers/paperVerificationController': { verifyDoi() {} }
   });
