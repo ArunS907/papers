@@ -86,9 +86,10 @@ test('server does not listen before database and session initialization, and exi
   for (const fail of [false, true]) {
     let ready, listened = false, exited = false;
     const gate = new Promise((resolve, reject) => { ready = fail ? () => reject(new Error('private fixture')) : resolve; });
-    const app = { use() {}, get() {}, listen() { listened = true; } };
+    const app = { set() {}, use() {}, get() {}, listen() { listened = true; } };
     const express = Object.assign(() => app, { json() {}, urlencoded() {}, static() {} });
     const dependencies = { dotenv: { config() {} }, express, path, cors: () => {}, 'express-session': () => {},
+      './server/config/environment': { validateEnvironment: () => ({ port: 3000, trustProxy: false }), ConfigurationError: class extends Error {} },
       './server/config/db': async () => ({}), './server/config/session': () => gate,
       './server/config/passport': { initialize() {}, session() {} }, './server/middleware/csrf': {} };
     vm.runInNewContext(read('server.js'), { __dirname: path.join(__dirname, '..'),

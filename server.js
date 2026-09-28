@@ -5,13 +5,16 @@ const cors = require('cors');
 const session = require('express-session');
 const sessionOptions = require('./server/config/session');
 const connectDB = require('./server/config/db');
-const passport = require('./server/config/passport');
+const { validateEnvironment, ConfigurationError } = require('./server/config/environment');
 const { csrfProtection } = require('./server/middleware/csrf');
 
 const app = express();
-const PORT = process.env.PORT || 3000;
 
 async function start() {
+  const { port, trustProxy } = validateEnvironment();
+  // Render terminates HTTPS at its ingress; do not trust forwarded headers locally.
+  app.set('trust proxy', trustProxy);
+  const passport = require('./server/config/passport');
   // Do not accept requests until the database and persistent session store exist.
   const connection = await connectDB();
   const sessions = await sessionOptions(connection);
@@ -46,12 +49,12 @@ async function start() {
   });
 
   // Start server
-  app.listen(PORT, () => {
-    console.log(`CogniShelf server running at http://localhost:${PORT}`);
+  app.listen(port, '0.0.0.0', () => {
+    console.log(`CogniShelf server listening on port ${port}`);
   });
 }
 
-start().catch(() => {
-  console.error('Startup failed: database or session initialization could not complete.');
+start().catch(err => {
+  console.error(err instanceof ConfigurationError ? err.message : 'Startup failed: database or session initialization could not complete.');
   process.exit(1);
 });
