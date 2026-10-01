@@ -37,14 +37,14 @@ function showError(msg){
 }
 
 function fillForm(data){
-  titleInput.value = data.title;
-  authorInput.value = data.author;
+  titleInput.textContent = data.title;
+  authorInput.textContent = data.author;
   pubdateInput.value = data.publicationDate || '';
   categoryInput.value = data.category;
   statusInput.value = data.readingStatus;
-  doiInput.value = data.doi || '';
+  doiInput.textContent = data.doi || '';
   tagsInput.value = (data.tags || []).join(', ');
-  urlInput.value = data.url || '';
+  urlInput.textContent = data.url || '';
   abstractInput.value = data.abstract || '';
   notesInput.value = data.notes || '';
 

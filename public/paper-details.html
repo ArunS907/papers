@@ -61,14 +61,11 @@
       <form id="details-form" hidden>
         <p class="eyebrow" id="shelfmark-tag"></p>
         <p class="ticket-footnote">Title, authors, publication date, DOI, URL, and abstract come from the saved academic record and are read-only. You can edit your category, reading status, tags, and personal notes.</p>
-        <h2 style="margin-bottom:1.5rem;">
-          <input type="text" class="form-control detail-title-input" id="title-input" disabled required
-                 style="font-family:'Lora',serif; font-size:1.5rem; font-weight:600; border:none; padding:0;">
-        </h2>
+        <h2 class="detail-title" id="title-input"></h2>
 
         <div class="field">
           <label for="author-input">Author(s)</label>
-          <input type="text" class="form-control" id="author-input" disabled required>
+          <output class="form-control detail-readonly" id="author-input"></output>
         </div>
 
         <div class="field">
@@ -100,7 +97,7 @@
 
         <div class="field">
           <label for="doi-input">DOI</label>
-          <input type="text" class="form-control" id="doi-input" disabled>
+          <output class="form-control detail-readonly" id="doi-input"></output>
         </div>
 
         <div class="field">
@@ -110,7 +107,7 @@
 
         <div class="field">
           <label for="url-input">URL</label>
-          <input type="url" class="form-control" id="url-input" disabled>
+          <output class="form-control detail-readonly" id="url-input"></output>
         </div>
 
         <div class="field">

@@ -1228,6 +1228,22 @@ body.login-page .site-footer{
 }
 
 /* Phone layouts: wrap content rather than hiding overflow or controls. */
+.detail-title, .detail-readonly{
+  display: block;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#paper-details-card .detail-title{ font-size: 1.5rem; margin-bottom: 1.5rem; }
+
+/* Expanding a shelf card can reveal its title; full authors live in Details. */
+.paper-card.expanded .paper-author{
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
 @media (max-width: 600px){
   .masthead-inner{ flex-wrap: wrap; gap: 0.75rem; }
   .masthead-actions{
@@ -1242,14 +1258,26 @@ body.login-page .site-footer{
   .dash-section-head, .shelf-head{ flex-wrap: wrap; gap: 0.75rem; }
   .shelf-label{ min-width: 0; overflow-wrap: anywhere; }
   .paper-card{ width: 100%; height: auto; min-height: 250px; }
-  .paper-card .paper-title{ margin-right: 2.5rem; }
+  .paper-card .paper-title{ margin-right: 0; }
+  .paper-card:not(.expanded) .paper-title{
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+  }
+  .paper-card .paper-author{
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
   .paper-card .paper-meta{ flex-wrap: wrap; }
   .paper-card, .paper-row, .content-card{ overflow-wrap: anywhere; }
   .paper-row{ flex-wrap: wrap; }
   .paper-row-main{ width: 100%; }
   .paper-row-title{ white-space: normal; }
-  .card-category-row{ padding-right: 2.5rem; }
-  .card-category-label{ min-width: 0; }
+  .card-category-row{ padding-right: 0; }
+  .card-category-label{ min-width: 0; line-height: 1.35; }
   .filter-row{ position: relative; }
   .filter-row .popover-wrap, .masthead-actions .popover-wrap{ position: static; }
   .popover-panel, .popover-panel-wide{
@@ -1287,30 +1315,25 @@ body.login-page .site-footer{
     min-height: 44px;
     font-size: 1rem;
   }
-  .footer-links{ flex-wrap: wrap; gap: 0.25rem 1.25rem; }
-  .footer-links a{ display: inline-flex; align-items: center; min-height: 44px; }
+  body.login-page .site-footer-inner{ flex-direction: column; justify-content: center; text-align: center; }
+  .footer-links{ flex-wrap: wrap; justify-content: center; gap: 0.5rem 0.75rem; }
+  .footer-links a{ display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0.25rem 0.75rem; }
   .fab-add{ bottom: 1rem; right: 1rem; }
   body.login-page .site-footer{ margin-top: 1rem; }
 
-  /* Library shelves show readable text rather than squeezed cover-style tiles. */
-  #shelves .paper-card, #shelf-row-container .paper-card{
+  /* Compact previews keep long author lists from stretching the shelves. */
+  .paper-card{
     min-width: 0;
     padding: 0.75rem;
   }
-  #shelves .paper-title, #shelf-row-container .paper-title{ margin-right: 0; }
-  #shelves .clamp-2, #shelves .clamp-1,
-  #shelf-row-container .clamp-2, #shelf-row-container .clamp-1{
-    display: block;
-    -webkit-line-clamp: unset;
-    overflow: visible;
+  #shelves .paper-card:not(.expanded) .paper-title,
+  #shelf-row-container .paper-card:not(.expanded) .paper-title{
+    -webkit-line-clamp: 5;
   }
-  #shelves .card-actions, #shelf-row-container .card-actions{ display: none; }
-  #shelves .card-category-row, #shelf-row-container .card-category-row{ padding-right: 0; }
-  #shelves .card-category-label, #shelf-row-container .card-category-label{ line-height: 1.35; }
 }
 
 @media (min-width: 360px) and (max-width: 600px){
-  #shelves .shelf-row, #shelf-row-container{
+  .dashboard-grid .shelf-row, #shelves .shelf-row, #shelf-row-container{
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;

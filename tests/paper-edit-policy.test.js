@@ -232,7 +232,10 @@ function pageFixture(page, script) {
 test('details edit enables only personal fields and sends only the allowed payload', async () => {
   const p = pageFixture('paper-details', 'paperDetails');
   p.run('setEditing(true)');
-  for (const field of ['title', 'author', 'pubdate', 'doi', 'url', 'abstract']) assert.equal(p.get(`${field}-input`).disabled, true);
+  for (const field of ['pubdate', 'abstract']) assert.equal(p.get(`${field}-input`).disabled, true);
+  const html = read('public/paper-details.html');
+  assert.match(html, /<h2\b[^>]*id="title-input"/);
+  for (const field of ['author', 'doi', 'url']) assert.match(html, new RegExp(`<output\\b[^>]*id="${field}-input"`));
   for (const field of ['category', 'status', 'tags', 'notes']) assert.equal(p.get(`${field}-input`).disabled, false);
   let sent;
   p.context.fetch = async (url, options) => {
@@ -246,11 +249,21 @@ test('details edit enables only personal fields and sends only the allowed paylo
   p.get('tags-input').value = 'tag';
   p.get('notes-input').value = 'note';
   p.get('title-input').disabled = false;
-  p.get('title-input').value = 'Handcrafted DOM change';
+  p.get('title-input').textContent = 'Handcrafted DOM change';
   await p.get('details-form').events.submit({ preventDefault() {} });
   assert.deepEqual(sent, { category: 'Personal', readingStatus: 'completed', tags: 'tag', notes: 'note' });
-  assert.equal(p.get('title-input').value, 'Original');
+  assert.equal(p.get('title-input').textContent, 'Original');
   for (const field of ['category', 'status', 'tags', 'notes']) assert.equal(p.get(`${field}-input`).disabled, true);
+});
+
+test('details render complete academic metadata as literal text, including long authors', () => {
+  const p = pageFixture('paper-details', 'paperDetails');
+  const data = { title: '<img src=x onerror=alert(1)> ' + 'Long title '.repeat(30),
+    author: '<b>Author</b>, ' + 'Another Author, '.repeat(50),
+    doi: '10.1234/<b>fixture</b>', url: 'https://example.com/' + 'long'.repeat(50) };
+  p.context.metadataFixture = data;
+  p.run('fillForm(metadataFixture)');
+  for (const field of ['title', 'author', 'doi', 'url']) assert.equal(p.get(`${field}-input`).textContent, data[field]);
 });
 
 test('manual add and OpenAlex review keep metadata editable and in creation payload', async () => {
