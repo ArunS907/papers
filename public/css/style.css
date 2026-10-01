@@ -546,8 +546,8 @@ textarea.form-control{ resize: vertical; }
 body.login-page{
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  overflow: hidden;
+  min-height: 100vh;
+  min-height: 100svh;
   position: relative;
 }
 body.login-page .masthead-hero{
@@ -710,7 +710,7 @@ body.login-page .site-footer{
   margin-top: 0.15rem;
 }
 
-/* Short windows: shrink rather than scroll */
+/* Short windows: compact the composition, allowing the page to scroll. */
 @media (max-height: 700px){
   .login-illustration{ height: min(60vh, 400px); }
   .login-card{ padding: 1.4rem 1.6rem 1.2rem; }
@@ -718,11 +718,23 @@ body.login-page .site-footer{
   .login-card .tagline{ margin-bottom: 0.9rem; font-size: 0.84rem; }
 }
 
-/* Narrow windows: drop the illustration, centre the card alone */
+/* Narrow windows: retain the animated scene above the sign-in card. */
 @media (max-width: 900px){
-  .login-illustration{ display: none; }
-  .login-card-wrap{ margin-left: 0; }
-  .login-hero-shell{ justify-content: center; }
+  .login-hero-shell{
+    flex-direction: column;
+    flex: 1 0 auto;
+    padding: 1rem;
+    gap: 0.75rem;
+  }
+  .login-illustration{
+    flex: none;
+    width: min(100%, 290px);
+    max-width: 100%;
+    height: clamp(190px, 30svh, 260px);
+  }
+  .login-card-wrap{ margin-left: 0; width: 100%; }
+  .masthead-hero .masthead-brand{ flex-wrap: wrap; justify-content: center; }
+  .masthead-tagline{ white-space: normal; text-align: center; }
 }
 
 @media (max-width: 480px){
@@ -1213,4 +1225,94 @@ body.login-page .site-footer{
 .btn-ghost .back-arrow{
   text-decoration: none;
   display: inline-block;
+}
+
+/* Phone layouts: wrap content rather than hiding overflow or controls. */
+@media (max-width: 600px){
+  .masthead-inner{ flex-wrap: wrap; gap: 0.75rem; }
+  .masthead-actions{
+    flex: 1 1 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    position: relative;
+  }
+  .masthead-actions .user-name{ flex: 1 1 100%; overflow-wrap: anywhere; }
+  .nav-search{ order: 3; flex: 1 1 100%; max-width: none; min-width: 0; }
+  main.container-fluid{ padding: 1.5rem 1rem 6rem; }
+  .dash-section-head, .shelf-head{ flex-wrap: wrap; gap: 0.75rem; }
+  .shelf-label{ min-width: 0; overflow-wrap: anywhere; }
+  .paper-card{ width: 100%; height: auto; min-height: 250px; }
+  .paper-card .paper-title{ margin-right: 2.5rem; }
+  .paper-card .paper-meta{ flex-wrap: wrap; }
+  .paper-card, .paper-row, .content-card{ overflow-wrap: anywhere; }
+  .paper-row{ flex-wrap: wrap; }
+  .paper-row-main{ width: 100%; }
+  .paper-row-title{ white-space: normal; }
+  .card-category-row{ padding-right: 2.5rem; }
+  .card-category-label{ min-width: 0; }
+  .filter-row{ position: relative; }
+  .filter-row .popover-wrap, .masthead-actions .popover-wrap{ position: static; }
+  .popover-panel, .popover-panel-wide{
+    min-width: 0;
+    width: min(280px, 100%);
+    max-height: 65vh;
+    overflow-y: auto;
+  }
+  .filter-panel-field{ min-width: 0; }
+  .filter-tab, .popover-item{ max-width: 100%; overflow-wrap: anywhere; }
+  .popover-panel-wide{ padding-top: 2.75rem; }
+  .modal-backdrop{ padding: 0.75rem; }
+  .modal-panel{
+    padding: 1.25rem 1rem;
+    max-height: calc(100vh - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+  }
+  .modal-panel h2, .modal-panel .eyebrow{ padding-right: 2.5rem; }
+  .icon-picker-grid{ grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #academic-search-form{ flex-wrap: wrap; }
+  #academic-search-input{ min-width: 0; flex-basis: 100% !important; }
+  .search-results-list .paper-row .btn-brass{ width: 100%; min-width: 0; }
+  .verification-actions > button{ width: 100%; }
+  .btn-brass, .btn-ghost, .google-signin-btn, .filter-tab, .popover-item, .icon-tile,
+  .modal-close, .popover-close-btn, .card-expand-btn,
+  .paper-card .remove-btn, .search-clear-btn{
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .modal-close, .popover-close-btn{ top: 0.25rem; right: 0.25rem; }
+  .paper-card .remove-btn{ top: 0.25rem; right: 0.25rem; }
+  .search-input-wrap input{ padding-right: 3.25rem; }
+  .form-control, .nav-search input, .filter-panel-field .form-control{
+    min-width: 0;
+    min-height: 44px;
+    font-size: 1rem;
+  }
+  .footer-links{ flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+  .footer-links a{ display: inline-flex; align-items: center; min-height: 44px; }
+  .fab-add{ bottom: 1rem; right: 1rem; }
+  body.login-page .site-footer{ margin-top: 1rem; }
+
+  /* Library shelves show readable text rather than squeezed cover-style tiles. */
+  #shelves .paper-card, #shelf-row-container .paper-card{
+    min-width: 0;
+    padding: 0.75rem;
+  }
+  #shelves .paper-title, #shelf-row-container .paper-title{ margin-right: 0; }
+  #shelves .clamp-2, #shelves .clamp-1,
+  #shelf-row-container .clamp-2, #shelf-row-container .clamp-1{
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+  }
+  #shelves .card-actions, #shelf-row-container .card-actions{ display: none; }
+  #shelves .card-category-row, #shelf-row-container .card-category-row{ padding-right: 0; }
+  #shelves .card-category-label, #shelf-row-container .card-category-label{ line-height: 1.35; }
+}
+
+@media (min-width: 360px) and (max-width: 600px){
+  #shelves .shelf-row, #shelf-row-container{
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
 }
