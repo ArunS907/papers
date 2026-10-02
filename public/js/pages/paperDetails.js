@@ -46,6 +46,7 @@ function fillForm(data){
   tagsInput.value = (data.tags || []).join(', ');
   urlInput.textContent = data.url || '';
   abstractInput.value = data.abstract || '';
+  document.getElementById('mobile-abstract').textContent = data.abstract || 'No abstract available.';
   notesInput.value = data.notes || '';
 
   shelfmarkTag.textContent = data.category;

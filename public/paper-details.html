@@ -62,18 +62,19 @@
         <p class="eyebrow" id="shelfmark-tag"></p>
         <p class="ticket-footnote">Title, authors, publication date, DOI, URL, and abstract come from the saved academic record and are read-only. You can edit your category, reading status, tags, and personal notes.</p>
         <h2 class="detail-title" id="title-input"></h2>
+        <nav class="mobile-detail-sections" aria-label="Paper sections"><a href="#detail-abstract">Overview</a><a href="#detail-notes">Notes</a><a href="#detail-category">Details</a></nav>
 
-        <div class="field">
+        <div class="field detail-author" id="detail-author">
           <label for="author-input">Author(s)</label>
           <output class="form-control detail-readonly" id="author-input"></output>
         </div>
 
-        <div class="field">
+        <div class="field detail-pubdate" id="detail-pubdate">
           <label for="pubdate-input">Publication date / year</label>
           <input type="text" class="form-control" id="pubdate-input" disabled>
         </div>
 
-        <div class="field">
+        <div class="field detail-category" id="detail-category">
           <label for="category-input">Category / field</label>
           <input type="text" class="form-control" id="category-input" list="category-options" disabled required>
           <datalist id="category-options">
@@ -84,7 +85,7 @@
           </datalist>
         </div>
 
-        <div class="field">
+        <div class="field detail-status" id="detail-status">
           <label for="status-input">Reading status</label>
           <select class="form-control" id="status-input" disabled required>
             <option value="to-read">○ To Read</option>
@@ -95,34 +96,35 @@
           </select>
         </div>
 
-        <div class="field">
+        <div class="field detail-doi" id="detail-doi">
           <label for="doi-input">DOI</label>
           <output class="form-control detail-readonly" id="doi-input"></output>
         </div>
 
-        <div class="field">
+        <div class="field detail-tags" id="detail-tags">
           <label for="tags-input">Tags <span class="optional-tag">(optional, comma separated)</span></label>
           <input type="text" class="form-control" id="tags-input" disabled>
         </div>
 
-        <div class="field">
+        <div class="field detail-url" id="detail-url">
           <label for="url-input">URL</label>
           <output class="form-control detail-readonly" id="url-input"></output>
         </div>
 
-        <div class="field">
+        <div class="field detail-abstract" id="detail-abstract">
           <label for="abstract-input">Abstract</label>
           <textarea class="form-control" id="abstract-input" rows="4" disabled></textarea>
+          <p class="mobile-abstract" id="mobile-abstract"></p>
         </div>
 
-        <div class="field">
+        <div class="field detail-notes" id="detail-notes">
           <label for="notes-input">Personal notes <span class="optional-tag">(optional)</span></label>
           <textarea class="form-control" id="notes-input" rows="4" disabled></textarea>
         </div>
 
         <p class="ticket-footnote" id="dates-footnote"></p>
 
-        <div style="display:flex; gap:0.6rem; margin-top:1.5rem; flex-wrap:wrap;">
+        <div class="detail-actions" style="display:flex; gap:0.6rem; margin-top:1.5rem; flex-wrap:wrap;">
           <button type="button" class="btn-brass" id="edit-btn">Edit</button>
           <button type="submit" class="btn-brass" id="save-btn" hidden>Save changes</button>
           <button type="button" class="btn-ghost" id="cancel-btn" hidden>Cancel</button>
@@ -151,5 +153,6 @@
 
   <script src="js/utils/api.js"></script>
   <script src="js/pages/paperDetails.js"></script>
+  <script src="js/utils/mobileShell.js"></script>
 </body>
 </html>

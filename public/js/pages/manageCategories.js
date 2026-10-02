@@ -11,6 +11,9 @@ const editIconGrid = document.getElementById("edit-icon-picker-grid");
 const editCancelBtn = document.getElementById("edit-cancel-btn");
 const editSaveBtn = document.getElementById("edit-save-btn");
 const editErrorNote = document.getElementById("edit-error-note");
+const addCategoryBtn = document.getElementById('add-category-btn');
+const editTitle = document.getElementById('edit-category-title');
+let categoryDialogTrigger = addCategoryBtn;
 
 const deleteModal = document.getElementById("delete-category-modal");
 const deleteNameEl = document.getElementById("delete-category-name");
@@ -21,16 +24,37 @@ const DANGER_INK = "#a13a35";
 
 document.querySelectorAll("[data-close-modal]").forEach(btn => {
   btn.addEventListener("click", () => {
-    editModal.hidden = true;
+    closeCategoryEditor();
     deleteModal.hidden = true;
   });
 });
 [editModal, deleteModal].forEach(modal => {
   modal.addEventListener("click", (e) => {
-    if (e.target === modal) modal.hidden = true;
+    if (e.target === modal) {
+      if (modal === editModal) closeCategoryEditor();
+      else modal.hidden = true;
+    }
   });
 });
-editCancelBtn.addEventListener("click", () => { editModal.hidden = true; });
+function closeCategoryEditor(){
+  if (editSaveBtn.disabled) return;
+  editModal.hidden = true;
+  categoryDialogTrigger.focus();
+}
+editCancelBtn.addEventListener('click', closeCategoryEditor);
+addCategoryBtn.addEventListener('click', () => openEditFor(null, addCategoryBtn));
+editNameInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); editSaveBtn.click(); }
+});
+editModal.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.preventDefault(); closeCategoryEditor(); }
+  if (e.key === 'Tab') {
+    const controls = [...editModal.querySelectorAll('button:not(:disabled), input:not(:disabled)')];
+    const first = controls[0], last = controls[controls.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+});
 
 function renderRow(cat){
   const row = document.createElement("div");
@@ -69,7 +93,7 @@ function renderRow(cat){
   editBtn.style.color = ROW_INK;
   editBtn.setAttribute("aria-label", `Edit ${cat.name}`);
   editBtn.innerHTML = `<i class="ti ti-pencil" aria-hidden="true"></i>`;
-  editBtn.addEventListener("click", () => openEditFor(cat));
+  editBtn.addEventListener("click", () => openEditFor(cat, editBtn));
 
   const deleteBtn = document.createElement("button");
   deleteBtn.type = "button";
@@ -88,18 +112,21 @@ function renderRow(cat){
   return row;
 }
 
-function openEditFor(cat){
+function openEditFor(cat, trigger = addCategoryBtn){
   activeCategory = cat;
+  categoryDialogTrigger = trigger;
+  editTitle.textContent = cat ? 'Edit category' : 'Add category';
+  editSaveBtn.textContent = cat ? 'Save changes' : 'Add category';
   editErrorNote.style.display = "none";
-  editNameInput.value = cat.name;
-  const picker = renderIconPicker(editIconGrid, cat.icon);
+  editNameInput.value = cat ? cat.name : '';
+  const picker = renderIconPicker(editIconGrid, cat ? cat.icon : null);
   editIconGrid._picker = picker;
   editModal.hidden = false;
   editNameInput.focus();
 }
 
 editSaveBtn.addEventListener("click", async () => {
-  if (!activeCategory) return;
+  if (editSaveBtn.disabled) return;
   const newName = editNameInput.value.trim();
   if (!newName) {
     editErrorNote.textContent = "Category name can't be empty.";
@@ -108,12 +135,28 @@ editSaveBtn.addEventListener("click", async () => {
   }
 
   const picker = editIconGrid._picker;
-  const chosenIcon = (picker && picker.getSelected()) || activeCategory.icon;
+  const chosenIcon = (picker && picker.getSelected()) || (activeCategory && activeCategory.icon) || 'bookmark';
+  if (!activeCategory && categories.some(cat => cat.name.toLowerCase() === newName.toLowerCase())) {
+    editErrorNote.textContent = 'That category already exists. Edit it from the list.';
+    editErrorNote.style.display = 'block';
+    return;
+  }
 
   editSaveBtn.disabled = true;
   editSaveBtn.textContent = "Saving…";
 
   try {
+    if (!activeCategory) {
+      if (!await saveCategoryIcon(newName, chosenIcon)) {
+        editErrorNote.textContent = 'Could not add the category. Please try again.';
+        editErrorNote.style.display = 'block';
+        return;
+      }
+      editModal.hidden = true;
+      await loadCategories();
+      addCategoryBtn.focus();
+      return;
+    }
     const res = await csrfFetch(`/api/categories/${encodeURIComponent(activeCategory.name)}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -128,13 +171,14 @@ editSaveBtn.addEventListener("click", async () => {
     editModal.hidden = true;
     activeCategory = null;
     await loadCategories();
+    addCategoryBtn.focus();
   } catch (err) {
     console.error(err);
     editErrorNote.textContent = "Could not save changes. Check your connection.";
     editErrorNote.style.display = "block";
   } finally {
     editSaveBtn.disabled = false;
-    editSaveBtn.textContent = "Save changes";
+    editSaveBtn.textContent = activeCategory ? 'Save changes' : 'Add category';
   }
 });
 

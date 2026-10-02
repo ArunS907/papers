@@ -172,15 +172,6 @@ function renderPaperCard(p, categoryIconMap) {
   const card = document.createElement('article');
   card.className = 'paper-card';
   card.style.setProperty('--accent', accent);
-  card.tabIndex = 0;
-  card.setAttribute('role', 'button');
-  card.setAttribute('aria-label', `Open details for ${p.title}`);
-
-  const goToDetails = () => { window.location.href = `paper-details.html?id=${p.id}`; };
-  card.addEventListener('click', goToDetails);
-  card.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goToDetails(); }
-  });
 
   const dogEar = document.createElement('div');
   dogEar.className = 'dog-ear';
@@ -204,7 +195,11 @@ function renderPaperCard(p, categoryIconMap) {
 
   const title = document.createElement('h4');
   title.className = 'paper-title';
-  title.textContent = p.title;
+  const detailsLink = document.createElement('a');
+  detailsLink.className = 'paper-details-link';
+  detailsLink.href = `paper-details.html?id=${encodeURIComponent(p.id)}`;
+  detailsLink.textContent = p.title;
+  title.appendChild(detailsLink);
 
   const author = document.createElement('p');
   author.className = 'paper-author';

@@ -73,6 +73,7 @@
           Filters ▾
         </button>
         <div class="popover-panel popover-panel-wide" id="filters-panel" hidden>
+          <h3 class="popover-heading">Refine your shelf</h3>
           <div class="filter-panel-field">
             <label for="author-filter">Author</label>
             <input type="text" id="author-filter" class="form-control" placeholder="Filter by author…">
@@ -106,16 +107,16 @@
           Sort ▾
         </button>
         <div class="popover-panel" id="sort-panel" hidden>
-          <div class="filter-panel-field">
-            <select id="sort-select" class="form-control">
-              <option value="date-desc">Recently added</option>
-              <option value="date-asc">Oldest added</option>
-              <option value="title-asc">Title (A–Z)</option>
-              <option value="title-desc">Title (Z–A)</option>
-              <option value="pubyear-desc">Publication year (newest)</option>
-              <option value="pubyear-asc">Publication year (oldest)</option>
-            </select>
-          </div>
+          <button type="button" class="popover-close-btn" id="sort-close-btn" aria-label="Close sort">×</button>
+          <fieldset class="sort-options">
+            <legend class="popover-heading">Sort by</legend>
+            <label><input type="radio" name="paper-sort" value="date-desc" checked> Recently added</label>
+            <label><input type="radio" name="paper-sort" value="date-asc"> Oldest added</label>
+            <label><input type="radio" name="paper-sort" value="title-asc"> Title (A–Z)</label>
+            <label><input type="radio" name="paper-sort" value="title-desc"> Title (Z–A)</label>
+            <label><input type="radio" name="paper-sort" value="pubyear-desc"> Publication year (newest)</label>
+            <label><input type="radio" name="paper-sort" value="pubyear-asc"> Publication year (oldest)</label>
+          </fieldset>
         </div>
       </div>
     </div>
@@ -130,5 +131,6 @@
   <script src="js/utils/api.js"></script>
   <script src="js/utils/shared.js"></script>
   <script src="js/pages/category.js"></script>
+  <script src="js/utils/mobileShell.js"></script>
 </body>
 </html>

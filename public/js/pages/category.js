@@ -33,6 +33,7 @@ filtersCloseBtn.textContent = "×";
 filtersCloseBtn.addEventListener("click", () => {
   filtersPanel.hidden = true;
   filtersToggleBtn.setAttribute("aria-expanded", "false");
+  filtersToggleBtn.focus();
 });
 filtersPanel.insertBefore(filtersCloseBtn, filtersPanel.firstChild);
 
@@ -53,6 +54,16 @@ function setupPopover(toggle, panel){
 }
 setupPopover(filtersToggleBtn, filtersPanel);
 setupPopover(sortToggleBtn, sortPanel);
+document.getElementById('sort-close-btn').addEventListener('click', () => {
+  closeAllPopovers();
+  sortToggleBtn.focus();
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const toggle = !filtersPanel.hidden ? filtersToggleBtn : !sortPanel.hidden ? sortToggleBtn : null;
+  closeAllPopovers();
+  if (toggle) toggle.focus();
+});
 document.addEventListener("click", (e) => {
   if (!e.target.closest(".popover-wrap")) closeAllPopovers();
 });
@@ -61,7 +72,7 @@ const authorFilterInput = document.getElementById("author-filter");
 const yearFilterSelect = document.getElementById("year-filter");
 const statusFilterSelect = document.getElementById("status-filter");
 const tagsFilterInput = document.getElementById("tags-filter");
-const sortSelect = document.getElementById("sort-select");
+const sortInputs = document.querySelectorAll('input[name="paper-sort"]');
 
 authorFilterInput.addEventListener("input", () => {
   filters.author = authorFilterInput.value.trim().toLowerCase();
@@ -79,12 +90,14 @@ tagsFilterInput.addEventListener("input", () => {
   filters.tags = tagsFilterInput.value.trim().toLowerCase();
   render();
 });
-sortSelect.addEventListener("change", () => {
-  sortOption = sortSelect.value;
+sortInputs.forEach(input => input.addEventListener("change", () => {
+  if (!input.checked) return;
+  sortOption = input.value;
   sortPanel.hidden = true;
   sortToggleBtn.setAttribute("aria-expanded", "false");
   render();
-});
+  sortToggleBtn.focus();
+}));
 
 searchInput.addEventListener("input", () => {
   searchTerm = searchInput.value.trim().toLowerCase();

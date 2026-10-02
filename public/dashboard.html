@@ -210,14 +210,15 @@
     <div class="modal-panel">
       <button class="modal-close" data-close-modal aria-label="Close">×</button>
       <p class="eyebrow">Search academic databases</p>
-      <h2 id="academic-search-title">Find a paper</h2>
+      <h2 id="academic-search-title"><span class="desktop-search-title">Find a paper</span><span class="mobile-search-title">Search Papers</span></h2>
 
       <form id="academic-search-form" style="display:flex; gap:0.5rem; margin-bottom:0.25rem;">
         <input type="text" class="form-control" id="academic-search-input" placeholder="Search by title, author, or topic…" required style="flex:1;">
         <button type="submit" class="btn-brass" style="flex-shrink:0; padding:0.6rem 1rem;">Search</button>
       </form>
 
-      <p class="search-status-note" id="academic-search-status"></p>
+      <p class="mobile-search-hint">Search OpenAlex by title, author, or topic. Review a result before adding it to your library.</p>
+      <p class="search-status-note" id="academic-search-status" role="status"></p>
       <div class="search-results-list" id="academic-search-results"></div>
     </div>
   </div>
@@ -239,5 +240,6 @@
   <script src="js/utils/api.js"></script>
   <script src="js/utils/shared.js"></script>
   <script src="js/pages/dashboard.js"></script>
+  <script src="js/utils/mobileShell.js"></script>
 </body>
 </html>

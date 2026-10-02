@@ -2,6 +2,7 @@ const SHELF_CAP = 4;
 
 let allPapers = [];
 let categoryIconMap = {};
+let savedCategoryNames = [];
 let categoryFilter = "all";
 let searchTerm = "";
 
@@ -27,8 +28,19 @@ function allCategories(papers){
 }
 
 function populateCategoryDropdown(){
-  const cats = allCategories(allPapers);
+  const cats = [...new Set([...allCategories(allPapers), ...savedCategoryNames])].sort();
   categoryDropdown.innerHTML = "";
+  if (cats.length === 0) {
+    const message = document.createElement('p');
+    message.className = 'popover-note';
+    message.textContent = 'No categories yet. Create a category to organize your papers.';
+    const manageLink = document.createElement('a');
+    manageLink.className = 'popover-item';
+    manageLink.href = 'manage-categories.html';
+    manageLink.textContent = 'Manage categories';
+    categoryDropdown.append(message, manageLink);
+    return;
+  }
   cats.forEach(cat => {
     const item = document.createElement("button");
     item.type = "button";
@@ -205,7 +217,14 @@ document.getElementById('logout-btn').addEventListener('click', async () => {
 
 async function init(){
   await loadUser();
-  categoryIconMap = await loadCategoryIconMap();
+  try {
+    const response = await fetch('/api/categories');
+    if (response.ok) {
+      const list = await response.json();
+      savedCategoryNames = list.map(cat => cat.name);
+      list.forEach(cat => { categoryIconMap[cat.name.toLowerCase()] = cat.icon; });
+    }
+  } catch (err) { console.error('Could not load categories:', err); }
   await loadPapers();
 }
 

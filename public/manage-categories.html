@@ -31,17 +31,19 @@
       <a href="library.html" class="view-more-link">← Back to library</a>
     </div>
     <p class="ticket-footnote" style="margin:0 0 1.5rem;">
-      You can get back here anytime from the settings icon in the top navigation.
+      <span class="desktop-management-note">You can get back here anytime from the settings icon in the top navigation.</span>
+      <span class="mobile-management-note">Open Account below to return here anytime.</span>
     </p>
 
+    <button type="button" class="btn-brass add-category-btn" id="add-category-btn" aria-haspopup="dialog" aria-controls="edit-category-modal">+ Add Category</button>
     <div id="category-list" class="paper-list"></div>
-    <p class="empty-state-inline" id="empty-state" style="display:none;">No categories yet — they'll appear here once you add your first paper.</p>
+    <p class="empty-state-inline" id="empty-state" style="display:none;">No categories yet. Add one to start organizing your library.</p>
   </main>
 
   <div class="modal-backdrop" id="edit-category-modal" role="dialog" aria-modal="true" aria-labelledby="edit-category-title" hidden>
     <div class="modal-panel">
       <button class="modal-close" data-close-modal aria-label="Close">×</button>
-      <p class="eyebrow">Edit category</p>
+      <p class="eyebrow">Your library</p>
       <h2 id="edit-category-title">Edit category</h2>
 
       <div class="field">
@@ -49,7 +51,7 @@
         <input type="text" class="form-control" id="edit-category-name-input">
       </div>
 
-      <p class="ticket-footnote" style="margin-top:0;">Icon</p>
+      <p class="ticket-footnote" style="margin-top:0;">Icon (optional)</p>
       <div class="icon-picker-grid" id="edit-icon-picker-grid"></div>
 
       <div style="display:flex; gap:0.6rem;">
@@ -78,5 +80,6 @@
   <script src="js/utils/api.js"></script>
   <script src="js/utils/shared.js"></script>
   <script src="js/pages/manageCategories.js"></script>
+  <script src="js/utils/mobileShell.js"></script>
 </body>
 </html>
