@@ -11,13 +11,36 @@ async function searchOpenAlex(query, limit = 10) {
   const url = `https://api.openalex.org/works?search=${encodeURIComponent(query)}&per-page=${count}`;
   try {
     const data = await fetchBoundedJson(url, {
-      maxBytes: MAX_BYTES, timeoutMs: 8000,
-      headers: { 'User-Agent': 'CogniShelf (student research tracker project)' }
+      maxBytes: MAX_BYTES,
+      timeoutMs: 8000,
+      headers: { 'User-Agent': 'CogniShelf (student research tracker project)' },
+      checkStatus: response => {
+        if (!response.ok) {
+          const error = new Error('Provider unavailable');
+          error.providerStatus = response.status;
+          throw error;
+        }
+      }
     });
-    if (!object(data) || !Array.isArray(data.results)) throw new Error('Invalid response');
+
+    if (!object(data) || !Array.isArray(data.results)) {
+      const error = new Error('Invalid response');
+      error.providerFailureType = 'invalid-response-shape';
+      throw error;
+    }
+
     // Only examine the bounded prefix if the provider ignores per-page.
     return data.results.slice(0, count).filter(object);
-  } catch {
+  } catch (error) {
+    // Keep diagnostics server-side and do not log queries, URLs, headers or provider bodies.
+    if (Number.isInteger(error?.providerStatus)) {
+      console.error('OpenAlex search provider HTTP failure:', error.providerStatus);
+    } else if (error?.providerFailureType === 'invalid-response-shape') {
+      console.error('OpenAlex search provider returned an invalid response shape.');
+    } else {
+      console.error('OpenAlex search transport/response failure.');
+    }
+
     throw new Error('Academic search is temporarily unavailable.');
   }
 }
