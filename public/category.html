@@ -4,133 +4,675 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CogniShelf — Category</title>
+
   <link rel="icon" type="image/svg+xml" href="assets/Logo.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  >
+
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"
+  >
+
   <link rel="stylesheet" href="css/style.css">
+
+  <!-- Phase 1 mobile refinement:
+       Filter/Sort use the whole filter row as their positioning context.
+       This keeps both popovers compact and inside the mobile viewport. -->
+  <style>
+    @media (max-width: 600px) {
+
+      body.mobile-app[data-mobile-page="category"] .filter-row {
+        position: relative;
+        align-items: flex-start;
+        overflow: visible;
+      }
+
+      /*
+       * Important:
+       * Do not make each button wrapper the positioning container.
+       * The whole filter row is the positioning context instead.
+       */
+      body.mobile-app[data-mobile-page="category"]
+      .filter-row .popover-wrap {
+        position: static;
+        display: inline-block;
+      }
+
+      /*
+       * Shared mobile popover layout.
+       */
+      body.mobile-app[data-mobile-page="category"]
+      .filter-row .popover-panel {
+        position: absolute;
+
+        top: calc(100% + 4px);
+
+        right: auto;
+        bottom: auto;
+
+        height: auto;
+
+        overflow-y: auto;
+        overscroll-behavior: contain;
+
+        border-radius: 12px;
+
+        z-index: 50;
+      }
+
+      /*
+       * FILTER
+       *
+       * Anchored to the left side of the Filter/Sort row.
+       * Wide enough for form controls without leaving the viewport.
+       */
+      body.mobile-app[data-mobile-page="category"]
+      #filters-panel {
+        left: 0;
+
+        width: min(
+          280px,
+          calc(100vw - 32px)
+        );
+
+        max-height: min(
+          360px,
+          calc(
+            100dvh
+            - var(--mobile-nav-height)
+            - env(safe-area-inset-bottom)
+            - 104px
+          )
+        );
+
+        padding: 12px;
+
+        gap: 8px;
+      }
+
+      /*
+       * SORT
+       *
+       * Anchored to the right side of the complete filter row rather
+       * than to the narrow Sort button wrapper.
+       *
+       * This prevents the panel from escaping through the left or
+       * right side of the viewport.
+       */
+      body.mobile-app[data-mobile-page="category"]
+      #sort-panel {
+        left: auto;
+        right: 0;
+
+        width: min(
+          260px,
+          calc(100vw - 32px)
+        );
+
+        max-height: min(
+          340px,
+          calc(
+            100dvh
+            - var(--mobile-nav-height)
+            - env(safe-area-inset-bottom)
+            - 104px
+          )
+        );
+
+        padding: 10px 12px;
+
+        gap: 4px;
+      }
+
+      /*
+       * Compact headings.
+       */
+      body.mobile-app[data-mobile-page="category"]
+      .filter-row .popover-heading {
+        margin: 0 0 2px;
+
+        padding-right: 34px;
+
+        font-size: 15px;
+        line-height: 20px;
+      }
+
+      /*
+       * Compact Filter fields.
+       */
+      body.mobile-app[data-mobile-page="category"]
+      #filters-panel .filter-panel-field {
+        gap: 3px;
+
+        margin: 0;
+      }
+
+      body.mobile-app[data-mobile-page="category"]
+      #filters-panel .filter-panel-field label {
+        font-size: 12px;
+        line-height: 16px;
+      }
+
+      body.mobile-app[data-mobile-page="category"]
+      #filters-panel .form-control {
+        width: 100%;
+
+        height: 42px;
+        min-height: 42px;
+
+        padding: 6px 9px;
+
+        font-size: 14px;
+      }
+
+      /*
+       * Compact Sort rows.
+       */
+      body.mobile-app[data-mobile-page="category"]
+      #sort-panel .sort-options {
+        min-width: 0;
+
+        margin: 0;
+        padding: 0;
+
+        border: 0;
+      }
+
+      body.mobile-app[data-mobile-page="category"]
+      #sort-panel .sort-options label {
+        display: flex;
+
+        align-items: center;
+
+        width: 100%;
+
+        min-height: 40px;
+
+        padding: 5px 6px;
+
+        gap: 8px;
+
+        margin: 0;
+
+        font-size: 13px;
+        line-height: 18px;
+
+        white-space: normal;
+      }
+
+      body.mobile-app[data-mobile-page="category"]
+      #sort-panel .sort-options input {
+        flex: 0 0 auto;
+
+        width: 17px;
+        height: 17px;
+
+        min-width: 17px;
+        min-height: 0;
+      }
+
+      /*
+       * Keep close buttons compact but touch-friendly.
+       */
+      body.mobile-app[data-mobile-page="category"]
+      #filters-panel .popover-close-btn,
+
+      body.mobile-app[data-mobile-page="category"]
+      #sort-panel .popover-close-btn {
+        top: 2px;
+        right: 2px;
+
+        width: 40px;
+        height: 40px;
+
+        min-width: 40px;
+        min-height: 40px;
+      }
+    }
+  </style>
 </head>
+
 <body>
+
   <header class="masthead">
     <div class="masthead-inner">
-      <a href="dashboard.html" class="masthead-brand" style="text-decoration:none;">
-        <img src="assets/Logo.svg" alt="CogniShelf logo" class="brand-mark">
+
+      <a
+        href="dashboard.html"
+        class="masthead-brand"
+        style="text-decoration:none;"
+      >
+        <img
+          src="assets/Logo.svg"
+          alt="CogniShelf logo"
+          class="brand-mark"
+        >
+
         <h1>CogniShelf</h1>
       </a>
 
       <div class="nav-search">
-        <label for="nav-search-input" class="visually-hidden">Search within this category</label>
+
+        <label
+          for="nav-search-input"
+          class="visually-hidden"
+        >
+          Search within this category
+        </label>
+
         <div class="search-input-wrap">
-          <input type="text" id="nav-search-input" placeholder="Search this category…" aria-label="Search within this category" autocomplete="off">
-          <button type="button" class="search-clear-btn" id="search-clear-btn" aria-label="Clear search" hidden>×</button>
+
+          <input
+            type="text"
+            id="nav-search-input"
+            placeholder="Search this category…"
+            aria-label="Search within this category"
+            autocomplete="off"
+          >
+
+          <button
+            type="button"
+            class="search-clear-btn"
+            id="search-clear-btn"
+            aria-label="Clear search"
+            hidden
+          >
+            ×
+          </button>
+
         </div>
       </div>
 
       <div class="masthead-actions">
-        <img id="user-avatar" class="user-avatar" alt="" referrerpolicy="no-referrer" hidden>
-        <span class="user-name" id="user-name"></span>
+
+        <img
+          id="user-avatar"
+          class="user-avatar"
+          alt=""
+          referrerpolicy="no-referrer"
+          hidden
+        >
+
+        <span
+          class="user-name"
+          id="user-name"
+        ></span>
+
         <div class="popover-wrap">
-          <button class="btn-ghost icon-btn" id="settings-toggle-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="settings-dropdown" aria-label="Settings" title="Settings">
-            <i class="ti ti-settings" aria-hidden="true"></i>
+
+          <button
+            class="btn-ghost icon-btn"
+            id="settings-toggle-btn"
+            type="button"
+            aria-haspopup="true"
+            aria-expanded="false"
+            aria-controls="settings-dropdown"
+            aria-label="Settings"
+            title="Settings"
+          >
+            <i
+              class="ti ti-settings"
+              aria-hidden="true"
+            ></i>
           </button>
-          <div class="popover-panel" id="settings-dropdown" hidden>
-            <a href="manage-categories.html" class="popover-item"><i class="ti ti-tags" aria-hidden="true"></i>Manage categories</a>
-            <a href="https://www.linkedin.com/in/arun-s-70212b170" target="_blank" rel="noopener noreferrer" class="popover-item"><i class="ti ti-brand-linkedin" aria-hidden="true"></i>Contact developer</a>
+
+          <div
+            class="popover-panel"
+            id="settings-dropdown"
+            hidden
+          >
+
+            <a
+              href="manage-categories.html"
+              class="popover-item"
+            >
+              <i
+                class="ti ti-tags"
+                aria-hidden="true"
+              ></i>
+
+              Manage categories
+            </a>
+
+            <a
+              href="https://www.linkedin.com/in/arun-s-70212b170"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="popover-item"
+            >
+              <i
+                class="ti ti-brand-linkedin"
+                aria-hidden="true"
+              ></i>
+
+              Contact developer
+            </a>
+
           </div>
         </div>
-        <button id="logout-btn" class="btn-ghost">Sign out</button>
+
+        <button
+          id="logout-btn"
+          class="btn-ghost"
+        >
+          Sign out
+        </button>
+
       </div>
     </div>
   </header>
+
   <script>
     (function(){
-      const btn = document.getElementById('settings-toggle-btn');
-      const panel = document.getElementById('settings-dropdown');
+      const btn =
+        document.getElementById('settings-toggle-btn');
+
+      const panel =
+        document.getElementById('settings-dropdown');
+
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        const isOpen = !panel.hidden;
-        panel.hidden = isOpen;
-        btn.setAttribute('aria-expanded', String(!isOpen));
+
+        const isOpen =
+          !panel.hidden;
+
+        panel.hidden =
+          isOpen;
+
+        btn.setAttribute(
+          'aria-expanded',
+          String(!isOpen)
+        );
       });
+
       document.addEventListener('click', (e) => {
-        if (!panel.hidden && !e.target.closest('.popover-wrap')) {
+        if (
+          !panel.hidden &&
+          !e.target.closest('.popover-wrap')
+        ) {
           panel.hidden = true;
-          btn.setAttribute('aria-expanded', 'false');
+
+          btn.setAttribute(
+            'aria-expanded',
+            'false'
+          );
         }
       });
     })();
   </script>
 
   <main class="container-fluid">
-    <div class="dash-section-head" style="margin-bottom:1.25rem;">
-      <h2 id="category-heading" style="font-size:1.4rem;">Category</h2>
-      <a href="library.html" class="view-more-link">← Back to library</a>
+
+    <div
+      class="dash-section-head"
+      style="margin-bottom:1.25rem;"
+    >
+
+      <h2
+        id="category-heading"
+        style="font-size:1.4rem;"
+      >
+        Category
+      </h2>
+
+      <a
+        href="library.html"
+        class="view-more-link"
+      >
+        ← Back to library
+      </a>
+
     </div>
 
-    <div class="filter-row" id="filter-row">
+    <div
+      class="filter-row"
+      id="filter-row"
+    >
+
       <div class="popover-wrap">
-        <button class="filter-tab" id="filters-toggle-btn" type="button" aria-expanded="false" aria-controls="filters-panel">
+
+        <button
+          class="filter-tab"
+          id="filters-toggle-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="filters-panel"
+        >
           Filters ▾
         </button>
-        <div class="popover-panel popover-panel-wide" id="filters-panel" hidden>
-          <h3 class="popover-heading">Refine your shelf</h3>
+
+        <div
+          class="popover-panel popover-panel-wide"
+          id="filters-panel"
+          hidden
+        >
+
+          <h3 class="popover-heading">
+            Refine your shelf
+          </h3>
+
           <div class="filter-panel-field">
-            <label for="author-filter">Author</label>
-            <input type="text" id="author-filter" class="form-control" placeholder="Filter by author…">
+
+            <label for="author-filter">
+              Author
+            </label>
+
+            <input
+              type="text"
+              id="author-filter"
+              class="form-control"
+              placeholder="Filter by author…"
+            >
+
           </div>
+
           <div class="filter-panel-field">
-            <label for="year-filter">Publication year</label>
-            <select id="year-filter" class="form-control">
-              <option value="all">All years</option>
+
+            <label for="year-filter">
+              Publication year
+            </label>
+
+            <select
+              id="year-filter"
+              class="form-control"
+            >
+              <option value="all">
+                All years
+              </option>
             </select>
+
           </div>
+
           <div class="filter-panel-field">
-            <label for="status-filter">Reading status</label>
-            <select id="status-filter" class="form-control">
-              <option value="all">All statuses</option>
-              <option value="to-read">○ To Read</option>
-              <option value="in-progress">◐ In Progress</option>
-              <option value="completed">✓ Completed</option>
-              <option value="dnf">× DNF</option>
-              <option value="dropped">× Dropped</option>
+
+            <label for="status-filter">
+              Reading status
+            </label>
+
+            <select
+              id="status-filter"
+              class="form-control"
+            >
+
+              <option value="all">
+                All statuses
+              </option>
+
+              <option value="to-read">
+                ○ To Read
+              </option>
+
+              <option value="in-progress">
+                ◐ In Progress
+              </option>
+
+              <option value="completed">
+                ✓ Completed
+              </option>
+
+              <option value="dnf">
+                × DNF
+              </option>
+
+              <option value="dropped">
+                × Dropped
+              </option>
+
             </select>
+
           </div>
+
           <div class="filter-panel-field">
-            <label for="tags-filter">Tags</label>
-            <input type="text" id="tags-filter" class="form-control" placeholder="Filter by tag…">
+
+            <label for="tags-filter">
+              Tags
+            </label>
+
+            <input
+              type="text"
+              id="tags-filter"
+              class="form-control"
+              placeholder="Filter by tag…"
+            >
+
           </div>
+
         </div>
       </div>
 
       <div class="popover-wrap">
-        <button class="filter-tab" id="sort-toggle-btn" type="button" aria-expanded="false" aria-controls="sort-panel">
+
+        <button
+          class="filter-tab"
+          id="sort-toggle-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="sort-panel"
+        >
           Sort ▾
         </button>
-        <div class="popover-panel" id="sort-panel" hidden>
-          <button type="button" class="popover-close-btn" id="sort-close-btn" aria-label="Close sort">×</button>
+
+        <div
+          class="popover-panel"
+          id="sort-panel"
+          hidden
+        >
+
+          <button
+            type="button"
+            class="popover-close-btn"
+            id="sort-close-btn"
+            aria-label="Close sort"
+          >
+            ×
+          </button>
+
           <fieldset class="sort-options">
-            <legend class="popover-heading">Sort by</legend>
-            <label><input type="radio" name="paper-sort" value="date-desc" checked> Recently added</label>
-            <label><input type="radio" name="paper-sort" value="date-asc"> Oldest added</label>
-            <label><input type="radio" name="paper-sort" value="title-asc"> Title (A–Z)</label>
-            <label><input type="radio" name="paper-sort" value="title-desc"> Title (Z–A)</label>
-            <label><input type="radio" name="paper-sort" value="pubyear-desc"> Publication year (newest)</label>
-            <label><input type="radio" name="paper-sort" value="pubyear-asc"> Publication year (oldest)</label>
+
+            <legend class="popover-heading">
+              Sort by
+            </legend>
+
+            <label>
+              <input
+                type="radio"
+                name="paper-sort"
+                value="date-desc"
+                checked
+              >
+
+              Recently added
+            </label>
+
+            <label>
+              <input
+                type="radio"
+                name="paper-sort"
+                value="date-asc"
+              >
+
+              Oldest added
+            </label>
+
+            <label>
+              <input
+                type="radio"
+                name="paper-sort"
+                value="title-asc"
+              >
+
+              Title (A–Z)
+            </label>
+
+            <label>
+              <input
+                type="radio"
+                name="paper-sort"
+                value="title-desc"
+              >
+
+              Title (Z–A)
+            </label>
+
+            <label>
+              <input
+                type="radio"
+                name="paper-sort"
+                value="pubyear-desc"
+              >
+
+              Publication year (newest)
+            </label>
+
+            <label>
+              <input
+                type="radio"
+                name="paper-sort"
+                value="pubyear-asc"
+              >
+
+              Publication year (oldest)
+            </label>
+
           </fieldset>
+
         </div>
       </div>
+
     </div>
 
-    <div id="shelf-row-container" class="shelf-row"></div>
+    <div
+      id="shelf-row-container"
+      class="shelf-row"
+    ></div>
 
-    <div class="empty-state" id="empty-state" style="display:none;">
-      <p class="lead">No papers match here.</p>
-      <p class="sub">Try adjusting your filters or search term.</p>
+    <div
+      class="empty-state"
+      id="empty-state"
+      style="display:none;"
+    >
+
+      <p class="lead">
+        No papers match here.
+      </p>
+
+      <p class="sub">
+        Try adjusting your filters or search term.
+      </p>
+
     </div>
+
   </main>
+
   <script src="js/utils/api.js"></script>
   <script src="js/utils/shared.js"></script>
   <script src="js/pages/category.js"></script>
   <script src="js/utils/mobileShell.js"></script>
+
 </body>
 </html>

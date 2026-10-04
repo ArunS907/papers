@@ -41,6 +41,24 @@ function populateCategoryDropdown(){
     categoryDropdown.append(message, manageLink);
     return;
   }
+  const items = [];
+  if (cats.length >= 6) {
+    const search = document.createElement('input');
+    search.type = 'search';
+    search.className = 'form-control category-search';
+    search.placeholder = 'Search categories…';
+    search.setAttribute('aria-label', 'Search categories');
+    const noMatches = document.createElement('p');
+    noMatches.className = 'popover-note';
+    noMatches.textContent = 'No matching categories.';
+    noMatches.hidden = true;
+    search.addEventListener('input', () => {
+      const query = search.value.trim().toLowerCase();
+      items.forEach(({ name, button }) => { button.hidden = !name.toLowerCase().includes(query); });
+      noMatches.hidden = items.some(({ button }) => !button.hidden);
+    });
+    categoryDropdown.append(search, noMatches);
+  }
   cats.forEach(cat => {
     const item = document.createElement("button");
     item.type = "button";
@@ -52,8 +70,14 @@ function populateCategoryDropdown(){
     icon.style.color = accent;
     icon.setAttribute("aria-hidden", "true");
     item.append(icon, cat);
+    item.setAttribute('aria-pressed', String(categoryFilter === cat));
+    items.push({ name: cat, button: item });
     item.addEventListener("click", () => {
       categoryFilter = cat;
+      items.forEach(({ name, button }) => {
+        button.classList.toggle('active', name === cat);
+        button.setAttribute('aria-pressed', String(name === cat));
+      });
       closeCategoryDropdown();
       setAllPapersActive(false);
       const selectedIcon = document.createElement("i");
@@ -82,6 +106,12 @@ categoryToggleBtn.addEventListener("click", (e) => {
 document.addEventListener("click", (e) => {
   if (!categoryDropdown.hidden && !e.target.closest(".popover-wrap")) {
     closeCategoryDropdown();
+  }
+});
+categoryDropdown.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeCategoryDropdown();
+    categoryToggleBtn.focus();
   }
 });
 

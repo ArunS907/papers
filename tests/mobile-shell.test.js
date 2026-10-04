@@ -49,6 +49,7 @@ function setup(page = 'dashboard.html', narrow = true, query = '') {
   const get = id => { if (!nodes.has(id)) nodes.set(id, new Element()); return nodes.get(id); };
   const body = new Element('body'), main = new Element('main'), header = new Element('header');
   const heading = new Element(); heading.className = 'dash-section-head'; main.append(heading);
+  main.append(get('add-category-btn'), get('category-list'));
   const search = new Element(); search.className = 'nav-search'; header.append(search, new Element());
   const user = get('user-name'); user.textContent = '<img src=x> Reader';
   const dialogs = ['add-choice-modal', 'academic-search-modal'].map(id => { const d = get(id); d.id = id; d.hidden = true; return d; });
@@ -140,6 +141,19 @@ test('login is not given an authenticated shell', () => {
   const f = setup('index.html');
   assert.equal(f.nav, undefined);
   assert.equal(f.body.classes.has('mobile-app'), false);
+});
+
+test('Manage Categories reuses the Add button in its mobile heading and restores desktop position', () => {
+  const f = setup('manage-categories.html');
+  const button = f.get('add-category-btn');
+  assert.equal(button.parentNode, f.main.querySelector('.dash-section-head'));
+  assert.equal(button.textContent, '+ Add');
+  f.resize(false);
+  assert.equal(button.parentNode, f.main);
+  assert.equal(button.nextSibling, f.get('category-list'));
+  assert.equal(button.textContent, '+ Add Category');
+  f.resize(true);
+  assert.equal(button.parentNode, f.main.querySelector('.dash-section-head'));
 });
 
 test('category and details dialogs restore their opener after clearing inert, with a safe fallback if it is removed', () => {

@@ -4,6 +4,12 @@ let deleteTargetName = null;
 
 const categoryListEl = document.getElementById("category-list");
 const emptyStateEl = document.getElementById("empty-state");
+const categorySearch = document.getElementById('category-search');
+const categorySort = document.getElementById('category-sort');
+const categoryMobile = matchMedia('(max-width: 600px)');
+categorySearch.addEventListener('input', renderCategories);
+categorySort.addEventListener('change', renderCategories);
+categoryMobile.addEventListener('change', renderCategories);
 
 const editModal = document.getElementById("edit-category-modal");
 const editNameInput = document.getElementById("edit-category-name-input");
@@ -83,6 +89,7 @@ function renderRow(cat){
   main.appendChild(title);
 
   const actions = document.createElement("div");
+  actions.className = 'category-actions-desktop';
   actions.style.display = "flex";
   actions.style.gap = "0.5rem";
 
@@ -109,7 +116,60 @@ function renderRow(cat){
 
   row.appendChild(main);
   row.appendChild(actions);
+  const menu = document.createElement('details');
+  menu.className = 'category-actions-mobile';
+  const toggle = document.createElement('summary');
+  toggle.textContent = '⋮';
+  toggle.setAttribute('aria-label', `Actions for ${cat.name}`);
+  const choices = document.createElement('div');
+  choices.className = 'category-action-choices';
+  const edit = document.createElement('button');
+  edit.type = 'button';
+  edit.textContent = 'Edit category';
+  edit.addEventListener('click', () => { menu.open = false; openEditFor(cat, toggle); });
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'category-delete-action';
+  remove.textContent = 'Delete category';
+  remove.addEventListener('click', () => { menu.open = false; openDeleteConfirm(cat.name); confirmDeleteBtn.focus(); });
+  choices.append(edit, remove);
+  menu.append(toggle, choices);
+  menu.addEventListener('toggle', () => {
+    if (!menu.open) return;
+    document.querySelectorAll('.category-actions-mobile').forEach(other => { if (other !== menu) other.open = false; });
+    const rect = toggle.getBoundingClientRect();
+    const nav = document.querySelector('.mobile-bottom-nav');
+    const bottom = nav ? Math.min(window.innerHeight, nav.getBoundingClientRect().top) : window.innerHeight;
+    const above = Math.max(0, rect.top - 8);
+    const below = Math.max(0, bottom - rect.bottom - 8);
+    const openAbove = below < choices.scrollHeight && above > below;
+    menu.setAttribute('data-open-above', String(openAbove));
+    choices.style.maxHeight = `${openAbove ? above : below}px`;
+  });
+  menu.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { menu.open = false; toggle.focus(); e.stopPropagation(); }
+  });
+  row.appendChild(menu);
   return row;
+}
+
+document.addEventListener('click', e => {
+  document.querySelectorAll('.category-actions-mobile').forEach(menu => {
+    if (!menu.contains(e.target)) menu.open = false;
+  });
+});
+deleteModal.addEventListener('keydown', e => {
+  if (e.key === 'Escape') deleteModal.hidden = true;
+});
+
+function renderCategories(){
+  const query = categoryMobile.matches ? categorySearch.value.trim().toLowerCase() : '';
+  const direction = categoryMobile.matches && categorySort.value === 'desc' ? -1 : 1;
+  const visible = categories.filter(cat => cat.name.toLowerCase().includes(query))
+    .sort((a, b) => direction * a.name.localeCompare(b.name));
+  categoryListEl.replaceChildren(...visible.map(renderRow));
+  emptyStateEl.textContent = categories.length ? 'No matching categories.' : 'No categories yet. Add one to start organizing your library.';
+  emptyStateEl.style.display = visible.length ? 'none' : 'block';
 }
 
 function openEditFor(cat, trigger = addCategoryBtn){
@@ -216,15 +276,7 @@ async function loadCategories(){
     const res = await fetch('/api/categories');
     if (!res.ok) throw new Error('Failed to load categories');
     categories = await res.json();
-    categoryListEl.innerHTML = "";
-    if (categories.length === 0) {
-      emptyStateEl.style.display = "block";
-      return;
-    }
-    emptyStateEl.style.display = "none";
-    categories
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .forEach(cat => categoryListEl.appendChild(renderRow(cat)));
+    renderCategories();
   } catch (err) {
     console.error(err);
     emptyStateEl.textContent = "Couldn't load your categories. Please refresh.";

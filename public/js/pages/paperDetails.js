@@ -4,11 +4,15 @@ const paperEntryId = params.get('id');
 const loadingNote = document.getElementById('loading-note');
 const detailsForm = document.getElementById('details-form');
 const errorNote = document.getElementById('error-note');
+
 const shelfmarkTag = document.getElementById('shelfmark-tag');
 const datesFootnote = document.getElementById('dates-footnote');
 
 const titleInput = document.getElementById('title-input');
 const authorInput = document.getElementById('author-input');
+const authorField = document.getElementById('detail-author');
+const authorToggleBtn = document.getElementById('author-toggle-btn');
+
 const pubdateInput = document.getElementById('pubdate-input');
 const categoryInput = document.getElementById('category-input');
 const statusInput = document.getElementById('status-input');
@@ -19,85 +23,280 @@ const abstractInput = document.getElementById('abstract-input');
 const notesInput = document.getElementById('notes-input');
 
 const personalFields = [
-  categoryInput, statusInput, tagsInput, notesInput
+  categoryInput,
+  statusInput,
+  tagsInput,
+  notesInput
 ];
 
 const editBtn = document.getElementById('edit-btn');
 const saveBtn = document.getElementById('save-btn');
 const cancelBtn = document.getElementById('cancel-btn');
 const deleteBtn = document.getElementById('delete-btn');
+
 const deleteModal = document.getElementById('delete-confirm-modal');
 const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
 
 let originalData = null;
 
-function showError(msg){
+
+/*
+ * Small class-name helpers.
+ *
+ * These intentionally avoid Element.classList so Paper Details continues
+ * working inside the lightweight DOM fixture used by the existing tests.
+ */
+function hasClass(element, className) {
+  if (!element || typeof element.className !== 'string') {
+    return false;
+  }
+
+  return element.className
+    .split(/\s+/)
+    .filter(Boolean)
+    .includes(className);
+}
+
+
+function setClass(element, className, enabled) {
+  if (!element || typeof element.className !== 'string') {
+    return;
+  }
+
+  const classes = element.className
+    .split(/\s+/)
+    .filter(Boolean);
+
+  const alreadyPresent = classes.includes(className);
+
+  if (enabled && !alreadyPresent) {
+    classes.push(className);
+  }
+
+  if (!enabled && alreadyPresent) {
+    const index = classes.indexOf(className);
+    classes.splice(index, 1);
+  }
+
+  element.className = classes.join(' ');
+}
+
+
+/*
+ * Mobile-only disclosure for unusually long author lists.
+ *
+ * Important:
+ * - authorInput always contains the complete saved author metadata.
+ * - desktop always displays the complete author list.
+ * - mobile CSS may visually collapse very long lists.
+ * - if a lightweight/non-browser DOM does not support the presentation
+ *   enhancement, metadata rendering still proceeds normally.
+ */
+function updateAuthorDisclosure(authorText) {
+  const value = String(authorText || '');
+
+  const authorCount = value
+    .split(',')
+    .map(name => name.trim())
+    .filter(Boolean)
+    .length;
+
+  const shouldCollapse =
+    value.length > 150 ||
+    authorCount > 6;
+
+  /*
+   * The actual browser elements have className strings.
+   * Existing unit-test fixtures intentionally use much smaller mock objects.
+   * In that environment, simply skip this optional presentation enhancement.
+   */
+  const canEnhanceAuthorPresentation =
+    authorField &&
+    authorInput &&
+    authorToggleBtn &&
+    typeof authorField.className === 'string' &&
+    typeof authorInput.className === 'string';
+
+  if (!canEnhanceAuthorPresentation) {
+    return;
+  }
+
+  setClass(
+    authorField,
+    'has-collapsible-authors',
+    shouldCollapse
+  );
+
+  setClass(
+    authorInput,
+    'authors-expanded',
+    false
+  );
+
+  authorToggleBtn.hidden =
+    !shouldCollapse;
+
+  if (typeof authorToggleBtn.setAttribute === 'function') {
+    authorToggleBtn.setAttribute(
+      'aria-expanded',
+      'false'
+    );
+  }
+
+  authorToggleBtn.textContent =
+    'Show all authors';
+}
+
+
+if (
+  authorToggleBtn &&
+  typeof authorToggleBtn.addEventListener === 'function'
+) {
+  authorToggleBtn.addEventListener('click', () => {
+    const expanded =
+      !hasClass(
+        authorInput,
+        'authors-expanded'
+      );
+
+    setClass(
+      authorInput,
+      'authors-expanded',
+      expanded
+    );
+
+    if (typeof authorToggleBtn.setAttribute === 'function') {
+      authorToggleBtn.setAttribute(
+        'aria-expanded',
+        String(expanded)
+      );
+    }
+
+    authorToggleBtn.textContent =
+      expanded
+        ? 'Show fewer authors'
+        : 'Show all authors';
+  });
+}
+
+
+function showError(msg) {
   errorNote.textContent = msg;
   errorNote.style.display = 'block';
 }
 
-function fillForm(data){
+
+function fillForm(data) {
   titleInput.textContent = data.title;
+
+  /*
+   * Preserve and render the complete academic author metadata literally.
+   * The optional mobile disclosure only changes its visual presentation.
+   */
   authorInput.textContent = data.author;
+
+  updateAuthorDisclosure(data.author);
+
   pubdateInput.value = data.publicationDate || '';
+
   categoryInput.value = data.category;
+
   statusInput.value = data.readingStatus;
+
   doiInput.textContent = data.doi || '';
+
   tagsInput.value = (data.tags || []).join(', ');
+
   urlInput.textContent = data.url || '';
+
   abstractInput.value = data.abstract || '';
-  document.getElementById('mobile-abstract').textContent = data.abstract || 'No abstract available.';
+
+  document.getElementById('mobile-abstract').textContent =
+    data.abstract || 'No abstract available.';
+
   notesInput.value = data.notes || '';
 
   shelfmarkTag.textContent = data.category;
 
-  const added = data.dateAdded ? new Date(data.dateAdded).toLocaleDateString() : '—';
-  const read = data.dateRead ? new Date(data.dateRead).toLocaleDateString() : null;
+  const added = data.dateAdded
+    ? new Date(data.dateAdded).toLocaleDateString()
+    : '—';
+
+  const read = data.dateRead
+    ? new Date(data.dateRead).toLocaleDateString()
+    : null;
+
   datesFootnote.textContent = read
     ? `Added ${added} · Completed ${read}`
     : `Added ${added}`;
 }
 
-function setEditing(isEditing){
-  personalFields.forEach(f => { f.disabled = !isEditing; });
+
+function setEditing(isEditing) {
+  personalFields.forEach(field => {
+    field.disabled = !isEditing;
+  });
+
   editBtn.hidden = isEditing;
   saveBtn.hidden = !isEditing;
   cancelBtn.hidden = !isEditing;
 }
 
-async function loadPaper(){
+
+async function loadPaper() {
   if (!paperEntryId) {
     loadingNote.textContent = 'No paper specified.';
     return;
   }
+
   try {
     const res = await fetch(`/api/papers/${paperEntryId}`);
     const data = await res.json();
+
     if (!res.ok) {
       loadingNote.style.display = 'none';
-      showError(data.error || 'Could not load this paper.');
+
+      showError(
+        data.error ||
+        'Could not load this paper.'
+      );
+
       return;
     }
+
     originalData = data;
+
     fillForm(data);
+
     loadingNote.hidden = true;
     detailsForm.hidden = false;
+
   } catch (err) {
     console.error(err);
-    loadingNote.textContent = 'Could not load this paper. Check your connection.';
+
+    loadingNote.textContent =
+      'Could not load this paper. Check your connection.';
   }
 }
 
-editBtn.addEventListener('click', () => setEditing(true));
+
+editBtn.addEventListener('click', () => {
+  setEditing(true);
+});
+
 
 cancelBtn.addEventListener('click', () => {
   fillForm(originalData);
+
   setEditing(false);
+
   errorNote.style.display = 'none';
 });
 
+
 detailsForm.addEventListener('submit', async (e) => {
   e.preventDefault();
+
   errorNote.style.display = 'none';
 
   const payload = {
@@ -111,60 +310,116 @@ detailsForm.addEventListener('submit', async (e) => {
   saveBtn.textContent = 'Saving…';
 
   try {
-    const res = await csrfFetch(`/api/papers/${paperEntryId}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
+    const res = await csrfFetch(
+      `/api/papers/${paperEntryId}`,
+      {
+        method: 'PUT',
+
+        headers: {
+          'Content-Type': 'application/json'
+        },
+
+        body: JSON.stringify(payload)
+      }
+    );
+
     const data = await res.json();
+
     if (!res.ok) {
-      showError(data.error || 'Could not save changes.');
+      showError(
+        data.error ||
+        'Could not save changes.'
+      );
+
       return;
     }
+
     originalData = data;
+
     fillForm(data);
+
     setEditing(false);
+
   } catch (err) {
     console.error(err);
-    showError('Could not save changes. Check your connection.');
+
+    showError(
+      'Could not save changes. Check your connection.'
+    );
+
   } finally {
     saveBtn.disabled = false;
     saveBtn.textContent = 'Save changes';
   }
 });
 
-// ---- Delete flow ----
-deleteBtn.addEventListener('click', () => { deleteModal.hidden = false; });
+
+/* ---- Delete flow ---- */
+
+deleteBtn.addEventListener('click', () => {
+  deleteModal.hidden = false;
+});
+
+
 document.querySelectorAll('[data-close-modal]').forEach(btn => {
-  btn.addEventListener('click', () => { deleteModal.hidden = true; });
+  btn.addEventListener('click', () => {
+    deleteModal.hidden = true;
+  });
 });
+
+
 deleteModal.addEventListener('click', (e) => {
-  if (e.target === deleteModal) deleteModal.hidden = true;
+  if (e.target === deleteModal) {
+    deleteModal.hidden = true;
+  }
 });
+
 
 confirmDeleteBtn.addEventListener('click', async () => {
   confirmDeleteBtn.disabled = true;
   confirmDeleteBtn.textContent = 'Removing…';
+
   try {
-    const res = await csrfFetch(`/api/papers/${paperEntryId}`, { method: 'DELETE' });
+    const res = await csrfFetch(
+      `/api/papers/${paperEntryId}`,
+      {
+        method: 'DELETE'
+      }
+    );
+
     if (!res.ok) {
       const data = await res.json();
-      showError(data.error || 'Could not remove the paper.');
+
+      showError(
+        data.error ||
+        'Could not remove the paper.'
+      );
+
       deleteModal.hidden = true;
+
       return;
     }
+
     window.location.href = 'dashboard.html';
+
   } catch (err) {
     console.error(err);
-    showError('Could not remove the paper. Check your connection.');
+
+    showError(
+      'Could not remove the paper. Check your connection.'
+    );
+
     deleteModal.hidden = true;
+
   } finally {
     confirmDeleteBtn.disabled = false;
     confirmDeleteBtn.textContent = 'Yes, remove it';
   }
 });
 
-// ---- Auth check (same pattern as dashboard.js) ----
+
+/* ---- Auth check ---- */
+
 async function loadUser() {
   const res = await fetch('/api/auth/me');
   const data = await res.json();
@@ -173,25 +428,42 @@ async function loadUser() {
     window.location.href = '/';
     return;
   }
-  
-  const userNameEl = document.getElementById('user-name');
-  userNameEl.textContent = 'Welcome back, ';
-  const nameStrong = document.createElement('strong');
-  nameStrong.textContent = data.user.name;
+
+  const userNameEl =
+    document.getElementById('user-name');
+
+  userNameEl.textContent =
+    'Welcome back, ';
+
+  const nameStrong =
+    document.createElement('strong');
+
+  nameStrong.textContent =
+    data.user.name;
+
   userNameEl.appendChild(nameStrong);
 
-  const avatar = document.getElementById('user-avatar');
+  const avatar =
+    document.getElementById('user-avatar');
+
   if (data.user.profileImage) {
-    avatar.src = data.user.profileImage;
-    avatar.alt = data.user.name;
-    avatar.hidden = false;
+    avatar.src =
+      data.user.profileImage;
+
+    avatar.alt =
+      data.user.name;
+
+    avatar.hidden =
+      false;
   }
 }
+
 
 document.getElementById('logout-btn').addEventListener('click', async () => {
   if (!await signOut()) return;
   window.location.href = 'index.html';
 });
+
 
 loadUser();
 loadPaper();

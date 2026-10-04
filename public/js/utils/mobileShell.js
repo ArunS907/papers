@@ -85,12 +85,23 @@
   const searchHome = search?.parentNode;
   const searchNext = search?.nextSibling;
   const heading = main.querySelector('.dash-section-head');
+  // Secondary pages already have contextual headings and back links. Reuse
+  // them instead of repeating the home wordmark above the page content.
+  const addCategory = page === 'manage-categories.html' ? document.getElementById('add-category-btn') : null;
+  const addCategoryHome = addCategory?.parentNode;
+  const addCategoryNext = addCategory?.nextSibling;
+  if (page === 'paper-details.html') main.prepend(make('h2', 'mobile-context-title', 'Paper Details'));
   function arrangeSearch() {
     if (search && page !== 'dashboard.html') {
       if (mobile.matches) (main.querySelector('.mobile-paper-count') || heading).after(search);
       else searchHome.insertBefore(search, searchNext);
     }
     if (!mobile.matches && account.open) account.close();
+    if (addCategory) {
+      if (mobile.matches) heading.append(addCategory);
+      else addCategoryHome.insertBefore(addCategory, addCategoryNext);
+      addCategory.textContent = mobile.matches ? '+ Add' : '+ Add Category';
+    }
   }
   arrangeSearch();
   mobile.addEventListener('change', arrangeSearch);
@@ -144,7 +155,8 @@
   let dialogTrigger = null;
   document.addEventListener('click', event => {
     // Capture the opener before the page handler moves focus into its dialog.
-    if (mobile.matches && !activeDialog) dialogTrigger = event.target.closest('button, a[href]');
+    if (mobile.matches && !activeDialog) dialogTrigger = event.target.closest('.category-actions-mobile')?.querySelector('summary')
+      || event.target.closest('button, a[href]');
   }, true);
   const updateDialog = () => {
     const visible = dialogs.find(dialog => !dialog.hidden);

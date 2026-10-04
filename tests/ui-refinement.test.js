@@ -38,6 +38,7 @@ function fixture(page) {
   const get = id => { if (!nodes.has(id)) nodes.set(id, new Element()); return nodes.get(id); };
   const radios = sortValues.map(value => Object.assign(new Element('input'), { value, checked: value === 'date-desc' }));
   const context = vm.createContext({
+    matchMedia: () => ({ matches: true, addEventListener() {} }),
     document: { getElementById: get, createElement: tag => new Element(tag), addEventListener() {},
       querySelectorAll: selector => selector === 'input[name="paper-sort"]' ? radios : [] },
     window: { location: { search: '?cat=Test' } }, URLSearchParams, console: { error() {} },
@@ -106,6 +107,83 @@ test('Library has a useful empty filter and supports categories without papers',
   f.get('category-dropdown').children[0].click();
   assert.equal(f.run('categoryFilter'), '<b>Empty category</b>');
   assert.equal(f.get('empty-state').style.display, 'block');
+});
+
+test('Library category search appears at six categories, filters literal names, and preserves selection', () => {
+  const f = fixture('library');
+  f.run('savedCategoryNames = ["Biology", "Chemistry", "Physics", "Math", "History"]; populateCategoryDropdown()');
+  assert.ok(f.get('category-dropdown').children.every(item => item.tagName === 'button'));
+  f.run('savedCategoryNames.push("<b>Research</b>"); populateCategoryDropdown()');
+  const panel = f.get('category-dropdown');
+  const search = panel.children[0], empty = panel.children[1];
+  assert.equal(search.attributes['aria-label'], 'Search categories');
+  search.value = '<B>'; search.events.input();
+  const visible = panel.children.slice(2).filter(item => !item.hidden);
+  assert.equal(visible.length, 1);
+  assert.equal(visible[0].textContent, '<b>Research</b>');
+  visible[0].click();
+  assert.equal(visible[0].attributes['aria-pressed'], 'true');
+  assert.equal(f.run('categoryFilter'), '<b>Research</b>');
+  search.value = 'missing'; search.events.input();
+  assert.equal(empty.hidden, false);
+  panel.events.keydown({key:'Escape'});
+  assert.equal(f.context.document.activeElement, f.get('category-toggle-btn'));
+  assert.equal(f.calls.length, 0);
+});
+
+test('category action popover opens upward near bottom navigation without changing its row', () => {
+  const f = fixture('manageCategories');
+  const row = f.run('renderRow({name:"Biology",icon:"brain"})');
+  const menu = row.children[2], toggle = menu.children[0], choices = menu.children[1];
+  f.context.window.innerHeight = 812;
+  f.context.document.querySelector = () => ({getBoundingClientRect: () => ({top:740})});
+  choices.scrollHeight = 98;
+  menu.open = true;
+  toggle.getBoundingClientRect = () => ({top:660,bottom:704});
+  menu.events.toggle();
+  assert.equal(menu.attributes['data-open-above'], 'true');
+  assert.equal(choices.style.maxHeight, '652px');
+  toggle.getBoundingClientRect = () => ({top:200,bottom:244});
+  menu.events.toggle();
+  assert.equal(menu.attributes['data-open-above'], 'false');
+  assert.equal(choices.style.maxHeight, '488px');
+  assert.equal(row.children[2], menu);
+  assert.equal(menu.children[1], choices);
+  assert.equal(f.calls.length, 0);
+});
+
+test('Manage Categories searches and sorts locally without changing desktop order or losing literal names', () => {
+  const f = fixture('manageCategories');
+  f.run('categories = [{name:"Biology",icon:"brain"},{name:"Zoology",icon:"bookmark"},{name:"<b>Research</b>",icon:"bookmark"}]; renderCategories()');
+  const names = () => f.get('category-list').children.map(row => row.children[0].textContent);
+  f.get('category-sort').value = 'desc'; f.get('category-sort').events.change();
+  assert.deepEqual(names(), ['Zoology', 'Biology', '<b>Research</b>']);
+  f.get('category-search').value = '<B>'; f.get('category-search').events.input();
+  assert.deepEqual(names(), ['<b>Research</b>']);
+  f.get('category-search').value = 'missing'; f.get('category-search').events.input();
+  assert.equal(f.get('empty-state').textContent, 'No matching categories.');
+  f.run('categoryMobile.matches = false; renderCategories()');
+  assert.deepEqual(names(), ['<b>Research</b>', 'Biology', 'Zoology']);
+  assert.equal(f.calls.length, 0);
+});
+
+test('mobile category actions reuse edit and confirmation flows; Escape restores the disclosure trigger', () => {
+  const f = fixture('manageCategories');
+  const row = f.run('renderRow({name:"<b>Biology</b>",icon:"brain"})');
+  const menu = row.children[2], toggle = menu.children[0];
+  const [edit, remove] = menu.children[1].children;
+  edit.click();
+  assert.equal(f.get('edit-category-name-input').value, '<b>Biology</b>');
+  assert.equal(f.get('edit-category-modal').hidden, false);
+  f.get('edit-cancel-btn').click();
+  assert.equal(f.context.document.activeElement, toggle);
+  remove.click();
+  assert.equal(f.get('delete-category-modal').hidden, false);
+  assert.equal(f.get('delete-category-name').textContent, '<b>Biology</b>');
+  assert.equal(f.calls.length, 0, 'Opening confirmation must not delete');
+  menu.open = true; menu.events.keydown({key:'Escape',stopPropagation(){}});
+  assert.equal(menu.open, false);
+  assert.equal(f.context.document.activeElement, toggle);
 });
 
 test('all six sort choices retain their ordering and close the themed panel', () => {

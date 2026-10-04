@@ -3,80 +3,466 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
   <title>Paper Details — CogniShelf</title>
+
   <link rel="icon" type="image/svg+xml" href="assets/Logo.svg">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
+
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+
   <link rel="stylesheet" href="css/style.css">
+
+  <!-- Phase 1 mobile Paper Details refinement.
+       Desktop remains governed by css/style.css. -->
+  <style>
+    .mobile-author-toggle {
+      display: none;
+    }
+
+    @media (max-width: 600px) {
+      body.mobile-app[data-mobile-page="paper-details"] main.static-page {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        column-gap: 12px;
+        row-gap: 10px;
+
+        padding:
+          12px
+          16px
+          calc(
+            var(--mobile-nav-height)
+            + env(safe-area-inset-bottom)
+            + 20px
+          );
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"] .mobile-context-title {
+        grid-column: 1;
+        grid-row: 1;
+        align-self: center;
+
+        margin: 0;
+
+        font-size: 20px;
+        line-height: 1.2;
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"] main.static-page > .btn-ghost {
+        grid-column: 2;
+        grid-row: 1;
+
+        justify-self: end;
+
+        margin: 0 !important;
+        min-height: 40px;
+
+        padding: 6px 0;
+
+        border: 0;
+
+        font-size: 12px;
+
+        white-space: nowrap;
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"] #paper-details-card {
+        grid-column: 1 / -1;
+
+        width: 100%;
+
+        padding: 14px 14px 18px;
+
+        border-radius: 14px;
+
+        box-shadow: 0 10px 24px rgba(0,0,0,0.16);
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"] #details-form:not([hidden]) {
+        display: flex;
+        flex-direction: column;
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"] #shelfmark-tag {
+        margin: 0 0 6px;
+
+        font-size: 11.5px;
+        line-height: 16px;
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"] #paper-details-card .detail-title {
+        font-size: 21px;
+        line-height: 1.22;
+
+        margin: 0 0 8px;
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"] #details-form .detail-author,
+      body.mobile-app[data-mobile-page="paper-details"] #details-form .detail-pubdate {
+        margin-bottom: 7px;
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"] .detail-author .form-control {
+        font-size: 13.5px;
+        line-height: 1.42;
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"]
+      .detail-author.has-collapsible-authors
+      #author-input:not(.authors-expanded) {
+        display: -webkit-box;
+
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+
+        overflow: hidden;
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"]
+      .detail-author.has-collapsible-authors
+      .mobile-author-toggle:not([hidden]) {
+        display: inline-flex;
+        align-items: center;
+
+        width: auto;
+        min-height: 40px;
+
+        margin: 2px 0 0;
+
+        padding: 4px 0;
+
+        border: 0;
+
+        background: transparent;
+
+        color: var(--brass-dark);
+
+        font:
+          600
+          12px
+          "IBM Plex Sans",
+          sans-serif;
+
+        cursor: pointer;
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"] .detail-pubdate {
+        display: flex;
+
+        align-items: baseline;
+
+        gap: 6px;
+
+        flex-wrap: wrap;
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"] .detail-pubdate label {
+        margin: 0;
+
+        font-size: 11.5px;
+        line-height: 16px;
+
+        white-space: nowrap;
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"] .detail-pubdate .form-control {
+        flex: 0 1 auto;
+
+        width: auto;
+
+        min-width: 0;
+        min-height: 0;
+
+        padding: 0;
+
+        border: 0;
+
+        background: transparent;
+
+        font-size: 13px;
+        line-height: 18px;
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"] .detail-actions {
+        gap: 8px !important;
+
+        margin: 2px 0 10px !important;
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"] .detail-actions button {
+        min-height: 42px;
+
+        padding: 7px 10px;
+
+        font-size: 13.5px;
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"] .mobile-detail-sections {
+        gap: 0;
+
+        margin: 0 0 12px;
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"] .mobile-detail-sections a {
+        flex: 1 1 0;
+
+        justify-content: center;
+
+        min-height: 40px;
+
+        padding: 6px 4px;
+
+        font-size: 12.5px;
+
+        text-decoration: none;
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"] #details-form .field {
+        margin-bottom: 12px;
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"] #details-form .field label {
+        margin-bottom: 3px;
+
+        font-size: 12px;
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"] #details-form .form-control {
+        font-size: 14px;
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"] .mobile-abstract {
+        margin: 0;
+
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"]
+      #details-form > .ticket-footnote:not(#dates-footnote) {
+        display: none;
+      }
+
+      body.mobile-app[data-mobile-page="paper-details"] #dates-footnote {
+        margin-top: 2px;
+
+        font-size: 11.5px;
+        line-height: 1.45;
+      }
+    }
+  </style>
 </head>
+
 <body>
   <header class="masthead">
     <div class="masthead-inner">
-      <a href="dashboard.html" class="masthead-brand" style="text-decoration:none;">
-        <img src="assets/Logo.svg" alt="CogniShelf logo" class="brand-mark">
+      <a href="dashboard.html"
+         class="masthead-brand"
+         style="text-decoration:none;">
+
+        <img src="assets/Logo.svg"
+             alt="CogniShelf logo"
+             class="brand-mark">
+
         <h1>CogniShelf</h1>
       </a>
+
       <div class="masthead-actions">
-        <img id="user-avatar" class="user-avatar" alt="" referrerpolicy="no-referrer" hidden>
-        <span class="user-name" id="user-name"></span>
+        <img id="user-avatar"
+             class="user-avatar"
+             alt=""
+             referrerpolicy="no-referrer"
+             hidden>
+
+        <span class="user-name"
+              id="user-name">
+        </span>
+
         <div class="popover-wrap">
-          <button class="btn-ghost icon-btn" id="settings-toggle-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="settings-dropdown" aria-label="Settings" title="Settings">
-            <i class="ti ti-settings" aria-hidden="true"></i>
+          <button class="btn-ghost icon-btn"
+                  id="settings-toggle-btn"
+                  type="button"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                  aria-controls="settings-dropdown"
+                  aria-label="Settings"
+                  title="Settings">
+
+            <i class="ti ti-settings"
+               aria-hidden="true">
+            </i>
           </button>
-          <div class="popover-panel" id="settings-dropdown" hidden>
-            <a href="manage-categories.html" class="popover-item"><i class="ti ti-tags" aria-hidden="true"></i>Manage categories</a>
-            <a href="https://www.linkedin.com/in/arun-s-70212b170" target="_blank" rel="noopener noreferrer" class="popover-item"><i class="ti ti-brand-linkedin" aria-hidden="true"></i>Contact developer</a>
+
+          <div class="popover-panel"
+               id="settings-dropdown"
+               hidden>
+
+            <a href="manage-categories.html"
+               class="popover-item">
+
+              <i class="ti ti-tags"
+                 aria-hidden="true">
+              </i>
+
+              Manage categories
+            </a>
+
+            <a href="https://www.linkedin.com/in/arun-s-70212b170"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="popover-item">
+
+              <i class="ti ti-brand-linkedin"
+                 aria-hidden="true">
+              </i>
+
+              Contact developer
+            </a>
           </div>
         </div>
-        <button id="logout-btn" class="btn-ghost">Sign out</button>
+
+        <button id="logout-btn"
+                class="btn-ghost">
+          Sign out
+        </button>
       </div>
     </div>
   </header>
+
   <script>
     (function(){
       const btn = document.getElementById('settings-toggle-btn');
       const panel = document.getElementById('settings-dropdown');
+
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
+
         const isOpen = !panel.hidden;
+
         panel.hidden = isOpen;
-        btn.setAttribute('aria-expanded', String(!isOpen));
+
+        btn.setAttribute(
+          'aria-expanded',
+          String(!isOpen)
+        );
       });
+
       document.addEventListener('click', (e) => {
-        if (!panel.hidden && !e.target.closest('.popover-wrap')) {
+        if (
+          !panel.hidden &&
+          !e.target.closest('.popover-wrap')
+        ) {
           panel.hidden = true;
-          btn.setAttribute('aria-expanded', 'false');
+
+          btn.setAttribute(
+            'aria-expanded',
+            'false'
+          );
         }
       });
     })();
   </script>
 
   <main class="static-page">
-    <a href="dashboard.html" class="btn-ghost" style="display:inline-block; margin-bottom:1.25rem;">← Back to dashboard</a>
+    <a href="dashboard.html"
+       class="btn-ghost"
+       style="display:inline-block; margin-bottom:1.25rem;">
+      ← Back to dashboard
+    </a>
 
-    <div class="content-card" id="paper-details-card">
-      <p class="loading-note" id="loading-note">Loading paper…</p>
+    <div class="content-card"
+         id="paper-details-card">
 
-      <form id="details-form" hidden>
-        <p class="eyebrow" id="shelfmark-tag"></p>
-        <p class="ticket-footnote">Title, authors, publication date, DOI, URL, and abstract come from the saved academic record and are read-only. You can edit your category, reading status, tags, and personal notes.</p>
-        <h2 class="detail-title" id="title-input"></h2>
-        <nav class="mobile-detail-sections" aria-label="Paper sections"><a href="#detail-abstract">Overview</a><a href="#detail-notes">Notes</a><a href="#detail-category">Details</a></nav>
+      <p class="loading-note"
+         id="loading-note">
+        Loading paper…
+      </p>
 
-        <div class="field detail-author" id="detail-author">
-          <label for="author-input">Author(s)</label>
-          <output class="form-control detail-readonly" id="author-input"></output>
+      <form id="details-form"
+            hidden>
+
+        <p class="eyebrow"
+           id="shelfmark-tag">
+        </p>
+
+        <p class="ticket-footnote">
+          Title, authors, publication date, DOI, URL, and abstract come
+          from the saved academic record and are read-only. You can edit
+          your category, reading status, tags, and personal notes.
+        </p>
+
+        <h2 class="detail-title"
+            id="title-input">
+        </h2>
+
+        <nav class="mobile-detail-sections"
+             aria-label="Paper sections">
+
+          <a href="#detail-abstract">
+            Overview
+          </a>
+
+          <a href="#detail-notes">
+            Notes
+          </a>
+
+          <a href="#detail-category">
+            Details
+          </a>
+        </nav>
+
+        <div class="field detail-author"
+             id="detail-author">
+
+          <label for="author-input">
+            Author(s)
+          </label>
+
+          <output class="form-control detail-readonly"
+                  id="author-input">
+          </output>
+
+          <button type="button"
+                  class="mobile-author-toggle"
+                  id="author-toggle-btn"
+                  aria-controls="author-input"
+                  aria-expanded="false"
+                  hidden>
+            Show all authors
+          </button>
         </div>
 
-        <div class="field detail-pubdate" id="detail-pubdate">
-          <label for="pubdate-input">Publication date / year</label>
-          <input type="text" class="form-control" id="pubdate-input" disabled>
+        <div class="field detail-pubdate"
+             id="detail-pubdate">
+
+          <label for="pubdate-input">
+            Publication date / year
+          </label>
+
+          <input type="text"
+                 class="form-control"
+                 id="pubdate-input"
+                 disabled>
         </div>
 
-        <div class="field detail-category" id="detail-category">
-          <label for="category-input">Category / field</label>
-          <input type="text" class="form-control" id="category-input" list="category-options" disabled required>
+        <div class="field detail-category"
+             id="detail-category">
+
+          <label for="category-input">
+            Category / field
+          </label>
+
+          <input type="text"
+                 class="form-control"
+                 id="category-input"
+                 list="category-options"
+                 disabled
+                 required>
+
           <datalist id="category-options">
             <option value="Cognitive Neuroscience">
             <option value="Evolutionary Biology">
@@ -85,68 +471,209 @@
           </datalist>
         </div>
 
-        <div class="field detail-status" id="detail-status">
-          <label for="status-input">Reading status</label>
-          <select class="form-control" id="status-input" disabled required>
-            <option value="to-read">○ To Read</option>
-            <option value="in-progress">◐ In Progress</option>
-            <option value="completed">✓ Completed</option>
-            <option value="dnf">× DNF</option>
-            <option value="dropped">× Dropped</option>
+        <div class="field detail-status"
+             id="detail-status">
+
+          <label for="status-input">
+            Reading status
+          </label>
+
+          <select class="form-control"
+                  id="status-input"
+                  disabled
+                  required>
+
+            <option value="to-read">
+              ○ To Read
+            </option>
+
+            <option value="in-progress">
+              ◐ In Progress
+            </option>
+
+            <option value="completed">
+              ✓ Completed
+            </option>
+
+            <option value="dnf">
+              × DNF
+            </option>
+
+            <option value="dropped">
+              × Dropped
+            </option>
           </select>
         </div>
 
-        <div class="field detail-doi" id="detail-doi">
-          <label for="doi-input">DOI</label>
-          <output class="form-control detail-readonly" id="doi-input"></output>
+        <div class="field detail-doi"
+             id="detail-doi">
+
+          <label for="doi-input">
+            DOI
+          </label>
+
+          <output class="form-control detail-readonly"
+                  id="doi-input">
+          </output>
         </div>
 
-        <div class="field detail-tags" id="detail-tags">
-          <label for="tags-input">Tags <span class="optional-tag">(optional, comma separated)</span></label>
-          <input type="text" class="form-control" id="tags-input" disabled>
+        <div class="field detail-tags"
+             id="detail-tags">
+
+          <label for="tags-input">
+            Tags
+            <span class="optional-tag">
+              (optional, comma separated)
+            </span>
+          </label>
+
+          <input type="text"
+                 class="form-control"
+                 id="tags-input"
+                 disabled>
         </div>
 
-        <div class="field detail-url" id="detail-url">
-          <label for="url-input">URL</label>
-          <output class="form-control detail-readonly" id="url-input"></output>
+        <div class="field detail-url"
+             id="detail-url">
+
+          <label for="url-input">
+            URL
+          </label>
+
+          <output class="form-control detail-readonly"
+                  id="url-input">
+          </output>
         </div>
 
-        <div class="field detail-abstract" id="detail-abstract">
-          <label for="abstract-input">Abstract</label>
-          <textarea class="form-control" id="abstract-input" rows="4" disabled></textarea>
-          <p class="mobile-abstract" id="mobile-abstract"></p>
+        <div class="field detail-abstract"
+             id="detail-abstract">
+
+          <label for="abstract-input">
+            Abstract
+          </label>
+
+          <textarea class="form-control"
+                    id="abstract-input"
+                    rows="4"
+                    disabled>
+          </textarea>
+
+          <p class="mobile-abstract"
+             id="mobile-abstract">
+          </p>
         </div>
 
-        <div class="field detail-notes" id="detail-notes">
-          <label for="notes-input">Personal notes <span class="optional-tag">(optional)</span></label>
-          <textarea class="form-control" id="notes-input" rows="4" disabled></textarea>
+        <div class="field detail-notes"
+             id="detail-notes">
+
+          <label for="notes-input">
+            Personal notes
+            <span class="optional-tag">
+              (optional)
+            </span>
+          </label>
+
+          <textarea class="form-control"
+                    id="notes-input"
+                    rows="4"
+                    disabled>
+          </textarea>
         </div>
 
-        <p class="ticket-footnote" id="dates-footnote"></p>
+        <p class="ticket-footnote"
+           id="dates-footnote">
+        </p>
 
-        <div class="detail-actions" style="display:flex; gap:0.6rem; margin-top:1.5rem; flex-wrap:wrap;">
-          <button type="button" class="btn-brass" id="edit-btn">Edit</button>
-          <button type="submit" class="btn-brass" id="save-btn" hidden>Save changes</button>
-          <button type="button" class="btn-ghost" id="cancel-btn" hidden>Cancel</button>
-          <button type="button" class="btn-ghost" id="delete-btn" style="margin-left:auto; border-color:#a13a35; color:#a13a35;">Remove from library</button>
+        <div class="detail-actions"
+             style="
+               display:flex;
+               gap:0.6rem;
+               margin-top:1.5rem;
+               flex-wrap:wrap;
+             ">
+
+          <button type="button"
+                  class="btn-brass"
+                  id="edit-btn">
+            Edit
+          </button>
+
+          <button type="submit"
+                  class="btn-brass"
+                  id="save-btn"
+                  hidden>
+            Save changes
+          </button>
+
+          <button type="button"
+                  class="btn-ghost"
+                  id="cancel-btn"
+                  hidden>
+            Cancel
+          </button>
+
+          <button type="button"
+                  class="btn-ghost"
+                  id="delete-btn"
+                  style="
+                    margin-left:auto;
+                    border-color:#a13a35;
+                    color:#a13a35;
+                  ">
+            Remove from library
+          </button>
         </div>
       </form>
 
-      <p class="error-note" id="error-note" role="alert" style="display:none;"></p>
+      <p class="error-note"
+         id="error-note"
+         role="alert"
+         style="display:none;">
+      </p>
     </div>
   </main>
 
-  <div class="modal-backdrop" id="delete-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="delete-confirm-title" hidden>
+  <div class="modal-backdrop"
+       id="delete-confirm-modal"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="delete-confirm-title"
+       hidden>
+
     <div class="modal-panel modal-panel-sm">
-      <button class="modal-close" data-close-modal aria-label="Close">×</button>
-      <p class="eyebrow">Remove paper</p>
-      <h2 id="delete-confirm-title">Remove this from your library?</h2>
-      <p style="font-size:0.9rem; color:var(--ink-soft); margin-bottom:1.25rem;">
+      <button class="modal-close"
+              data-close-modal
+              aria-label="Close">
+        ×
+      </button>
+
+      <p class="eyebrow">
+        Remove paper
+      </p>
+
+      <h2 id="delete-confirm-title">
+        Remove this from your library?
+      </h2>
+
+      <p style="
+           font-size:0.9rem;
+           color:var(--ink-soft);
+           margin-bottom:1.25rem;
+         ">
         This removes it from your shelf. You can always add it back later.
       </p>
+
       <div class="add-choice-buttons">
-        <button class="btn-brass" id="confirm-delete-btn" style="background:#a13a35;">Yes, remove it</button>
-        <button class="btn-ghost" data-close-modal>Cancel</button>
+        <button class="btn-brass"
+                id="confirm-delete-btn"
+                style="background:#a13a35;">
+          Yes, remove it
+        </button>
+
+        <button class="btn-ghost"
+                data-close-modal>
+          Cancel
+        </button>
       </div>
     </div>
   </div>
