@@ -9,11 +9,28 @@ const text = (value, max) => typeof value === 'string' && value.length <= max ? 
 async function searchOpenAlex(query, limit = 10) {
   const count = Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, MAX_RESULTS) : MAX_RESULTS;
   const url = `https://api.openalex.org/works?search=${encodeURIComponent(query)}&per-page=${count}`;
+
+  const headers = {
+    'User-Agent': 'CogniShelf (student research tracker project)'
+  };
+
+  const apiKey =
+  typeof process !== 'undefined' &&
+  process &&
+  process.env &&
+  typeof process.env.OPENALEX_API_KEY === 'string'
+    ? process.env.OPENALEX_API_KEY.trim()
+    : '';
+
+  if (apiKey) {
+    headers.Authorization = `Bearer ${apiKey}`;
+  }
+
   try {
     const data = await fetchBoundedJson(url, {
       maxBytes: MAX_BYTES,
       timeoutMs: 8000,
-      headers: { 'User-Agent': 'CogniShelf (student research tracker project)' },
+      headers,
       checkStatus: response => {
         if (!response.ok) {
           const error = new Error('Provider unavailable');
