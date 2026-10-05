@@ -116,7 +116,7 @@ function statusLabel(status) {
 }
 
 function needsExpand(p) {
-  // The academic band reserves a row inside the unchanged desktop card size.
+  // Offer the desktop disclosure conservatively; complete text stays in the DOM.
   return p.title.length > 40 || p.author.length > 20;
 }
 
@@ -160,26 +160,25 @@ async function syncCategoriesFromPapers(papers, categoryIconMap) {
   }
 }
 
-// Card layout: the "Show more" row is ALWAYS rendered so its height is
-// reserved on every card, keeping the date/status row at the same
-// vertical position whether or not a given card needs the expand
-// toggle. When it's not needed, the button is present but invisible
-// (visibility:hidden keeps its layout space; display:none would
-// collapse it and reintroduce the misalignment).
+// The whole card is an editorial cover. Personal categories remain on the
+// shelves/details, independently of the academic pill and illustration.
+function coverAuthor(author) {
+  // The frontend's author string is comma-separated; preserve the source value.
+  const names = typeof author === 'string' ? author.split(',').map(name => name.trim()).filter(Boolean) : [];
+  return names.length > 1 ? `${names[0]} et al.` : names[0] || '';
+}
+
 function renderPaperCard(p, categoryIconMap) {
   const accent = colorFor(p.category);
   const iconId = iconIdFor(p.category, categoryIconMap);
 
   const card = document.createElement('article');
-  card.className = 'paper-card';
-  card.style.setProperty('--accent', accent);
-
-  const dogEar = document.createElement('div');
-  dogEar.className = 'dog-ear';
-  card.appendChild(dogEar);
+  card.className = `paper-card academic-paper academic-${AcademicVisuals.getAcademicVisual(p).domainKey}`;
+  card.appendChild(AcademicVisuals.renderArtwork(p));
 
   const catRow = document.createElement('div');
   catRow.className = 'card-category-row';
+  catRow.hidden = true;
   const categoryIcon = document.createElement('i');
   categoryIcon.className = `ti ${tiClassForIconId(iconId)}`;
   categoryIcon.style.color = accent;
@@ -204,7 +203,7 @@ function renderPaperCard(p, categoryIconMap) {
 
   const author = document.createElement('p');
   author.className = 'paper-author';
-  author.textContent = p.author;
+  author.textContent = coverAuthor(p.author);
 
   const showExpand = needsExpand(p);
   if (showExpand) {
@@ -219,12 +218,11 @@ function renderPaperCard(p, categoryIconMap) {
   meta.className = 'paper-meta';
   const dateText = p.publicationDate || (p.dateAdded ? new Date(p.dateAdded).getFullYear() : '');
   const date = document.createElement('span');
-  const dateIcon = document.createElement('i');
-  dateIcon.className = 'ti ti-calendar';
-  dateIcon.setAttribute('aria-hidden', 'true');
-  date.append(dateIcon, ` ${dateText}`);
+  date.className = 'cover-year';
+  date.textContent = String(dateText).match(/\b\d{4}\b/)?.[0] || String(dateText);
   const status = document.createElement('span');
   status.className = 'status-badge';
+  status.setAttribute('data-status', ['to-read', 'in-progress', 'completed', 'dnf', 'dropped'].includes(p.readingStatus) ? p.readingStatus : 'to-read');
   const statusIcon = document.createElement('i');
   statusIcon.className = `ti ${statusIconClass(p.readingStatus)}`;
   statusIcon.setAttribute('aria-hidden', 'true');

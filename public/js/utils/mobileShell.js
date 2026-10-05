@@ -142,9 +142,9 @@
     const collection = document.getElementById(page === 'library.html' ? 'shelves' : 'shelf-row-container');
     const updateCount = () => {
       const total = collection.querySelectorAll('.paper-card').length;
-      count.textContent = `${total} ${total === 1 ? 'paper' : 'papers'} shown`;
+      count.textContent = collection.getAttribute('data-result-summary') || `${total} ${total === 1 ? 'paper' : 'papers'} shown`;
     };
-    new MutationObserver(updateCount).observe(collection, { childList: true, subtree: true });
+    new MutationObserver(updateCount).observe(collection, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-result-summary'] });
     updateCount();
   }
 

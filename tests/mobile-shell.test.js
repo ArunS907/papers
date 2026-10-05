@@ -26,6 +26,7 @@ function setup(page = 'dashboard.html', narrow = true, query = '') {
     closest() { return ['button', 'a'].includes(this.tagName) ? this : this.parentNode?.closest(); }
     insertBefore(child, next) { child.detach(); child.parentNode = this; const i = this.children.indexOf(next); this.children.splice(i < 0 ? this.children.length : i, 0, child); }
     setAttribute(key, value) { this.attrs[key] = value; }
+    getAttribute(key) { return this.attrs[key] ?? null; }
     removeAttribute(key) { delete this.attrs[key]; }
     addEventListener(event, fn) { (this.events[event] ||= []).push(fn); }
     click() { this.clicks++; this.events.click?.forEach(fn => fn({ target: this, preventDefault() {} })); }
@@ -96,6 +97,16 @@ test('cross-page Add/Search links use existing dashboard, and one-time mobile in
   assert.equal(destination.get('choose-search').clicks, 1);
   assert.equal(destination.replaced, '/dashboard.html');
   assert.equal(setup('dashboard.html', false, '?mobile=search').get('choose-search').clicks, 0);
+});
+
+test('mobile Library heading uses the renderer summary for capped shelves, reset and empty results', () => {
+  const f = setup('library.html');
+  const collection = f.get('shelves');
+  for (const summary of ['21 of 27 matching papers shown','27 papers shown','0 papers shown','21 of 27 matching papers shown']) {
+    collection.setAttribute('data-result-summary',summary);
+    f.notify(collection);
+    assert.equal(f.main.querySelector('.mobile-paper-count').textContent,summary);
+  }
 });
 
 test('moving local search preserves the same control and restores desktop position on resize', () => {

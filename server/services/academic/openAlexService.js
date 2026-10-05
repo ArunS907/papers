@@ -1,5 +1,6 @@
 const { fetchBoundedJson } = require('./boundedJson');
-const { normalizeClassification } = require('./academicClassification');
+const { normalizeClassification, normalizeId } = require('./academicClassification');
+const { normalizeDoi } = require('./doi');
 
 // Ten results may contain sizeable inverted abstracts and authorships.
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -7,10 +8,7 @@ const MAX_RESULTS = 10;
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const text = (value, max) => typeof value === 'string' && value.length <= max ? value : '';
 
-async function searchOpenAlex(query, limit = 10) {
-  const count = Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, MAX_RESULTS) : MAX_RESULTS;
-  const url = `https://api.openalex.org/works?search=${encodeURIComponent(query)}&per-page=${count}`;
-
+function providerHeaders() {
   const headers = {
     'User-Agent': 'CogniShelf (student research tracker project)'
   };
@@ -26,6 +24,13 @@ async function searchOpenAlex(query, limit = 10) {
   if (apiKey) {
     headers.Authorization = `Bearer ${apiKey}`;
   }
+  return headers;
+}
+
+async function searchOpenAlex(query, limit = 10, { requireComplete = false } = {}) {
+  const count = Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, MAX_RESULTS) : MAX_RESULTS;
+  const url = `https://api.openalex.org/works?search=${encodeURIComponent(query)}&per-page=${count}`;
+  const headers = providerHeaders();
 
   try {
     const data = await fetchBoundedJson(url, {
@@ -47,6 +52,11 @@ async function searchOpenAlex(query, limit = 10) {
       throw error;
     }
 
+    // Maintenance matching must not mistake a truncated or partly malformed page
+    // for a unique result. Ordinary interactive search retains its existing behavior.
+    if (requireComplete && (!object(data.meta) || !Number.isSafeInteger(data.meta.count) ||
+        data.meta.count < 0 || data.meta.count >= count || data.meta.count !== data.results.length ||
+        !data.results.every(object))) return [];
     // Only examine the bounded prefix if the provider ignores per-page.
     return data.results.slice(0, count).filter(object);
   } catch (error) {
@@ -60,6 +70,36 @@ async function searchOpenAlex(query, limit = 10) {
     }
 
     throw new Error('Academic search is temporarily unavailable.');
+  }
+}
+
+// Maintenance lookup only; fixed origin, identical bounded transport, no retries.
+// A 404 is a genuine absence; all other provider/transport failures stop backfill.
+async function lookupOpenAlexWork({ workId, doi } = {}) {
+  let identifier;
+  if (workId !== undefined && doi === undefined) {
+    const canonical = normalizeId(workId, 'work');
+    if (!canonical) throw new Error('Invalid OpenAlex work identifier.');
+    identifier = canonical.slice('https://openalex.org/'.length);
+  } else if (doi !== undefined && workId === undefined) {
+    identifier = 'https://doi.org/' + normalizeDoi(doi);
+  } else throw new Error('Provide one work identifier.');
+  try {
+    const data = await fetchBoundedJson(`https://api.openalex.org/works/${encodeURIComponent(identifier)}`, {
+      maxBytes: MAX_BYTES, timeoutMs: 8000, headers: providerHeaders(),
+      checkStatus(response) {
+        if (!response.ok) {
+          const error = new Error('Provider unavailable');
+          error.notFound = response.status === 404;
+          throw error;
+        }
+      }
+    });
+    if (!object(data) || !normalizeId(data.id, 'work')) throw new Error('Invalid response');
+    return data;
+  } catch (error) {
+    if (error.notFound) return null;
+    throw new Error('Academic lookup is temporarily unavailable.');
   }
 }
 
@@ -111,4 +151,5 @@ function normalizeOpenAlexWork(value) {
   };
 }
 
-module.exports = { searchOpenAlex, normalizeOpenAlexWork };
+const searchOpenAlexForBackfill = query => searchOpenAlex(query, MAX_RESULTS, { requireComplete: true });
+module.exports = { searchOpenAlex, normalizeOpenAlexWork, lookupOpenAlexWork, searchOpenAlexForBackfill };

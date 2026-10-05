@@ -39,7 +39,7 @@ function fixture(page) {
   const radios = sortValues.map(value => Object.assign(new Element('input'), { value, checked: value === 'date-desc' }));
   const context = vm.createContext({
     matchMedia: () => ({ matches: true, addEventListener() {} }),
-    document: { getElementById: get, createElement: tag => new Element(tag), addEventListener() {},
+    document: { getElementById: get, createElement: tag => new Element(tag), createElementNS: (_, tag) => new Element(tag), addEventListener() {},
       querySelectorAll: selector => selector === 'input[name="paper-sort"]' ? radios : [] },
     window: { location: { search: '?cat=Test' } }, URLSearchParams, console: { error() {} },
     fetch: async url => url === '/api/auth/me' ? new Promise(() => {}) : { ok: true, json: async () => [] },
@@ -212,7 +212,7 @@ test('paper cards use a native details link and a separate expansion button with
   assert.equal(title.children[0].tagName, 'a');
   assert.equal(title.children[0].href, 'paper-details.html?id=id%26query');
   assert.equal(title.textContent, f.context.paperFixture.title);
-  assert.equal(author.textContent, f.context.paperFixture.author);
+  assert.equal(author.textContent, f.context.paperFixture.author.trim());
   assert.equal(card.events.click, undefined);
   assert.equal(card.events.keydown, undefined);
   const button = card.children[4].children[0];
@@ -220,6 +220,33 @@ test('paper cards use a native details link and a separate expansion button with
   assert.equal(button.attributes['aria-label'], 'Show less');
   button.click();
   assert.equal(button.attributes['aria-label'], 'Show more');
+});
+
+for (const [source, expected] of [
+  ['Rudolf Haag', 'Rudolf Haag'],
+  ['John Jumper, Richard Evans, Alexander Pritzel', 'John Jumper et al.'],
+  [' ,  Mario Cannataro, , Pietro Hiram Guzzi, Pierangelo Veltri, ', 'Mario Cannataro et al.'],
+  [' ,  , ', ''],
+  ['<img src=x onerror=alert(1)>, <b>Second author</b>', '<img src=x onerror=alert(1)> et al.']
+]) test(`cover author formatting preserves source metadata: ${JSON.stringify(source)}`, () => {
+  const f = fixture();
+  f.context.paper = { id: 'author-test', title: 'Research title', author: source, category: 'Test' };
+  const before = JSON.stringify(f.context.paper);
+  const card = f.run('renderPaperCard(paper, {})');
+  const author = card.children[2].children[1];
+  assert.equal(author.textContent, expected);
+  assert.equal(author.children.length, 0, 'Provider author text cannot create HTML elements');
+  assert.equal(JSON.stringify(f.context.paper), before);
+});
+
+test('search still matches a later author omitted from the cover', () => {
+  const f = libraryFixture();
+  f.context.papers[0].author = 'First Writer, Unique Collaborator';
+  f.run("searchTerm = 'unique collaborator'");
+  assert.deepEqual(f.ids(), ['bio']);
+  const card = f.run('renderPaperCard(papers[0], {})');
+  assert.equal(card.children[2].children[1].textContent, 'First Writer et al.');
+  assert.equal(f.context.papers[0].author, 'First Writer, Unique Collaborator');
 });
 
 function academicPaper(id, domain = 1, field = 13, subfield = 1307) {
@@ -271,14 +298,15 @@ test('four canonical domains select distinct palettes, independent of provider n
   }
 });
 
-test('cover band reserves desktop text space using the existing reversible expansion control', () => {
+test('editorial covers preserve full metadata and the reversible desktop expansion control', () => {
   const f = fixture();
   f.context.paper = { ...academicPaper('medium'), title: 'A legacy research paper without classification', author: 'A. Researcher, B. Scientist, C. Scholar' };
   assert.equal(f.run('needsExpand(paper)'), true);
   const card = f.run('renderPaperCard(paper, {})');
   const body = card.children[2], button = card.children[4].children[0];
   assert.equal(body.children[0].textContent, f.context.paper.title);
-  assert.equal(body.children[1].textContent, f.context.paper.author);
+  assert.equal(body.children[1].textContent, 'A. Researcher et al.');
+  assert.equal(f.context.paper.author, 'A. Researcher, B. Scientist, C. Scholar');
   button.click(); assert.equal(button.attributes['aria-label'], 'Show less');
   button.click(); assert.equal(button.attributes['aria-label'], 'Show more');
 });
@@ -391,4 +419,136 @@ test('academic panel has literal option text, Escape/close focus return, and no 
   f.run('allPapers=more; populateAcademicFilters()');
   f.choose('field','https://openalex.org/fields/13');
   assert.equal(f.get('shelves').children[0].children[1].children.length, 7);
+});
+
+test('full editorial cover has integrated decorative SVG, academic pill, year and status without a category edge', () => {
+  const f = fixture(); f.context.paper = academicPaper('cover');
+  f.context.paper.publicationDate = '2025-04-08';
+  const card = f.run('renderPaperCard(paper, {})');
+  assert.match(card.className, /academic-paper/);
+  assert.equal(card.children[0].tagName, 'svg');
+  assert.equal(card.children[0].attributes['aria-hidden'], 'true');
+  assert.equal(card.children[0].attributes.focusable, 'false');
+  assert.equal(card.children[0].attributes['data-family'], 'cellular');
+  assert.equal(card.children[1].hidden, true, 'Personal category is not the cover identity');
+  assert.equal(card.children[3].children[0].textContent, '2025');
+  assert.match(card.children[5].textContent, /Subfield/);
+  const css = read('public/css/style.css');
+  assert.ok(!css.includes('flex: 0 0 26px'));
+  assert.match(css, /\.academic-illustration\{\s*position: absolute/);
+  assert.match(css, /\.paper-card\.academic-paper\{[\s\S]*?border: 1px solid #fffdf5/);
+});
+
+const svgShapes = node => (['path','circle','ellipse','line','rect'].includes(node.tagName) ? 1 : 0) +
+  node.children.reduce((count, child) => count + svgShapes(child), 0);
+
+test('all 26 fields have explicit illustrated families, with recognizable controlled geometry', () => {
+  const f = fixture();
+  const expected = ['botanical','manuscript','cellular','business','apparatus','molecular','network','decision',
+    'geological','statistical','energy','structural','ecology','microbial','crystalline','geometry',
+    'anatomical','neuronal','care','pharmaceutical','orbital','cognitive','community','veterinary','dental','clinical'];
+  for (let field=11;field<=36;field++) {
+    f.context.paper = academicPaper('all-families',1,field);
+    assert.equal(f.run('AcademicVisuals.getAcademicVisual(paper).family'), expected[field-11]);
+    const art = f.run('AcademicVisuals.renderArtwork(paper)');
+    assert.equal(art.attributes['data-family'], expected[field-11]);
+    assert.ok(svgShapes(art) >= 5, 'Composition includes geometry inside nested transform groups');
+  }
+});
+
+test('SVG composition is deterministic, varies by stable seed and ignores personal category', () => {
+  const f = fixture(); f.context.paper = academicPaper('seed-a',1,28);
+  const before = JSON.stringify(f.run('AcademicVisuals.renderArtwork(paper)'));
+  assert.equal(JSON.stringify(f.run('AcademicVisuals.renderArtwork(paper)')), before);
+  f.context.paper.category = 'Another category';
+  assert.equal(JSON.stringify(f.run('AcademicVisuals.renderArtwork(paper)')), before);
+  f.context.paper.paperId = 'shared-seed-b';
+  const next = JSON.stringify(f.run('AcademicVisuals.renderArtwork(paper)'));
+  assert.notEqual(next, before);
+  assert.equal(JSON.stringify(f.run('AcademicVisuals.renderArtwork(paper)')), next);
+});
+
+test('legacy cover has an illustrated scholarly composition without inventing classification', () => {
+  const f = fixture(); f.context.paper = {id:'legacy',title:'Neurons and Biology',author:'Writer',category:'Physics'};
+  const card = f.run('renderPaperCard(paper, {})');
+  assert.equal(card.children[0].attributes['data-family'], 'scholarly');
+  assert.ok(svgShapes(card.children[0]) >= 5);
+  assert.equal(card.children[5].textContent, 'Research paper');
+  assert.equal(f.run('AcademicVisuals.classification(paper)'), null);
+});
+
+test('provider strings never enter SVG geometry, SVG attributes or executable markup', () => {
+  const f = fixture(); f.context.paper = academicPaper('unsafe');
+  const text = '<svg onload=alert(1)><script>bad()</script>';
+  f.context.paper.title = text; f.context.paper.author = text;
+  for (const node of Object.values(f.context.paper.academicClassification)) node.name = text;
+  const card = f.run('renderPaperCard(paper, {})');
+  assert.ok(!JSON.stringify(card.children[0]).includes(text));
+  assert.equal(card.children[2].children[0].textContent, text);
+  assert.equal(card.children[2].children[1].textContent, text);
+  assert.equal(card.children[5].children[1].textContent, text);
+  assert.equal(card.children[5].children[1].children.length, 0);
+});
+
+test('editorial status pills keep every actual status and existing accessible label', () => {
+  const f = fixture();
+  for (const [value,label] of [['to-read','To read'],['in-progress','In progress'],['completed','Completed'],['dnf','DNF'],['dropped','Dropped']]) {
+    f.context.paper = {...academicPaper('status'),readingStatus:value};
+    const badge = f.run('renderPaperCard(paper, {}).children[3].children[1]');
+    assert.equal(badge.attributes['data-status'], value);
+    assert.equal(badge.textContent.trim(), label);
+  }
+});
+
+test('Library counts distinguish 21 displayed cards from 27 matches and remain consistent after filter/reset', () => {
+  const f = libraryFixture();
+  f.context.many = [9,5,4,3,3,3].flatMap((count,cat) => Array.from({length:count},(_,i) =>
+    ({...academicPaper(cat+'-'+i),category:'Category '+cat})));
+  f.run('allPapers=many; populateAcademicFilters(); render()');
+  const count = () => f.get('shelves').children.reduce((n,shelf) => n+shelf.children[1].children.length,0);
+  const summary = () => f.get('shelves').attributes['data-result-summary'];
+  assert.equal(count(),21);
+  assert.equal(summary(),'21 of 27 matching papers shown');
+  assert.equal(f.get('academic-filter-count').textContent,summary());
+  f.choose('field','https://openalex.org/fields/13');
+  assert.equal(count(),27); assert.equal(summary(),'27 papers shown');
+  f.choose('status','completed');
+  assert.equal(count(),0); assert.equal(summary(),'0 papers shown');
+  assert.equal(f.get('academic-filter-count').textContent,summary());
+  f.get('reset-library-filters').click();
+  assert.equal(count(),21); assert.equal(summary(),'21 of 27 matching papers shown');
+});
+
+test('covers use square constraints, bounded miniature text, and retain the approved column breakpoint', () => {
+  const css = read('public/css/style.css');
+  const covers = css.slice(css.indexOf('/* Full paper covers:'));
+  assert.match(covers, /width: 280px; height: 280px; aspect-ratio: 1/);
+  assert.match(covers, /width: 100%; height: auto; min-height: 0; aspect-ratio: 1/);
+  assert.ok(!covers.includes('height: 258px'));
+  assert.ok(!covers.includes('height: 292px'));
+  assert.match(covers, /\.paper-title\{[^}]*-webkit-line-clamp: 3/);
+  assert.match(covers, /\.paper-author\{[^}]*-webkit-line-clamp: 1/);
+  assert.match(css, /@media \(min-width: 360px\) and \(max-width: 600px\)/);
+  assert.match(css, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+});
+
+test('neuronal SVG retains separated rotation coordinates and the final branch path', () => {
+  const f = fixture(); f.context.paper = academicPaper('neuron',1,28);
+  const artwork = f.run('AcademicVisuals.renderArtwork(paper)');
+  assert.match(artwork.children[0].attributes.transform,/rotate\(-?[\d.]+ 350 300\)/);
+  const paths = artwork.children[0].children.filter(node=>node.tagName==='path').map(node=>node.attributes.d).join(' ');
+  assert.ok(paths.includes('M388 404 L406 424 L410 444'));
+  assert.ok(!paths.includes('M388404'));
+  assert.ok(!artwork.children[0].attributes.transform.includes('350300'));
+});
+
+test('academic pill prefers subfield, then field, then a neutral label independently of category', () => {
+  const f = fixture(); f.context.paper = academicPaper('label');
+  f.context.paper.academicClassification.subfield.name = 'Molecular Biology';
+  f.context.paper.academicClassification.field.name = 'Biochemistry, Genetics and Molecular Biology';
+  assert.equal(f.run('AcademicVisuals.renderCover(paper).textContent'),'Molecular Biology');
+  delete f.context.paper.academicClassification.subfield;
+  assert.equal(f.run('AcademicVisuals.renderCover(paper).textContent'),'Biochemistry, Genetics and Molecular Biology');
+  delete f.context.paper.academicClassification;
+  assert.equal(f.run('AcademicVisuals.renderCover(paper).textContent'),'Research paper');
 });

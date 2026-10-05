@@ -231,10 +231,19 @@ function render(){
   academicToggle.classList.toggle('active', academicActive);
   academicToggle.textContent = academicActive ? 'Academic filters (active)' : 'Academic filters';
   allPapersBtn.classList.toggle('active', !academicActive && categoryFilter === 'all' && !searchTerm);
-  document.getElementById('academic-filter-count').textContent = `${filtered.length} ${filtered.length === 1 ? 'paper' : 'papers'} match`;
   shelvesEl.innerHTML = "";
+  let shown = 0;
+  const updateCount = () => {
+    const summary = shown < filtered.length
+      ? `${shown} of ${filtered.length} matching papers shown`
+      : `${shown} ${shown === 1 ? 'paper' : 'papers'} shown`;
+    document.getElementById('academic-filter-count').textContent = summary;
+    // The mobile heading consumes this same summary, including capped shelves.
+    shelvesEl.setAttribute('data-result-summary', summary);
+  };
 
   if (filtered.length === 0){
+    updateCount();
     emptyStateEl.style.display = "block";
     return;
   }
@@ -276,11 +285,13 @@ function render(){
     const row = document.createElement("div");
     row.className = "shelf-row";
     const visibleItems = isSearching ? items : items.slice(0, SHELF_CAP);
+    shown += visibleItems.length;
     visibleItems.forEach(p => row.appendChild(renderPaperCard(p, categoryIconMap)));
     shelf.appendChild(row);
 
     shelvesEl.appendChild(shelf);
   });
+  updateCount();
 }
 
 async function loadPapers(){
