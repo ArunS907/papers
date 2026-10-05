@@ -75,6 +75,26 @@
        </button>
         <div class="popover-panel" id="category-dropdown" hidden></div>
       </div>
+      <div class="popover-wrap" id="academic-filter-wrap">
+        <button class="filter-tab" id="academic-filter-toggle" type="button" aria-expanded="false" aria-controls="academic-filters-panel">Academic filters</button>
+        <div class="popover-panel" id="academic-filters-panel" hidden>
+          <div class="academic-filter-heading"><strong>Filter your library</strong><button type="button" class="btn-ghost" id="academic-filter-close" aria-label="Close academic filters">Close</button></div>
+          <label for="academic-domain">Domain</label>
+          <select class="form-control" id="academic-domain"><option value="all">All domains</option></select>
+          <label for="academic-field">Academic field</label>
+          <select class="form-control" id="academic-field"><option value="all">All fields</option></select>
+          <label for="academic-subfield">Subfield</label>
+          <select class="form-control" id="academic-subfield"><option value="all">All subfields</option></select>
+          <label for="academic-status">Reading status</label>
+          <select class="form-control" id="academic-status">
+            <option value="all">All statuses</option><option value="to-read">To read</option>
+            <option value="in-progress">In progress</option><option value="completed">Completed</option>
+            <option value="dnf">DNF</option><option value="dropped">Dropped</option>
+          </select>
+          <p class="popover-note" id="academic-filter-count" role="status"></p>
+          <button type="button" class="btn-ghost" id="reset-library-filters">Reset all filters</button>
+        </div>
+      </div>
     </div>
 
     <div id="shelves"></div>
@@ -85,6 +105,7 @@
     </div>
   </main>
   <script src="js/utils/api.js"></script>
+  <script src="js/utils/academicVisuals.js"></script>
   <script src="js/utils/shared.js"></script>
   <script src="js/pages/library.js"></script>
   <script src="js/utils/mobileShell.js"></script>

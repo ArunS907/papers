@@ -5,6 +5,82 @@ let categoryIconMap = {};
 let savedCategoryNames = [];
 let categoryFilter = "all";
 let searchTerm = "";
+const academicSelection = { domain: 'all', field: 'all', subfield: 'all' };
+let readingStatusFilter = 'all';
+const academicToggle = document.getElementById('academic-filter-toggle');
+const academicPanel = document.getElementById('academic-filters-panel');
+const academicControls = Object.fromEntries(['domain', 'field', 'subfield'].map(level =>
+  [level, document.getElementById(`academic-${level}`)]));
+
+function populateAcademicFilters() {
+  for (const level of ['domain', 'field', 'subfield']) {
+    const control = academicControls[level];
+    const values = AcademicVisuals.options(allPapers, level, academicSelection);
+    if (level === 'domain' && allPapers.some(p => !AcademicVisuals.classification(p))) {
+      values.push({ id: 'unclassified', name: 'Unclassified' });
+    }
+    if (!values.some(value => value.id === academicSelection[level])) academicSelection[level] = 'all';
+    control.replaceChildren();
+    const all = document.createElement('option');
+    all.value = 'all';
+    all.textContent = `All ${level}s`;
+    control.appendChild(all);
+    for (const value of values) {
+      const option = document.createElement('option');
+      option.value = value.id;
+      option.textContent = value.name;
+      control.appendChild(option);
+    }
+    control.value = academicSelection[level];
+    control.disabled = values.length === 0;
+  }
+}
+function closeAcademicFilters(restoreFocus = false) {
+  academicPanel.hidden = true;
+  academicToggle.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) academicToggle.focus();
+}
+academicToggle.addEventListener('click', () => {
+  const opening = academicPanel.hidden;
+  closeCategoryDropdown();
+  academicPanel.hidden = !opening;
+  academicToggle.setAttribute('aria-expanded', String(opening));
+  if (opening) academicControls.domain.focus();
+});
+document.getElementById('academic-filter-close').addEventListener('click', () => closeAcademicFilters(true));
+academicPanel.addEventListener('keydown', event => {
+  if (event.key === 'Escape') closeAcademicFilters(true);
+});
+document.addEventListener('click', event => {
+  if (!academicPanel.hidden && !event.target.closest('#academic-filter-wrap')) closeAcademicFilters();
+});
+for (const level of ['domain', 'field', 'subfield']) {
+  academicControls[level].addEventListener('change', () => {
+    academicSelection[level] = academicControls[level].value;
+    if (level === 'domain') academicSelection.field = 'all';
+    if (level !== 'subfield') academicSelection.subfield = 'all';
+    populateAcademicFilters();
+    render();
+  });
+}
+document.getElementById('academic-status').addEventListener('change', event => {
+  readingStatusFilter = event.target.value;
+  render();
+});
+function resetLibraryFilters() {
+  categoryFilter = 'all';
+  searchTerm = '';
+  searchInput.value = '';
+  searchClearBtn.hidden = true;
+  for (const level of ['domain', 'field', 'subfield']) academicSelection[level] = 'all';
+  readingStatusFilter = 'all';
+  document.getElementById('academic-status').value = 'all';
+  setAllPapersActive(true);
+  populateCategoryDropdown();
+  populateAcademicFilters();
+  render();
+}
+document.getElementById('reset-library-filters').addEventListener('click', resetLibraryFilters);
 
 const allPapersBtn = document.getElementById("all-papers-btn");
 const categoryToggleBtn = document.getElementById("category-toggle-btn");
@@ -92,6 +168,7 @@ function populateCategoryDropdown(){
 }
 
 function openCategoryDropdown(){
+  closeAcademicFilters();
   categoryDropdown.hidden = false;
   categoryToggleBtn.setAttribute("aria-expanded", "true");
 }
@@ -121,10 +198,7 @@ function setAllPapersActive(isActive){
   if (isActive) categoryToggleBtn.textContent = "Category ▾";
 }
 allPapersBtn.addEventListener("click", () => {
-  categoryFilter = "all";
-  setAllPapersActive(true);
-  populateCategoryDropdown();
-  render();
+  resetLibraryFilters();
 });
 
 searchInput.addEventListener("input", () => {
@@ -146,12 +220,18 @@ function getFilteredPapers(){
     const matchesSearch = !searchTerm ||
       p.title.toLowerCase().includes(searchTerm) ||
       p.author.toLowerCase().includes(searchTerm);
-    return matchesCategory && matchesSearch;
+    return matchesCategory && matchesSearch && AcademicVisuals.matches(p, academicSelection) &&
+      (readingStatusFilter === 'all' || p.readingStatus === readingStatusFilter);
   });
 }
 
 function render(){
   const filtered = getFilteredPapers();
+  const academicActive = Object.values(academicSelection).some(value => value !== 'all') || readingStatusFilter !== 'all';
+  academicToggle.classList.toggle('active', academicActive);
+  academicToggle.textContent = academicActive ? 'Academic filters (active)' : 'Academic filters';
+  allPapersBtn.classList.toggle('active', !academicActive && categoryFilter === 'all' && !searchTerm);
+  document.getElementById('academic-filter-count').textContent = `${filtered.length} ${filtered.length === 1 ? 'paper' : 'papers'} match`;
   shelvesEl.innerHTML = "";
 
   if (filtered.length === 0){
@@ -160,7 +240,7 @@ function render(){
   }
   emptyStateEl.style.display = "none";
 
-  const isSearching = searchTerm.length > 0;
+  const isSearching = searchTerm.length > 0 || academicActive;
   const cats = categoryFilter === "all" ? allCategories(filtered) : [categoryFilter];
 
   cats.forEach(cat => {
@@ -210,6 +290,7 @@ async function loadPapers(){
     allPapers = await res.json();
     await syncCategoriesFromPapers(allPapers, categoryIconMap);
     populateCategoryDropdown();
+    populateAcademicFilters();
     render();
   } catch (err) {
     console.error(err);

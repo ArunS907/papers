@@ -213,10 +213,10 @@ function pageFixture(page, script) {
   const html = read(`public/${page}.html`);
   function element(id = '') {
     const tag = [...html.matchAll(/<(?:input|textarea|select)\b[^>]*>/g)].find(match => match[0].includes(`id="${id}"`));
-    return { value: '', disabled: !!tag && /\bdisabled\b/.test(tag[0]), hidden: false,
+    return { value: '', disabled: !!tag && /\bdisabled\b/.test(tag[0]), hidden: false, children: [],
       style: {}, events: {}, addEventListener(name, callback) { this.events[name] = callback; },
-      querySelector() { return element(); }, reset() {}, focus() {}, appendChild() {},
-      replaceChildren() {}, removeAttribute() {}, setAttribute() {} };
+      querySelector() { return element(); }, reset() {}, focus() {}, appendChild(child) { this.children.push(child); },
+      replaceChildren(...children) { this.children = children; }, removeAttribute() {}, setAttribute() {} };
   }
   const get = id => { if (!nodes.has(id)) nodes.set(id, element(id)); return nodes.get(id); };
   const context = vm.createContext({
@@ -225,6 +225,7 @@ function pageFixture(page, script) {
     fetch: () => new Promise(() => {}), renderIconPicker() {}, console
   });
   context.csrfFetch = (...args) => context.fetch(...args);
+  vm.runInContext(read('public/js/utils/academicVisuals.js'), context);
   vm.runInContext(read(`public/js/pages/${script}.js`), context);
   return { get, context, run: code => vm.runInContext(code, context) };
 }
@@ -264,6 +265,25 @@ test('details render complete academic metadata as literal text, including long 
   p.context.metadataFixture = data;
   p.run('fillForm(metadataFixture)');
   for (const field of ['title', 'author', 'doi', 'url']) assert.equal(p.get(`${field}-input`).textContent, data[field]);
+});
+
+test('details fillForm adds only available academic names and hides the section for legacy papers', () => {
+  const p = pageFixture('paper-details', 'paperDetails');
+  p.context.data = { title: 'Paper', author: 'Author', category: 'Personal', academicClassification: {
+    field: { id: 'https://openalex.org/fields/13', name: '<b>Academic field</b>' },
+    subfield: { id: 'https://openalex.org/subfields/1307', name: '<img src=x onerror=alert(1)>' }
+  } };
+  p.run('fillForm(data)');
+  const section = p.get('academic-metadata');
+  assert.equal(section.hidden, false);
+  const values = section.children[1].children;
+  assert.equal(values.length, 4, 'Absent domain/topic must not produce empty labels');
+  assert.equal(values[1].textContent, '<b>Academic field</b>');
+  assert.equal(values[3].textContent, '<img src=x onerror=alert(1)>');
+  assert.equal(p.get('category-input').value, 'Personal');
+  p.run('delete data.academicClassification; fillForm(data)');
+  assert.equal(section.hidden, true);
+  assert.equal(section.children.length, 0);
 });
 
 test('manual add and OpenAlex review keep metadata editable and in creation payload', async () => {

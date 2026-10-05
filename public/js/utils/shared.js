@@ -116,7 +116,8 @@ function statusLabel(status) {
 }
 
 function needsExpand(p) {
-  return p.title.length > 70 || p.author.length > 40;
+  // The academic band reserves a row inside the unchanged desktop card size.
+  return p.title.length > 40 || p.author.length > 20;
 }
 
 async function loadCategoryIconMap() {
@@ -256,6 +257,8 @@ function renderPaperCard(p, categoryIconMap) {
 
   actions.appendChild(expandBtn);
   card.appendChild(actions);
+
+  card.appendChild(AcademicVisuals.renderCover(p));
 
   return card;
 }

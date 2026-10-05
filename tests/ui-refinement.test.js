@@ -46,6 +46,7 @@ function fixture(page) {
     csrfFetch: async (url, options) => { calls.push({ url, ...options, body: JSON.parse(options.body) }); return { ok: true, json: async () => ({}) }; }
   });
   const run = code => vm.runInContext(code, context);
+  run(read('public/js/utils/academicVisuals.js'));
   run(read('public/js/utils/shared.js'));
   if (page) run(read(`public/js/pages/${page}.js`));
   return { get, calls, context, run, radios };
@@ -219,4 +220,175 @@ test('paper cards use a native details link and a separate expansion button with
   assert.equal(button.attributes['aria-label'], 'Show less');
   button.click();
   assert.equal(button.attributes['aria-label'], 'Show more');
+});
+
+function academicPaper(id, domain = 1, field = 13, subfield = 1307) {
+  const node = (type, value, name) => ({ id: 'https://openalex.org/' + type + '/' + value, name });
+  return { id, paperId: 'shared-' + id, title: 'Protein research', author: 'A. Researcher', category: 'Longevity', readingStatus: 'to-read',
+    academicClassification: {
+      domain: node('domains', domain, 'Domain ' + domain), field: node('fields', field, 'Field ' + field),
+      subfield: node('subfields', subfield, 'Subfield ' + subfield), primaryTopic: {id:'https://openalex.org/T1',name:'Topic'}
+    } };
+}
+function libraryFixture() {
+  const f = fixture('library');
+  f.context.papers = [academicPaper('bio'), academicPaper('bio2'), academicPaper('history', 2, 12, 1202),
+    {id:'legacy',title:'Legacy paper',author:'Writer',category:'Longevity',readingStatus:'completed'}];
+  f.context.papers[1].readingStatus = 'completed';
+  f.context.papers[2].category = 'History';
+  f.run('allPapers = papers; populateAcademicFilters(); render()');
+  f.ids = () => Array.from(f.run('getFilteredPapers().map(p => p.id)'));
+  f.choose = (level, value) => { const control = f.get('academic-' + level); control.value = value; control.events.change({target:control}); };
+  return f;
+}
+
+test('academic covers are deterministic, independent of category, and shared across entry IDs', () => {
+  const f = fixture(); f.context.paper = academicPaper('one');
+  const first = f.run('AcademicVisuals.getAcademicVisual(paper)');
+  assert.equal(first.icon, 'ti-dna'); assert.equal(first.domainKey, 'life');
+  f.context.paper.category = 'History'; f.context.paper.id = 'another-user-entry';
+  assert.deepEqual(f.run('AcademicVisuals.getAcademicVisual(paper)'), first);
+  assert.ok(['lines','dots','grid','rings'].includes(first.motif));
+  assert.equal(typeof first.seed, 'number');
+});
+
+test('all 26 canonical fields have controlled icons, and unknown IDs safely fall back', () => {
+  const f = fixture();
+  for (let field = 11; field <= 36; field++) {
+    f.context.paper = academicPaper('one', 1, field);
+    assert.notEqual(f.run('AcademicVisuals.getAcademicVisual(paper).icon'), 'ti-file-text');
+  }
+  f.context.paper.academicClassification.field.id = '<svg onload=alert(1)>';
+  assert.equal(f.run('AcademicVisuals.getAcademicVisual(paper).icon'), 'ti-file-text');
+});
+
+test('four canonical domains select distinct palettes, independent of provider names', () => {
+  const f = fixture();
+  for (const [domain, palette] of [[1,'life'], [2,'social'], [3,'physical'], [4,'health']]) {
+    f.context.paper = academicPaper('palette', domain);
+    f.context.paper.academicClassification.domain.name = '<b>Not a CSS class</b>';
+    assert.equal(f.run('AcademicVisuals.getAcademicVisual(paper).domainKey'), palette);
+  }
+});
+
+test('cover band reserves desktop text space using the existing reversible expansion control', () => {
+  const f = fixture();
+  f.context.paper = { ...academicPaper('medium'), title: 'A legacy research paper without classification', author: 'A. Researcher, B. Scientist, C. Scholar' };
+  assert.equal(f.run('needsExpand(paper)'), true);
+  const card = f.run('renderPaperCard(paper, {})');
+  const body = card.children[2], button = card.children[4].children[0];
+  assert.equal(body.children[0].textContent, f.context.paper.title);
+  assert.equal(body.children[1].textContent, f.context.paper.author);
+  button.click(); assert.equal(button.attributes['aria-label'], 'Show less');
+  button.click(); assert.equal(button.attributes['aria-label'], 'Show more');
+});
+
+test('legacy cover is deterministic and never infers taxonomy from title or category', () => {
+  const f = fixture(); f.context.paper = {id:'old',title:'Molecular Biology',category:'Medicine'};
+  const before = f.run('AcademicVisuals.getAcademicVisual(paper)');
+  assert.equal(before.domainKey, 'generic'); assert.equal(before.icon, 'ti-file-text');
+  f.context.paper.title = 'History'; f.context.paper.category = 'Physics';
+  assert.deepEqual(f.run('AcademicVisuals.getAcademicVisual(paper)'), before);
+  assert.equal(f.run('AcademicVisuals.renderCover(paper).textContent'), 'Research paper');
+});
+
+test('academic cover and details names render literally, never as HTML or provider IDs', () => {
+  const f = fixture(); f.context.paper = academicPaper('xss');
+  const payload = '<img src=x onerror=alert(1)>';
+  for (const node of Object.values(f.context.paper.academicClassification)) node.name = payload;
+  const cover = f.run('AcademicVisuals.renderCover(paper)');
+  assert.equal(cover.children[1].textContent, payload); assert.equal(cover.children[1].children.length, 0);
+  f.context.target = f.get('details');
+  f.run('AcademicVisuals.renderDetails(target, paper)');
+  assert.equal(f.context.target.hidden, false);
+  assert.ok(f.context.target.textContent.includes(payload));
+  assert.ok(!f.context.target.textContent.includes('https://openalex'));
+  f.run('AcademicVisuals.renderDetails(target, {})');
+  assert.equal(f.context.target.hidden, true); assert.equal(f.context.target.children.length, 0);
+});
+
+test('Dashboard, Library and Category use the same cover-aware native card renderer', () => {
+  const f = fixture(); f.context.paper = academicPaper('card');
+  const card = f.run('renderPaperCard(paper, {})');
+  assert.equal(card.tagName, 'article');
+  assert.match(card.children[5].className, /^academic-cover academic-life/);
+  assert.equal(card.children[2].children[0].children[0].href, 'paper-details.html?id=card');
+  assert.equal(card.children[1].textContent, 'Longevity');
+  for (const page of ['dashboard','library','category']) {
+    const html = read('public/' + page + '.html');
+    assert.ok(html.indexOf('js/utils/academicVisuals.js') < html.indexOf('js/utils/shared.js'));
+    assert.ok(read('public/js/pages/' + page + '.js').includes('renderPaperCard('));
+  }
+});
+
+test('Library academic domain, field and subfield selections use canonical IDs', () => {
+  const f = libraryFixture();
+  f.choose('domain', 'https://openalex.org/domains/1'); assert.deepEqual(f.ids(), ['bio','bio2']);
+  f.choose('field', 'https://openalex.org/fields/13'); assert.deepEqual(f.ids(), ['bio','bio2']);
+  f.choose('subfield', 'https://openalex.org/subfields/1307'); assert.deepEqual(f.ids(), ['bio','bio2']);
+  f.context.papers[2].academicClassification.field.name = 'Field 13';
+  f.run('academicSelection.domain="all"; academicSelection.subfield="all"');
+  assert.deepEqual(f.ids(), ['bio','bio2']);
+});
+
+test('academic, personal category, reading status and title/author search combine with AND', () => {
+  const f = libraryFixture();
+  f.choose('field', 'https://openalex.org/fields/13');
+  f.choose('status', 'completed'); assert.deepEqual(f.ids(), ['bio2']);
+  f.run('categoryFilter="History"'); assert.deepEqual(f.ids(), []);
+  f.run('categoryFilter="Longevity"; searchTerm="researcher"'); assert.deepEqual(f.ids(), ['bio2']);
+  f.run('searchTerm="missing"'); assert.deepEqual(f.ids(), []);
+});
+
+test('academic options deduplicate IDs and cascade; switching parents clears child selections', () => {
+  const f = libraryFixture();
+  assert.equal(f.get('academic-field').children.length, 3);
+  f.choose('domain', 'https://openalex.org/domains/1');
+  assert.equal(f.get('academic-field').children.length, 2);
+  f.choose('field', 'https://openalex.org/fields/13');
+  f.choose('subfield', 'https://openalex.org/subfields/1307');
+  f.choose('domain', 'https://openalex.org/domains/2');
+  assert.equal(f.run('academicSelection.field'), 'all'); assert.equal(f.run('academicSelection.subfield'), 'all');
+  assert.equal(f.get('academic-field').children[1].value, 'https://openalex.org/fields/12');
+  assert.equal(f.get('academic-subfield').children[1].value, 'https://openalex.org/subfields/1202');
+});
+
+test('All and reset restore legacy papers and clear every filter, including search', () => {
+  const f = libraryFixture();
+  assert.deepEqual(f.ids(), ['bio','bio2','history','legacy']);
+  f.choose('domain', 'unclassified'); assert.deepEqual(f.ids(), ['legacy']);
+  assert.equal(f.get('academic-field').disabled, true);
+  f.choose('status', 'completed'); f.run('searchTerm="missing"; categoryFilter="History"');
+  f.get('reset-library-filters').click();
+  assert.deepEqual(f.ids(), ['bio','bio2','history','legacy']);
+  assert.equal(f.get('academic-status').value, 'all'); assert.equal(f.get('nav-search-input').value, '');
+  f.choose('field','https://openalex.org/fields/13'); f.get('all-papers-btn').click();
+  assert.equal(f.ids().length, 4);
+});
+
+test('filter options/results use only the current loaded library and cannot summon other account papers', () => {
+  const f = libraryFixture();
+  f.context.otherAccount = academicPaper('private', 3, 17, 1702);
+  f.run('academicSelection.field="https://openalex.org/fields/17"');
+  assert.deepEqual(f.ids(), []);
+  f.run('populateAcademicFilters()');
+  assert.ok(!f.get('academic-field').children.some(option => option.value.endsWith('/17')));
+  assert.equal(f.calls.length, 0);
+});
+
+test('academic panel has literal option text, Escape/close focus return, and no hidden shelf cap while filtering', () => {
+  const f = libraryFixture();
+  f.context.papers[0].academicClassification.field.name = '<b>XSS test</b>';
+  f.run('populateAcademicFilters()');
+  assert.ok(f.get('academic-field').children.some(option => option.textContent === '<b>XSS test</b>' && option.children.length === 0));
+  f.get('academic-filters-panel').hidden = true; f.get('academic-filter-toggle').click();
+  assert.equal(f.context.document.activeElement, f.get('academic-domain'));
+  f.get('academic-filters-panel').events.keydown({key:'Escape'});
+  assert.equal(f.context.document.activeElement, f.get('academic-filter-toggle'));
+  f.get('academic-filter-toggle').click(); f.get('academic-filter-close').click();
+  assert.equal(f.get('academic-filters-panel').hidden, true);
+  f.context.more = Array.from({length:7}, (_, i) => academicPaper('many-' + i));
+  f.run('allPapers=more; populateAcademicFilters()');
+  f.choose('field','https://openalex.org/fields/13');
+  assert.equal(f.get('shelves').children[0].children[1].children.length, 7);
 });

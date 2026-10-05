@@ -187,6 +187,7 @@ function showError(msg) {
 
 
 function fillForm(data) {
+  AcademicVisuals.renderDetails(document.getElementById('academic-metadata'), data);
   titleInput.textContent = data.title;
 
   /*
