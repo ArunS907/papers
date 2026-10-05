@@ -1,4 +1,5 @@
 const { fetchBoundedJson } = require('./boundedJson');
+const { normalizeClassification } = require('./academicClassification');
 
 // Ten results may contain sizeable inverted abstracts and authorships.
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -93,6 +94,7 @@ function normalizeOpenAlexWork(value) {
   const doi = text(work.doi, 2048);
   const location = object(work.primary_location) ? work.primary_location : {};
   const journal = object(location.source) ? text(location.source.display_name, 1000) : '';
+  const academicClassification = normalizeClassification(work);
   return {
     title: text(work.title, 2000) || text(work.display_name, 2000) || 'Untitled',
     author: authors.join(', '),
@@ -104,7 +106,8 @@ function normalizeOpenAlexWork(value) {
     abstract: reconstructAbstract(work.abstract_inverted_index),
     citationCount: Number.isSafeInteger(work.cited_by_count) && work.cited_by_count >= 0 ? work.cited_by_count : null,
     source: 'openalex',
-    externalId: text(work.id, 2048)
+    externalId: text(work.id, 2048),
+    ...(academicClassification ? { academicClassification } : {})
   };
 }
 

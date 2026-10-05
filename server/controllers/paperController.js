@@ -11,7 +11,7 @@ class DoiClaimError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
 }
 
-async function findOrCreatePaper({ title, authors, doi, publicationDate, journal, url, abstract, citationCount }, req, res) {
+async function findOrCreatePaper({ title, authors, doi, publicationDate, journal, url, abstract, citationCount, academicClassification }, req, res) {
   let source = 'manual';
   if (doi) {
     // The existing DOI index is nonunique. Check every canonical match so a
@@ -65,7 +65,8 @@ async function findOrCreatePaper({ title, authors, doi, publicationDate, journal
     url,
     abstract,
     citationCount,
-    source
+    source,
+    ...(academicClassification ? { academicClassification } : {})
   });
 }
 
@@ -81,6 +82,7 @@ function shapeEntry(userPaper, paper) {
     url: paper.url || '',
     abstract: paper.abstract || '',
     citationCount: paper.citationCount ?? null,
+    ...(paper.academicClassification ? { academicClassification: paper.academicClassification } : {}),
     category: userPaper.category,
     tags: userPaper.tags,
     readingStatus: userPaper.readingStatus,
@@ -93,7 +95,7 @@ function shapeEntry(userPaper, paper) {
 
 exports.createPaper = async (req, res) => {
   try {
-    const { doi, metadata } = creationIdentity(req.body);
+    const { doi, metadata, academicClassification } = creationIdentity(req.body, req.user._id);
     const {
       category, readingStatus, tags, url, abstract, notes
     } = req.body;
@@ -105,7 +107,7 @@ exports.createPaper = async (req, res) => {
     const validStatuses = ['to-read', 'in-progress', 'completed', 'dnf', 'dropped'];
     const finalStatus = validStatuses.includes(readingStatus) ? readingStatus : 'to-read';
 
-    const paper = await findOrCreatePaper({ title, authors, doi, publicationDate, url, abstract }, req, res);
+    const paper = await findOrCreatePaper({ title, authors, doi, publicationDate, url, abstract, academicClassification }, req, res);
     if (!paper) return;
 
     const existing = await UserPaper.findOne({ userId: req.user._id, paperId: paper._id });
@@ -278,7 +280,8 @@ exports.searchPapers = async (req, res) => {
     if (!q) {
       return res.status(400).json({ error: 'Search query is required.' });
     }
-    const results = await searchAcademicPapers(q);
+    const results = await searchAcademicPapers(q, req.user._id);
+    res.set('Cache-Control', 'no-store');
     res.json(results);
   } catch (err) {
     console.error('searchPapers error:', err);

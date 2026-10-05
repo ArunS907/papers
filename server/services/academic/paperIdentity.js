@@ -1,15 +1,16 @@
 const { normalizeDoi } = require('./doi');
 const { compareMetadata, validateManualMetadata } = require('./metadataComparison');
+const { readHandoff } = require('./classificationHandoff');
 
 class InvalidPaperInputError extends Error {}
 class SharedDoiConflictError extends Error {}
 
-function creationIdentity(body) {
+function creationIdentity(body, userId) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new InvalidPaperInputError();
-  const allowed = ['title', 'author', 'publicationDate', 'category', 'readingStatus', 'doi', 'tags', 'url', 'abstract', 'notes', 'source'];
+  const allowed = ['title', 'author', 'publicationDate', 'category', 'readingStatus', 'doi', 'tags', 'url', 'abstract', 'notes', 'source', 'classificationHandoff'];
   if (Object.keys(body).some(key => !allowed.includes(key))) throw new InvalidPaperInputError();
-  // The review form does not send provider identity, and arbitrary client claims
-  // are not a trusted OpenAlex handoff. Do not persist or match on those claims.
+  // Only the signed classification handoff is accepted, never provider identity
+  // or a client-supplied classification object. Existing source semantics stay.
   if ((body.source !== undefined && body.source !== 'manual') || body.externalId !== undefined) {
     throw new InvalidPaperInputError();
   }
@@ -30,7 +31,8 @@ function creationIdentity(body) {
   if (!metadata.authors.length) throw new InvalidPaperInputError();
   const doi = body.doi === undefined || (typeof body.doi === 'string' && !body.doi.trim())
     ? undefined : normalizeDoi(body.doi);
-  return { doi, metadata };
+  const academicClassification = readHandoff(body.classificationHandoff, userId, metadata, doi);
+  return { doi, metadata, ...(academicClassification ? { academicClassification } : {}) };
 }
 
 function hasMetadataConflict(metadata, paper) {

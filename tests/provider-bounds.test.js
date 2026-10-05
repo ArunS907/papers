@@ -101,6 +101,7 @@ function provider(name, body, options = {}) {
   const f = fixture(s.response);
   let limits;
   const service = load(`server/services/academic/${name}Service.js`, {
+    './academicClassification': require('../server/services/academic/academicClassification'),
     './doi': doiTools,
     './boundedJson': { fetchBoundedJson(url, config) {
       limits = config;

@@ -421,3 +421,43 @@ test('stale creation network failure cannot alert or reset a newer form', async 
   saved.reject(new Error('offline')); await pending;
   assert.equal(f.alerts.length, 0); assert.equal(f.get('title-input').value, 'New session');
 });
+
+test('OpenAlex review carries only the opaque handoff through personal edits and DOI-free fallback', async () => {
+  const f = fixture({ create: value => value.doi ? response(409, {code:'DOI_METADATA_CONFLICT'}) : response(201,value) });
+  f.context.result = {...manual,classificationHandoff:'opaque-test-handoff',academicClassification:{untrusted:true},source:'openalex',externalId:'W1'};
+  f.run('openManualAddPrefilled(result)');
+  f.fill(manual); f.edit('notes','Changed personal notes'); await f.submit();
+  assert.equal(f.saves()[0].body.classificationHandoff,'opaque-test-handoff');
+  await f.click('verification-back');
+  assert.equal(f.run('classificationHandoff'),'opaque-test-handoff');
+  await f.submit(); await f.click('verification-keep');
+  const saved=f.saves().at(-1).body;
+  assert.equal(saved.classificationHandoff,'opaque-test-handoff');
+  assert.equal(saved.notes,'Changed personal notes'); assert.equal(saved.doi,undefined);
+  for (const key of ['academicClassification','source','externalId']) assert.equal(Object.hasOwn(saved,key),false);
+  assert.equal(f.checks().length,0); assert.equal(f.run('classificationHandoff'),null);
+  assert.ok(!f.get('manual-add-eyebrow').textContent.includes('opaque-test-handoff'));
+});
+
+for (const reset of ['closeModal(manualAddModal)','resetManualForm()', 'form.events.reset()',
+  'chooseManual.events.click({})', 'chooseSearch.events.click({})']) {
+  test(`review handoff cannot survive abandoning/resetting the form: ${reset}`, async () => {
+    const f=fixture(); f.context.result={...manual,classificationHandoff:'previous-handoff'};
+    f.run('openManualAddPrefilled(result)'); f.run(reset);
+    assert.equal(f.run('classificationHandoff'),null);
+    f.click('choose-manual'); f.fill({...manual,doi:''}); await f.submit();
+    assert.equal(f.saves()[0].body.classificationHandoff,undefined);
+  });
+}
+
+test('a later OpenAlex result without a handoff and a canceled icon picker cannot inherit the previous one', async () => {
+  const f=fixture(); f.context.result={...manual,classificationHandoff:'previous-handoff'};
+  f.run('openManualAddPrefilled(result)');
+  f.context.result={...manual}; f.run('openManualAddPrefilled(result)');
+  assert.equal(f.run('classificationHandoff'),null);
+  f.context.result={...manual,classificationHandoff:'next-handoff'}; f.run('openManualAddPrefilled(result)');
+  f.fill({...manual,category:'New category'}); await f.submit();
+  assert.equal(f.run('pendingPayload.classificationHandoff'),'next-handoff');
+  f.run('closeModal(iconPickerModal)');
+  assert.equal(f.run('classificationHandoff'),null); assert.equal(f.run('pendingPayload'),null);
+});

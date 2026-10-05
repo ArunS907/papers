@@ -2,6 +2,7 @@ let papers = [];
 let categoryIconMap = {};
 let pendingPayload = null;
 let addMode = "manual";
+let classificationHandoff = null;
 let submissionState = "idle";
 let verificationAttempt = 0;
 let verificationController = null;
@@ -77,6 +78,7 @@ function closeModal(modalEl){
   if (modalEl === manualAddModal || modalEl === iconPickerModal) {
     // Once a creation/category request starts, keep its form until it settles.
     if (submissionState === "saving" && !pendingPayload) return;
+    classificationHandoff = null;
     resetVerification();
   }
   modalEl.hidden = true;
@@ -108,6 +110,7 @@ chooseManual.addEventListener("click", () => {
 });
 chooseSearch.addEventListener("click", () => {
   if (submissionState === "saving") return;
+  classificationHandoff = null;
   resetVerification();
   addMode = "openalex";
   closeModal(addChoiceModal);
@@ -119,11 +122,13 @@ chooseSearch.addEventListener("click", () => {
 });
 
 function resetManualForm(mode = "manual"){
+  classificationHandoff = null;
   resetVerification();
   addMode = mode;
   verificationNotice.textContent = "";
   form.reset();
 }
+form.addEventListener('reset', () => { classificationHandoff = null; });
 
 function setSubmissionState(state){
   submissionState = state;
@@ -381,6 +386,8 @@ function renderSearchResultRow(result){
 function openManualAddPrefilled(result){
   if (submissionState === "saving") return;
   resetManualForm("openalex");
+  classificationHandoff = typeof result.classificationHandoff === 'string' && result.classificationHandoff.length <= 8192
+    ? result.classificationHandoff : null;
   titleInput.value = result.title || "";
   authorInput.value = result.author || "";
   pubdateInput.value = result.publicationDate || "";
@@ -489,6 +496,7 @@ async function submitPaper(payload){
 
     papers.unshift(data);
     verificationNotice.textContent = saveNotice;
+    classificationHandoff = null;
     form.reset();
     manualAddModal.hidden = true;
     iconPickerModal.hidden = true;
@@ -531,6 +539,7 @@ form.addEventListener("submit", async (e) => {
     abstract: abstractInput.value.trim(),
     notes: notesInput.value.trim()
   };
+  if (addMode === 'openalex' && classificationHandoff) payload.classificationHandoff = classificationHandoff;
 
   verificationNotice.textContent = "";
   if (addMode === "manual" && payload.doi) return verifyManualPaper(payload);
