@@ -1770,3 +1770,121 @@ body.login-page .site-footer{
 @media (max-width: 600px){
   .mobile-app .filter-row #academic-filters-panel{ width: auto; }
 }
+
+/* Login reference composition. Scoped to the public sign-in page. */
+body.login-page { background-color: #233c30; }
+.login-page .login-hero-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: clamp(32px, 5vw, 80px);
+  width: min(100%, 1440px);
+  max-width: 1440px;
+  padding: 48px 48px 32px;
+  align-items: center;
+  flex: 1 0 auto;
+}
+.login-intro { min-width: 0; }
+.login-brand { text-align: center; }
+.login-brand-name { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.login-brand-name img { width: 60px; height: 68px; object-fit: contain; }
+.login-brand h1 { font-size: clamp(36px, 3.6vw, 56px); margin: 0; font-weight: 600; letter-spacing: -1.5px; }
+.login-brand p { font: italic clamp(15px, 1.4vw, 21px)/1.5 "Lora", serif; color: #c4c8ac; margin: 14px 0 0; }
+.login-page .login-illustration { width: 100%; max-width: none; height: auto; margin: 12px 0 0; }
+.login-page .login-illustration .login-research-scene { display: block; width: 100%; height: auto; }
+.login-page .login-card-wrap { width: 100%; margin: 0; min-width: 0; }
+.login-page .login-card {
+  max-width: none;
+  padding: clamp(36px, 4vw, 64px) clamp(28px, 3vw, 48px);
+  border-radius: 20px;
+  background: #f5efdf;
+  box-shadow: 0 18px 50px #12261c33, inset 0 0 0 1px #fff6;
+}
+.login-page .login-card .eyebrow { font-size: 22px; margin-bottom: 16px; }
+.login-page .login-card h2 { font-size: clamp(28px, 2.6vw, 38px); line-height: 1.2; margin-bottom: 24px; letter-spacing: -1px; }
+.login-page .login-card .tagline { font-size: 17px; line-height: 1.6; margin-bottom: 32px; }
+.login-page .google-signin-btn { min-height: 56px; padding: 14px 18px; font-size: 18px; }
+.login-page .google-g-icon { width: 28px; height: 28px; padding: 4px; }
+.login-page .signup-note { font-size: 14px; line-height: 1.6; margin-top: 28px; }
+.login-page .site-footer { width: min(calc(100% - 96px), 1344px); margin: 16px auto 0; padding: 24px 0; }
+.login-page .site-footer-inner { max-width: none; }
+.login-page .footer-copy, .login-page .footer-links a { color: #c4c8b7; }
+@media (max-width: 900px) {
+  .login-page .login-hero-shell { grid-template-columns: minmax(0, 1fr); width: min(100%, 540px); gap: 8px; padding: 32px 20px 20px; }
+  .login-brand-name { gap: 12px; }
+  .login-brand-name img { width: 42px; height: 48px; }
+  .login-brand h1 { font-size: 36px; letter-spacing: -1px; }
+  .login-brand p { font-size: 14px; margin-top: 10px; }
+  .login-page .login-illustration { width: 100%; margin: 4px 0 0; }
+  .login-page .login-card { padding: 28px 24px; border-radius: 16px; }
+  .login-page .login-card .eyebrow { font-size: 18px; margin-bottom: 10px; }
+  .login-page .login-card h2 { font-size: 27px; margin-bottom: 18px; }
+  .login-page .login-card .tagline { font-size: 15px; margin-bottom: 24px; }
+  .login-page .google-signin-btn { font-size: 16px; min-height: 50px; padding: 12px; }
+  .login-page .signup-note { font-size: 13px; margin-top: 20px; }
+  .login-page .site-footer { width: calc(100% - 40px); margin-top: 8px; padding: 22px 0 28px; }
+  .login-page .site-footer-inner { flex-direction: column; gap: 16px; }
+  .login-page .footer-links { justify-content: center; flex-wrap: wrap; gap: 8px; }
+  .login-page .footer-links a { padding: 8px; min-height: 44px; font-size: 12px; }
+}
+@media (max-width: 359px) {
+  .login-page .login-hero-shell { padding-inline: 16px; }
+  .login-brand h1 { font-size: 31px; }
+  .login-brand p { font-size: 12px; }
+  .login-page .login-card { padding: 24px 18px; }
+  .login-page .login-card h2 { font-size: 24px; }
+}
+
+/* Ambient login motion: only the light, papers and scientific details move. */
+/* Blend both breathing endpoints into one held state without restarting the cycle. */
+@property --login-light-power {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@keyframes login-light-breathe {
+  0%, 100% { opacity: calc(.55 + .45 * var(--login-light-power)); transform: scale(calc(1 + .17 * var(--login-light-power))); }
+  50% { opacity: calc(.95 + .05 * var(--login-light-power)); transform: scale(calc(1.05 + .12 * var(--login-light-power))); }
+}
+@keyframes login-paper-drift {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(var(--paper-drift-x, 3px), -9px) rotate(var(--paper-drift-angle, 1deg)); }
+}
+@keyframes login-symbol-levitate {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(var(--symbol-drift-x, 1px), -5px); }
+}
+@keyframes login-orbit-pulse {
+  0%, 55%, 100% { opacity: .72; }
+  75% { opacity: 1; }
+}
+@keyframes login-atom-sway {
+  0%, 30%, 100% { transform: rotate(0deg); }
+  65% { transform: rotate(3deg); }
+}
+.login-page .login-laptop-light { fill: #658963; transition: --login-light-power .7s ease-in-out, fill .7s ease-in-out, filter .7s ease-in-out; }
+@media (prefers-reduced-motion: no-preference) {
+  .login-page .login-laptop-light { fill: #f3d58a; filter: brightness(1) drop-shadow(0 0 4px #edc66e); transform-box: fill-box; transform-origin: center; animation: login-light-breathe 3.2s ease-in-out infinite; }
+  .login-page .login-paper-drift { transform-box: fill-box; transform-origin: center; animation: login-paper-drift 8s ease-in-out -1s infinite; }
+  .login-page .login-paper-2 { --paper-drift-x: -3px; --paper-drift-angle: -1deg; animation-duration: 9s; animation-delay: -3s; }
+  .login-page .login-paper-3 { --paper-drift-x: 2px; animation-duration: 7.5s; animation-delay: -5s; }
+  /* Existing magnifier, molecule and sigma; no motion on the student or foliage. */
+  .login-page .login-research-scene > g:has(> circle[cx="363"]),
+  .login-page .login-research-scene > g:has(> circle[cx="428"]),
+  .login-page .login-research-scene > g > text[x="65"] { animation: login-symbol-levitate 8.5s ease-in-out -1.5s infinite; }
+  .login-page .login-research-scene > g:has(> circle[cx="428"]) { --symbol-drift-x: -2px; animation-duration: 10s; animation-delay: -4s; }
+  .login-page .login-research-scene > g > text[x="65"] { animation-duration: 9s; animation-delay: -6s; }
+  .login-page .login-orbit-dots { animation: login-orbit-pulse 18s ease-in-out infinite; }
+}
+@media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
+  .login-page .login-atom { transform-box: fill-box; transform-origin: center; animation: login-atom-sway 24s ease-in-out infinite; }
+  .login-page:has(#google-signin-btn:focus-visible) .login-laptop-light { --login-light-power: 1; fill: #fffbe6; filter: brightness(2.4) drop-shadow(0 0 5px #fff4c2) drop-shadow(0 0 12px #ffdb88) drop-shadow(0 0 20px #edb954b3); transition-duration: .22s; }
+}
+@media (min-width: 901px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .login-page:has(#google-signin-btn:hover) .login-laptop-light { --login-light-power: 1; fill: #fffbe6; filter: brightness(2.4) drop-shadow(0 0 5px #fff4c2) drop-shadow(0 0 12px #ffdb88) drop-shadow(0 0 20px #edb954b3); transition-duration: .22s; }
+}
+/* Keep the complete composition in a normal laptop viewport; short windows scroll. */
+@media (min-width: 901px) {
+  .login-page .login-hero-shell { padding-top: 24px; padding-bottom: 16px; }
+  .login-page .login-illustration { max-width: min(100%, max(380px, calc((100svh - 230px) * 1.4)) ); margin-inline: auto; }
+  .login-page .site-footer { margin-top: 8px; padding-block: 18px; }
+}
