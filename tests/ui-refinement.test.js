@@ -553,6 +553,10 @@ test('covers use square constraints, bounded miniature text, and retain the appr
   const css = read('public/css/style.css');
   const covers = css.slice(css.indexOf('/* Full paper covers:'));
   assert.match(covers, /width: 280px; height: 280px; aspect-ratio: 1/);
+  const desktop = covers.split('@media (min-width: 601px){')[1].split('@media (max-width: 600px){')[0];
+  assert.match(desktop, /width: 220px; height: 220px; flex: 0 0 220px/);
+  assert.match(desktop, /\.paper-title\{[^}]*-webkit-line-clamp: 3/);
+  assert.match(desktop, /\.expanded\{ height: auto; min-height: 220px/);
   assert.match(covers, /width: 100%; height: auto; min-height: 0; aspect-ratio: 1/);
   assert.ok(!covers.includes('height: 258px'));
   assert.ok(!covers.includes('height: 292px'));
@@ -560,6 +564,18 @@ test('covers use square constraints, bounded miniature text, and retain the appr
   assert.match(covers, /\.paper-author\{[^}]*-webkit-line-clamp: 1/);
   assert.match(css, /@media \(min-width: 360px\) and \(max-width: 600px\)/);
   assert.match(css, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+});
+
+test('compact mobile shelves center fixed square columns while retaining a left-aligned final card', () => {
+  const css = read('public/css/style.css');
+  const mobile = css.slice(css.indexOf('--mobile-cover-size:'));
+  assert.match(mobile, /clamp\(155px, calc\(155px \+ \(100vw - 360px\) \/ 3\), 176px\)/);
+  assert.match(mobile, /grid-template-columns: repeat\(2, var\(--mobile-cover-size\)\)/);
+  assert.match(mobile, /justify-content: center; gap: 14px/);
+  assert.match(mobile, /grid-template-columns: min\(255px, 100%\)/);
+  assert.match(mobile, /width: 100%; height: auto; min-height: 0; aspect-ratio: 1/);
+  assert.match(mobile, /\.paper-title\{[^}]*font-size: \.9375rem[^}]*-webkit-line-clamp: 3/);
+  assert.ok(!mobile.split('.academic-metadata{')[0].includes('grid-column: 1 / -1'), 'A final single card retains its first-column position');
 });
 
 test('neuronal SVG retains separated rotation coordinates and the final branch path', () => {
