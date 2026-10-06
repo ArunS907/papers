@@ -1701,11 +1701,25 @@ body.login-page .site-footer{
 .paper-card.academic-paper .status-badge i{ display: block; font-size: 0; width: 13px; height: 13px; border-radius: 50%; background: #426953; box-shadow: inset 1px 1px 2px #ffffff40; }
 .academic-paper .status-badge[data-status="to-read"] i{ background: #8e947d; border: 4px solid #c3b798; }
 .paper-card.academic-paper .card-actions{ position: absolute; right: 9px; bottom: 9px; margin: 0; padding: 0; }
-.academic-paper .card-expand-btn{ color: #385445; border-radius: 50%; width: 32px; min-height: 32px; background: rgba(250,248,238,.8); }
+.academic-paper .card-expand-btn{ color: #385445; border: 1px solid #d8dece; border-radius: 50%; width: 36px; min-height: 36px; padding: 0; display: grid; place-items: center; background: rgba(250,248,238,.95); }
+.academic-paper .card-expand-btn[hidden]{ display: none; }
+.academic-paper .card-expand-btn i{ font-size: 18px; }
+.academic-paper .card-expand-btn:focus-visible, .metadata-external-link:focus-visible{ outline: 2px solid var(--brass-dark); outline-offset: 3px; }
+.metadata-external-link{ color: var(--ink); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.metadata-external-link i{ display: inline-block; margin-left: .35em; }
+#academic-preview{ margin-bottom: 16px; padding: 12px; border: 1px solid var(--paper-line); border-radius: 8px; }
+#academic-preview dd{ overflow-wrap: anywhere; min-width: 0; }
 .paper-card.academic-paper.expanded{ height: auto; min-height: 280px; aspect-ratio: auto; }
 .paper-card.academic-paper.expanded .paper-title,
 .paper-card.academic-paper.expanded .paper-author{ display: block; overflow: visible; -webkit-line-clamp: unset; }
 .paper-card.academic-paper.expanded .paper-card-body{ overflow: visible; }
+@media (min-width: 601px){
+  /* Fixed flex items wrap into additional columns without stretching. */
+  .paper-card.academic-paper{ width: 260px; height: 260px; flex: 0 0 260px; padding: 16px; }
+  .paper-card.academic-paper .paper-title{ margin-bottom: 6px; }
+  .paper-card.academic-paper .paper-meta{ gap: 6px; margin-top: 4px; }
+  .paper-card.academic-paper.expanded{ height: auto; min-height: 260px; }
+}
 @media (max-width: 600px){
   .mobile-app .paper-card.academic-paper, .mobile-app .paper-card.academic-paper.expanded{
     width: 100%; height: auto; min-height: 0; aspect-ratio: 1; padding: 8px;

@@ -123,6 +123,7 @@ chooseSearch.addEventListener("click", () => {
 
 function resetManualForm(mode = "manual"){
   classificationHandoff = null;
+  AcademicVisuals.renderDetails(document.getElementById('academic-preview'), {});
   resetVerification();
   addMode = mode;
   verificationNotice.textContent = "";
@@ -388,6 +389,7 @@ function openManualAddPrefilled(result){
   resetManualForm("openalex");
   classificationHandoff = typeof result.classificationHandoff === 'string' && result.classificationHandoff.length <= 8192
     ? result.classificationHandoff : null;
+  AcademicVisuals.renderDetails(document.getElementById('academic-preview'), classificationHandoff ? result : {});
   titleInput.value = result.title || "";
   authorInput.value = result.author || "";
   pubdateInput.value = result.publicationDate || "";

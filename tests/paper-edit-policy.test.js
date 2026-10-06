@@ -216,12 +216,15 @@ function pageFixture(page, script) {
     return { value: '', disabled: !!tag && /\bdisabled\b/.test(tag[0]), hidden: false, children: [],
       style: {}, events: {}, addEventListener(name, callback) { this.events[name] = callback; },
       querySelector() { return element(); }, reset() {}, focus() {}, appendChild(child) { this.children.push(child); },
-      replaceChildren(...children) { this.children = children; }, removeAttribute() {}, setAttribute() {} };
+      _text: '',
+      set textContent(value) { this._text = String(value); this.children = []; },
+      get textContent() { return this._text + this.children.map(child => child.textContent).join(''); },
+      replaceChildren(...children) { this._text = ''; this.children = children; }, removeAttribute() {}, setAttribute() {} };
   }
   const get = id => { if (!nodes.has(id)) nodes.set(id, element(id)); return nodes.get(id); };
   const context = vm.createContext({
     document: { getElementById: get, querySelectorAll: () => [], addEventListener() {}, createElement: () => element() },
-    window: { location: { search: `?id=${entryId}` } }, URLSearchParams,
+    window: { location: { search: `?id=${entryId}` } }, URLSearchParams, URL,
     fetch: () => new Promise(() => {}), renderIconPicker() {}, console
   });
   context.csrfFetch = (...args) => context.fetch(...args);
@@ -299,4 +302,44 @@ test('manual add and OpenAlex review keep metadata editable and in creation payl
   assert.equal(p.context.captured.author, 'Search author');
   assert.equal(p.context.captured.abstract, 'Search abstract');
   for (const field of ['title', 'author', 'pubdate', 'doi', 'url', 'abstract']) assert.equal(p.get(`${field}-input`).disabled, false);
+});
+
+
+test('details DOI links normalize safely while preserving stored display and personal edit policy', () => {
+  const p=pageFixture('paper-details','paperDetails');
+  p.context.data={title:'Paper',author:'One, Two',doi:' DOI:10.1234/EXAMPLE ',url:'https://example.org/article'};
+  p.run('fillForm(data)');
+  const link=p.get('doi-input').children[0];
+  assert.equal(link.href,'https://doi.org/10.1234/example');
+  assert.equal(link.target,'_blank'); assert.equal(link.rel,'noopener noreferrer');
+  assert.equal(link.textContent,p.context.data.doi);
+  assert.equal(p.get('url-input').children[0].href,p.context.data.url);
+  p.get('edit-btn').events.click();
+  assert.equal(p.get('category-input').disabled,false);
+  assert.equal(p.get('author-input').textContent,'One, Two');
+  assert.equal(p.context.data.doi,' DOI:10.1234/EXAMPLE ');
+});
+
+for(const value of ['javascript:alert(1)','data:text/html,bad','file:///tmp/a','vbscript:bad','ftp://example.org','//example.org','https://','https:\n//example.org']) {
+  test(`unsafe or malformed saved URL remains literal: ${JSON.stringify(value)}`,()=>{
+    const p=pageFixture('paper-details','paperDetails');p.context.data={title:'Paper',author:'Author',url:value};
+    p.run('fillForm(data)');assert.equal(p.get('url-input').children.length,0);assert.equal(p.get('url-input').textContent,value);
+  });
+}
+for(const value of ['http://example.org/article','https://example.org/<b>literal</b>']) {
+  test(`safe URL is an isolated external link: ${value}`,()=>{
+    const p=pageFixture('paper-details','paperDetails');p.context.data={title:'Paper',author:'Author',url:value};p.run('fillForm(data)');
+    const link=p.get('url-input').children[0];assert.equal(link.href,new URL(value).href);
+    assert.equal(link.target,'_blank');assert.equal(link.rel,'noopener noreferrer');assert.equal(link.textContent,value);
+  });
+}
+test('DOI display normalizer agrees with server cases and rejects unsafe/malformed identifiers',()=>{
+  const p=pageFixture('paper-details','paperDetails');
+  const normalize=require('../server/services/academic/doi').normalizeDoi;
+  for(const value of ['10.1234/ABC','https://doi.org/10.1234/ABC%23x','doi:10.1234/ABC?x']) {
+    p.context.value=value;assert.equal(p.run('doiLink(value)'), 'https://doi.org/'+encodeURIComponent(normalize(value)).replace(/%2F/gi,'/'));
+  }
+  for(const value of ['javascript:alert(1)','10.123/a','10.1234/white space','https://doi.org/10.1234/a?bad','https://doi.org/10.1234/%ZZ']) {
+    p.context.value=value;assert.equal(p.run('doiLink(value)'),null);
+  }
 });

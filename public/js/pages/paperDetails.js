@@ -186,6 +186,44 @@ function showError(msg) {
 }
 
 
+// Display-only normalization follows the server DOI grammar; stored values stay intact.
+function doiLink(value) {
+  if (typeof value !== 'string' || value.length > 2048) return null;
+  let doi = value.trim();
+  if (/^https?:\/\/(?:dx\.)?doi\.org\//i.test(doi)) {
+    doi = doi.replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '');
+    if (/[?#]/.test(doi)) return null;
+    try { doi = decodeURIComponent(doi); } catch { return null; }
+  } else doi = doi.replace(/^doi:\s*/i, '');
+  if (!/^10\.\d{4,9}(?:\.\d+)*\/.+$/u.test(doi) || /[\s\p{C}]/u.test(doi)) return null;
+  doi = doi.replace(/[A-Z]/g, letter => letter.toLowerCase());
+  return 'https://doi.org/' + encodeURIComponent(doi).replace(/%2F/gi, '/');
+}
+
+function savedUrlLink(value) {
+  if (typeof value !== 'string' || !/^https?:\/\//i.test(value.trim()) || /[\u0000-\u001f\u007f]/.test(value)) return null;
+  try {
+    const url = new URL(value);
+    return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
+  } catch { return null; }
+}
+
+function renderMetadataLink(container, value, href) {
+  container.textContent = value || '';
+  if (!href) return;
+  const link = document.createElement('a');
+  link.className = 'metadata-external-link';
+  link.href = href;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = value;
+  const icon = document.createElement('i');
+  icon.className = 'ti ti-external-link';
+  icon.setAttribute('aria-hidden', 'true');
+  link.appendChild(icon);
+  container.replaceChildren(link);
+}
+
 function fillForm(data) {
   AcademicVisuals.renderDetails(document.getElementById('academic-metadata'), data);
   titleInput.textContent = data.title;
@@ -204,11 +242,11 @@ function fillForm(data) {
 
   statusInput.value = data.readingStatus;
 
-  doiInput.textContent = data.doi || '';
+  renderMetadataLink(doiInput, data.doi, doiLink(data.doi));
 
   tagsInput.value = (data.tags || []).join(', ');
 
-  urlInput.textContent = data.url || '';
+  renderMetadataLink(urlInput, data.url, savedUrlLink(data.url));
 
   abstractInput.value = data.abstract || '';
 

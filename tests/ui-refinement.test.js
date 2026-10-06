@@ -217,9 +217,9 @@ test('paper cards use a native details link and a separate expansion button with
   assert.equal(card.events.keydown, undefined);
   const button = card.children[4].children[0];
   button.click();
-  assert.equal(button.attributes['aria-label'], 'Show less');
+  assert.equal(button.attributes['aria-label'], 'Collapse paper card');
   button.click();
-  assert.equal(button.attributes['aria-label'], 'Show more');
+  assert.equal(button.attributes['aria-label'], 'Expand paper card');
 });
 
 for (const [source, expected] of [
@@ -307,8 +307,8 @@ test('editorial covers preserve full metadata and the reversible desktop expansi
   assert.equal(body.children[0].textContent, f.context.paper.title);
   assert.equal(body.children[1].textContent, 'A. Researcher et al.');
   assert.equal(f.context.paper.author, 'A. Researcher, B. Scientist, C. Scholar');
-  button.click(); assert.equal(button.attributes['aria-label'], 'Show less');
-  button.click(); assert.equal(button.attributes['aria-label'], 'Show more');
+  button.click(); assert.equal(button.attributes['aria-label'], 'Collapse paper card');
+  button.click(); assert.equal(button.attributes['aria-label'], 'Expand paper card');
 });
 
 test('legacy cover is deterministic and never infers taxonomy from title or category', () => {
@@ -475,6 +475,36 @@ test('legacy cover has an illustrated scholarly composition without inventing cl
   assert.ok(svgShapes(card.children[0]) >= 5);
   assert.equal(card.children[5].textContent, 'Research paper');
   assert.equal(f.run('AcademicVisuals.classification(paper)'), null);
+});
+
+test('desktop expansion is a native labelled chevron button with reversible ARIA state', () => {
+  const f=fixture();f.context.paper={...academicPaper('expand'),title:'Long research title '.repeat(8)};
+  const card=f.run('renderPaperCard(paper,{})'), button=card.children[4].children[0];
+  assert.equal(button.tagName,'button');assert.equal(button.type,'button');
+  assert.equal(button.attributes['aria-expanded'],'false');
+  assert.equal(button.children[0].className,'ti ti-chevron-down');
+  assert.equal(button.textContent,'');
+  button.click();assert.equal(button.attributes['aria-expanded'],'true');
+  assert.equal(button.attributes['aria-label'],'Collapse paper card');
+  assert.equal(button.children[0].className,'ti ti-chevron-up');
+  button.click();assert.equal(button.attributes['aria-expanded'],'false');
+  assert.equal(button.attributes['aria-label'],'Expand paper card');
+  f.context.paper.title='Short';f.context.paper.author='Writer';
+  assert.equal(f.run('renderPaperCard(paper,{})').children[4].children[0].hidden,true);
+  assert.match(read('public/css/style.css'), /\.card-expand-btn:focus-visible/);
+});
+
+test('generic art is deterministic research sheets with two-column lines and a chart, not an open folio', () => {
+  const f=fixture();f.context.paper={id:'legacy',title:'Research'};
+  const art=f.run('AcademicVisuals.renderArtwork(paper)');
+  const serialized=JSON.stringify(art);
+  assert.ok(serialized.includes('M286 177 H407 L431 201 V395 H286Z'));
+  assert.ok(!serialized.includes('M270 286 Q325 274'));
+  assert.equal(JSON.stringify(f.run('AcademicVisuals.renderArtwork(paper)')),serialized);
+  f.context.paper=academicPaper('humanities',2,12);
+  const humanities=JSON.stringify(f.run('AcademicVisuals.renderArtwork(paper)'));
+  assert.ok(humanities.includes('M270 286 Q325 274'),'Classified Humanities retains its existing manuscript');
+  assert.ok(!humanities.includes('M286 177 H407 L431 201 V395 H286Z'));
 });
 
 test('provider strings never enter SVG geometry, SVG attributes or executable markup', () => {

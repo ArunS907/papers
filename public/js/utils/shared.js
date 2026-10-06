@@ -235,8 +235,12 @@ function renderPaperCard(p, categoryIconMap) {
   const expandBtn = document.createElement('button');
   expandBtn.type = 'button';
   expandBtn.className = 'card-expand-btn';
-  expandBtn.textContent = '⌄';
-  expandBtn.setAttribute('aria-label', 'Show more');
+  const chevron = document.createElement('i');
+  chevron.className = 'ti ti-chevron-down';
+  chevron.setAttribute('aria-hidden', 'true');
+  expandBtn.appendChild(chevron);
+  expandBtn.setAttribute('aria-label', 'Expand paper card');
+  expandBtn.setAttribute('aria-expanded', 'false');
 
   if (showExpand) {
     expandBtn.addEventListener('click', (e) => {
@@ -244,10 +248,12 @@ function renderPaperCard(p, categoryIconMap) {
       const isExpanded = card.classList.toggle('expanded');
       title.classList.toggle('clamp-2', !isExpanded);
       author.classList.toggle('clamp-1', !isExpanded);
-      expandBtn.textContent = isExpanded ? '⌃' : '⌄';
-      expandBtn.setAttribute('aria-label', isExpanded ? 'Show less' : 'Show more');
+      chevron.className = isExpanded ? 'ti ti-chevron-up' : 'ti ti-chevron-down';
+      expandBtn.setAttribute('aria-label', isExpanded ? 'Collapse paper card' : 'Expand paper card');
+      expandBtn.setAttribute('aria-expanded', String(isExpanded));
     });
   } else {
+    expandBtn.hidden = true;
     expandBtn.style.visibility = 'hidden';
     expandBtn.tabIndex = -1;
     expandBtn.setAttribute('aria-hidden', 'true');

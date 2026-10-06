@@ -181,8 +181,23 @@ const AcademicVisuals = (() => {
       else {path('M366 324 C344 303 302 273 305 238 C310 201 355 211 368 235 C382 201 425 211 426 242 C428 278 391 301 366 324Z','art-sage');path('M362 229 C352 207 361 191 374 182 M375 224 Q386 196 400 193 M359 267 Q335 280 331 291 M373 252 Q386 276 402 282','art-vein');}
       if(visual.family==='care') path('M288 352 Q331 358 361 390 Q375 399 398 382 L430 345 M284 380 Q341 440 376 429 Q403 424 439 375','art-stem');
       else path('M266 372 H307 L320 357 L333 388 L350 343 L366 373 H445','art-stem');
+    } else if (visual.family === 'scholarly') {
+      // Research article sheets, abstract lines, two columns and a small figure.
+      const sheet = svgNode('g', { transform: `rotate(${visual.variant * 3 - 9} 354 305)` }, art);
+      rect(272,189,145,218,'art-wash',sheet,5);
+      rect(286,177,145,218,'art-cell',sheet,5);
+      path('M286 177 H407 L431 201 V395 H286Z','art-wash',sheet);
+      path('M407 177 V201 H431 M286 177 H407 L431 201 V395 H286Z','art-line',sheet);
+      rect(300,217,94,5,'art-sage',sheet,2);
+      rect(300,228,70,3,'art-sage',sheet,1);
+      for(let i=0;i<4;i++) line(300,244+i*6,415-(i===3?22:0),244+i*6,sheet);
+      for(let i=0;i<13;i++) line(300,282+i*7,347,282+i*7,sheet);
+      rect(359,282,55,43,'art-cell',sheet,2);
+      path(`M364 318 L373 ${309-visual.variant} L384 312 L397 ${297+visual.variant} L409 289`,'art-stem',sheet);
+      for(let i=0;i<6;i++) line(359,338+i*7,413-(i===5?13:0),338+i*7,sheet);
+      circle(411,94,24,'art-wash');
     } else {
-      // Humanities: manuscript leaves and an architectural arch. Legacy: open folios.
+      // Preserve the classified Humanities manuscript composition.
       if(visual.family==='manuscript') {path('M289 387 V168 C289 88 427 88 427 168 V387 M306 387 V171 C306 110 410 110 410 171 V387','art-stem');line(279,390,443,390);}
       const folio=svgNode('g',{transform:'rotate(-12 366 332)'},art);
       path('M270 286 Q325 274 365 299 Q403 275 455 282 L455 404 Q406 395 365 420 Q324 395 270 411Z','art-cell',folio);

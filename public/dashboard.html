@@ -143,6 +143,7 @@
       <h2 id="manual-add-title">Add a paper to the desk</h2>
 
       <form id="paper-form">
+        <section id="academic-preview" class="academic-metadata" aria-label="Academic classification preview" hidden></section>
         <div class="field">
           <label for="title-input">Paper / journal title <span aria-hidden="true">*</span></label>
           <input type="text" class="form-control" id="title-input" placeholder="e.g. Attention Is All You Need" required>
@@ -156,7 +157,7 @@
           <input type="text" class="form-control" id="pubdate-input" placeholder="e.g. 2017" required>
         </div>
         <div class="field">
-          <label for="category-input">Category / field <span aria-hidden="true">*</span></label>
+          <label for="category-input">Personal category <span aria-hidden="true">*</span></label>
           <input type="text" class="form-control" id="category-input" list="category-options" placeholder="Choose or type one" required>
           <datalist id="category-options"></datalist>
         </div>

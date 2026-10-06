@@ -12,6 +12,42 @@ const deferred = () => { let resolve, reject; const promise = new Promise((yes, 
 const manual = { title: 'Manual title', author: 'Ada Lovelace, Alan Turing', publicationDate: '2024',
   category: 'Test', readingStatus: 'in-progress', doi: '10.1234/example', tags: ' tag, second ',
   url: 'https://example.com/manual', abstract: 'Manual abstract', notes: 'Private notes' };
+
+test('creation form names the personal category independently of academic fields', () => {
+  assert.match(html, /for="category-input">Personal category/);
+  assert.ok(!html.includes('Category / field'));
+});
+
+test('OpenAlex review safely previews available taxonomy without another request or exposing handoff/IDs', () => {
+  const f = fixture();
+  const text = '<img src=x onerror=alert(1)>';
+  f.context.result = { ...manual, classificationHandoff: 'private-handoff', academicClassification: {
+    field: {id:'https://openalex.org/fields/13',name:text},
+    subfield: {id:'https://openalex.org/subfields/1312',name:'Molecular Biology'},
+    primaryTopic: {id:'https://openalex.org/T1',name:'Research topic'}
+  } };
+  f.run('openManualAddPrefilled(result)');
+  const preview = f.get('academic-preview');
+  assert.equal(preview.hidden,false);
+  assert.equal(preview.children[1].children.length,6);
+  assert.equal(preview.children[1].children[1].textContent,text);
+  assert.equal(preview.children[1].children[1].children.length,0);
+  assert.ok(!preview.textContent.includes('private-handoff'));
+  assert.ok(!preview.textContent.includes('https://openalex.org'));
+  assert.equal(f.calls.length,0);
+  f.run('resetManualForm()');
+  assert.equal(preview.hidden,true); assert.equal(preview.children.length,0);
+});
+
+test('review hides absent taxonomy and taxonomy lacking the result handoff', () => {
+  const f=fixture();
+  for(const result of [{...manual,classificationHandoff:'handoff'},
+    {...manual,academicClassification:{field:{id:'https://openalex.org/fields/13',name:'Biology'}}}]) {
+    f.context.result=result; f.run('openManualAddPrefilled(result)');
+    assert.equal(f.get('academic-preview').hidden,true);
+    assert.equal(f.get('academic-preview').children.length,0);
+  }
+});
 const candidate = { title: 'Crossref title', authors: ['Crossref Author'], publicationDate: '2023',
   doi: '10.1234/example', url: 'https://example.com/crossref', abstract: 'Crossref abstract',
   journal: 'Journal', publisher: 'Publisher', source: 'crossref', citationCount: 9 };
@@ -65,6 +101,7 @@ function fixture({ verify = () => resolved('consistent'), create = body => respo
   });
   const run = code => vm.runInContext(code, context);
   context.csrfFetch = (...args) => context.fetch(...args);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/js/utils/academicVisuals.js'), 'utf8'), context);
   vm.runInContext(source, context);
   run('categoryIconMap.test = "bookmark"');
   const fields = { publicationDate: 'pubdate', readingStatus: 'status' };
