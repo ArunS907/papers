@@ -10,11 +10,15 @@ function validateEnvironment(env = process.env) {
   if (env.RENDER === 'true' && env.NODE_ENV !== 'production') {
     throw new ConfigurationError('NODE_ENV must be production on Render');
   }
+  if (env.VERCEL === '1' && env.NODE_ENV !== 'production') {
+    throw new ConfigurationError('NODE_ENV must be production on Vercel');
+  }
   const port = env.PORT === undefined ? 3000 : Number(env.PORT);
   if (env.PORT !== undefined && !/^\d+$/.test(env.PORT) || !Number.isInteger(port) || port < 1 || port > 65535) {
     throw new ConfigurationError('PORT must be an integer from 1 to 65535');
   }
-  return { port, trustProxy: env.RENDER === 'true' && env.NODE_ENV === 'production' ? 1 : false };
+  const hosted = env.RENDER === 'true' || env.VERCEL === '1';
+  return { port, trustProxy: hosted && env.NODE_ENV === 'production' ? 1 : false };
 }
 
 module.exports = { validateEnvironment, ConfigurationError };

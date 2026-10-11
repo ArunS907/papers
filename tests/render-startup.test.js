@@ -73,6 +73,19 @@ test('local HTTP sign-in keeps non-Secure cookie and ignores forwarded HTTPS', a
   assert.equal(result.body.callback, 'http://fixture.example/api/auth/google/callback');
   assert.equal(result.cookies.length, 1); assert.ok(!result.cookies[0].includes('Secure'));
 });
+test('Vercel requires production and forwarded HTTPS preserves cookies and OAuth callback', async () => {
+  assert.throws(() => validateEnvironment({ ...fixture, VERCEL: '1' }), /NODE_ENV/);
+  assert.equal(validateEnvironment({ ...fixture, NODE_ENV: 'production', VERCEL: 'true' }).trustProxy, false);
+  const env = { ...fixture, NODE_ENV: 'production', VERCEL: '1' };
+  const result = await probe(env, 'https');
+  assert.equal(result.body.secure, true);
+  assert.equal(result.body.callback, 'https://fixture.example/api/auth/google/callback');
+  assert.equal(result.cookies.length, 1);
+  for (const attribute of ['Secure', 'HttpOnly', 'SameSite=Lax', 'Expires=']) assert.ok(result.cookies[0].includes(attribute));
+  const plain = await probe(env, 'http');
+  assert.equal(plain.body.secure, false);
+  assert.equal(plain.cookies.length, 0);
+});
 test('production outside Render does not trust forwarded HTTPS implicitly', async () => {
   const result = await probe({ ...fixture, NODE_ENV: 'production' }, 'https');
   assert.equal(result.body.secure, false); assert.equal(result.cookies.length, 0);

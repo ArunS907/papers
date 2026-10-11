@@ -1,0 +1,12 @@
+.git/
+.env
+.env.*
+!.env.example
+node_modules/
+cognishelf-review.zip
+*.zip
+tests/
+scripts/
+docs/
+*.log
+coverage/

@@ -12,7 +12,7 @@ const app = express();
 
 async function start() {
   const { port, trustProxy } = validateEnvironment();
-  // Render terminates HTTPS at its ingress; do not trust forwarded headers locally.
+  // Render/Vercel terminate HTTPS at ingress; do not trust forwarded headers locally.
   app.set('trust proxy', trustProxy);
   const passport = require('./server/config/passport');
   // Do not accept requests until the database and persistent session store exist.
