@@ -61,8 +61,8 @@
   const accountName = make('p', 'mobile-account-name');
   const manage = make('a', 'popover-item', 'Manage categories');
   manage.href = 'manage-categories.html';
-  const contact = make('a', 'popover-item', 'Contact developer');
-  contact.href = 'https://www.linkedin.com/in/arun-s-70212b170';
+  const contact = make('a', 'popover-item', 'Report an issue');
+  contact.href = 'https://github.com/ArunS907/cognishelf-support/issues';
   contact.target = '_blank';
   contact.rel = 'noopener noreferrer';
   const logout = make('button', 'btn-ghost', 'Sign out');
