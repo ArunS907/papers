@@ -37,9 +37,12 @@
   <g class="login-orbit-dots" fill="#cdb987"><circle cx="124" cy="207" r="5"/><circle cx="248" cy="81" r="5"/><circle cx="462" cy="109" r="8"/><circle cx="576" cy="315" r="5"/><circle cx="188" cy="391" r="5"/></g>
   <g stroke="#92a67c" stroke-width="2" fill="#7f9b6c">
     <path d="M233 451Q211 363 183 268M221 401Q173 385 156 357M213 365Q252 349 255 322M195 313Q155 299 157 273" fill="none"/>
-    <path d="M183 290Q154 262 176 226Q205 253 183 290ZM179 376Q145 378 142 342Q175 342 179 376ZM220 359Q222 323 258 310Q263 345 220 359ZM191 312Q155 316 147 281Q180 278 191 312Z" opacity=".7"/>
+    <path d="M183 290C160 280 159 247 176 226C195 247 200 272 183 290ZM179 376C152 378 141 361 142 342C165 341 182 356 179 376ZM220 359C219 335 239 317 258 310C261 335 247 354 220 359ZM191 312C166 319 149 302 147 281C172 280 187 292 191 312Z" opacity=".7"/>
     <path d="M468 453Q484 374 535 322M491 393Q530 395 548 372" fill="none"/>
-    <path d="M511 354Q503 324 541 301Q555 334 511 354ZM493 394Q523 364 553 370Q541 403 493 394Z" opacity=".65"/>
+    <path d="M511 354C503 333 519 313 541 301C550 325 538 346 511 354ZM493 394C504 375 531 364 553 370C540 392 519 399 493 394Z" opacity=".65"/>
+  </g>
+  <g stroke="#c4c8ac" stroke-width=".9" opacity=".24" fill="none" stroke-linecap="round">
+    <path d="M182 286Q179 258 177 238M180 269L171 261M180 258L186 250M178 371Q164 360 150 348M224 354Q240 332 251 320M234 339L244 336M240 331L239 323M186 307Q168 294 155 287M515 348Q529 326 539 312M499 390Q525 381 544 374"/>
   </g>
   <!-- Floating article, orbital diagram and results plot. -->
   <g class="login-paper-drift login-paper-1"><g transform="translate(170 105) rotate(-16)"><path d="M0 0H83V113H0Z" fill="#f1ead6"/><path d="M16 25H65M16 41H65M16 57H58M16 73H64M16 89H44" stroke="#486653" stroke-width="3"/></g></g>
@@ -49,20 +52,59 @@
   <g class="login-atom" stroke="#a5b493" stroke-width="1.7" opacity=".8"><ellipse cx="628" cy="230" rx="23" ry="9"/><ellipse cx="628" cy="230" rx="23" ry="9" transform="rotate(60 628 230)"/><ellipse cx="628" cy="230" rx="23" ry="9" transform="rotate(120 628 230)"/><circle cx="628" cy="230" r="3" fill="#c3bd91"/></g>
   <g fill="#a5b493" opacity=".7" font-family="Georgia,serif" font-size="36"><text x="65" y="179">Σ</text><text x="83" y="346">π</text><text x="586" y="430">∞</text></g>
   <g stroke="#a5b493" stroke-width="2" opacity=".7"><path d="M428 76L447 48L472 69L428 76"/><circle cx="428" cy="76" r="7" fill="#9aaa84"/><circle cx="447" cy="48" r="7" fill="#9aaa84"/><circle cx="472" cy="69" r="7" fill="#9aaa84"/></g>
-  <!-- Seated researcher with laptop. -->
-  <path d="M290 282C289 227 354 214 380 253C405 269 402 314 420 343C431 371 397 393 368 389H282C248 367 264 338 279 316Z" fill="url(#hair)"/>
-  <path d="M304 328Q331 308 367 326Q397 344 411 404L290 423Q276 374 304 328Z" fill="url(#shirt)"/>
-  <path d="M323 304V329Q341 349 357 325V301" fill="#e8ac7c"/>
-  <path d="M303 275Q335 266 345 242Q353 267 376 275L369 300Q342 335 315 304Z" fill="#f0bf93"/>
-  <path d="M303 348L288 398L326 413" stroke="#d4ac60" stroke-width="24" stroke-linecap="round"/>
-  <path d="M326 413L355 420" stroke="#efbf96" stroke-width="13" stroke-linecap="round"/>
-  <path d="M289 410C250 392 234 416 253 443Q288 472 363 473L406 450Z" fill="#1c3b2e"/>
-  <path d="M402 412C434 391 456 414 434 445Q404 477 308 473L285 451Z" fill="#214332"/>
-  <path d="M291 452Q270 444 272 462Q274 478 314 474L332 465Z" fill="#e4d6b6"/>
-  <path d="M393 451Q418 443 421 460Q422 476 381 475L362 467Z" fill="#e4d6b6"/>
-  <path d="M332 361Q333 355 341 355H438Q444 355 442 362L426 434H317Z" fill="url(#screen)" stroke="#45664c" stroke-width="2"/>
-  <path d="M307 434H430L415 441H321Z" fill="#163629"/><circle class="login-laptop-light" cx="382" cy="395" r="7" fill="#658963"/>
+  <!-- Atmospheric field symbols stay behind the seated researcher. -->
+  <g stroke="#a5b493" stroke-width="1.6" opacity=".36" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Chemistry flask, computing brackets, and a medical pulse. -->
+    <path d="M112 245H126M116 245V259L104 279Q102 283 108 283H131Q137 283 134 279L122 259V245M111 271H128"/>
+    <path transform="translate(9 -8)" d="M458 274L449 283L458 292M484 274L493 283L484 292M475 270L466 296"/>
+    <path transform="translate(0 -10)" d="M58 391H73L79 379L86 402L94 387H109"/>
+    <!-- Small branching neuron, with no solid background shape. -->
+    <circle cx="305" cy="192" r="5"/>
+    <path d="M301 188L291 177L282 175M291 177L292 167M309 188L318 179L329 180M318 179L319 168M304 197L298 211L284 216M298 211L304 222M310 195L324 203L334 198"/>
+  </g>
+  <!-- Light linework adds biology and mathematics without another foreground object. -->
+  <g stroke="#a5b493" stroke-width="1.4" opacity=".25" stroke-linecap="round">
+    <path d="M542 83Q568 93 542 107Q516 121 542 134M550 83Q524 96 550 109Q575 122 550 134M538 91H552M535 105H555M536 119H557M541 130H552"/>
+    <path d="M457 347H484M460 337L468 328L476 337M467 356L474 363L481 356"/>
+  </g>
   <path d="M56 477H650" stroke="#96a589" opacity=".6"/>
+  <g stroke="#a5b493" stroke-width="1.3" opacity=".23" fill="none" stroke-linecap="round">
+    <!-- Engineering linkage and a small statistical distribution. -->
+    <path d="M609 351L620 336L638 348L629 366Z"/><circle cx="609" cy="351" r="3"/><circle cx="620" cy="336" r="3"/><circle cx="638" cy="348" r="3"/>
+    <path d="M222 216H254M225 213C237 214 231 193 240 193C249 193 243 214 252 213"/>
+  </g>
+  <!-- Reference pose: settled forward, with forearms and hands behind the laptop. -->
+  <g class="login-student">
+    <!-- Asymmetric hair follows the head and sweeps over the left shoulder. -->
+    <path d="M294 282C297 256 308 238 329 235C353 229 376 243 383 267C389 286 383 301 389 316C396 333 409 345 405 363C403 376 391 383 380 379L293 388C271 389 258 378 259 363C260 346 275 333 283 319C290 306 291 292 294 282Z" fill="url(#hair)"/>
+    <path d="M303 293C296 315 281 330 278 347C275 358 278 370 286 375" stroke="#704827" stroke-width="3" stroke-linecap="round" opacity=".45"/>
+    <!-- Broad relaxed shoulders and a gently folded torso, not an upright column. -->
+    <path d="M316 329C300 330 287 339 280 353C274 370 269 390 266 405Q264 417 278 423L297 430Q342 445 390 430L399 407C403 390 395 367 389 353Q379 335 357 331Z" fill="url(#shirt)"/>
+    <path d="M326 310L324 332Q340 348 357 334L354 311Z" fill="#e8ac7c"/>
+    <path d="M306 284Q330 275 346 259Q353 278 371 282L367 303C363 316 351 326 339 325C325 323 316 313 312 301Z" fill="#f0bf93"/>
+    <!-- Natural elbow bends; small visible wrists disappear behind the screen. -->
+    <path d="M289 359Q282 379 277 399Q275 407 285 410L306 417L309 429Q284 429 271 418Q263 410 267 398L279 363Z" fill="#d4ac60"/>
+    <path d="M384 357Q396 375 400 394Q405 409 393 421L383 429L375 418L385 404Q388 400 384 392L377 375Z" fill="#d4ac60"/>
+    <path d="M286 378L280 398Q280 402 287 403M378 359L383 382" stroke="#ac8643" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>
+    <path d="M290 410Q301 409 311 420L315 430L298 432L286 420Z" fill="#efbf96"/>
+    <path d="M389 410Q382 412 377 421L373 430L386 431Q398 418 395 413Z" fill="#efbf96"/>
+    <!-- Raised knees create one seated base; shins pass across the lap in opposite directions. -->
+    <path d="M296 430C278 421 258 414 245 422C234 429 238 444 249 455Q263 469 291 473L350 478L407 465Q431 459 437 444C444 424 428 417 414 423L390 433Z" fill="#214332"/>
+    <!-- Feet are tucked under the opposite calves, not attached as separate side shapes. -->
+    <path d="M286 458C271 451 263 457 263 470C263 481 272 485 285 484L315 482L324 468Z" fill="#e4d6b6"/>
+    <path d="M390 458C405 452 416 456 417 469C418 480 408 485 395 484L369 482L359 469Z" fill="#e4d6b6"/>
+    <path d="M271 458Q262 471 272 481M408 458Q419 471 408 481" stroke="#c8b995" stroke-width="2"/>
+    <!-- The near shin overlaps the far ankle, leaving both rounded shoe toes visible. -->
+    <path d="M250 431C272 438 294 450 317 456L373 470Q380 475 375 483Q363 488 347 483L299 468Q270 459 250 447Q241 441 250 431Z" fill="#1c3b2e"/>
+    <path d="M423 432Q396 441 374 449L334 464L315 473Q307 475 298 470L291 464Q325 455 351 444L391 431Q412 422 423 432Z" fill="#214332"/>
+    <path d="M404 441Q382 449 368 453" stroke="#2d4c3a" stroke-width="1.5" stroke-linecap="round"/>
+    <!-- Screen rests on the lap and occludes the hands, as in the reference. -->
+    <g transform="translate(4 54) scale(.9)">
+      <path d="M332 361Q333 355 341 355H438Q444 355 442 362L426 434H317Z" fill="url(#screen)" stroke="#45664c" stroke-width="2"/>
+      <path d="M307 434H430L415 441H321Z" fill="#163629"/>
+      <circle class="login-laptop-light" cx="382" cy="395" r="7" fill="#658963"/>
+    </g>
+  </g>
   <g fill="#b59a60"><rect x="521" y="452" width="73" height="16" rx="2"/><rect x="535" y="435" width="63" height="15" rx="2" fill="#799171"/></g>
 </svg>
       </div>

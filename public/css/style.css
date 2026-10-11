@@ -1888,3 +1888,11 @@ body.login-page { background-color: #233c30; }
   .login-page .login-illustration { max-width: min(100%, max(380px, calc((100svh - 230px) * 1.4)) ); margin-inline: auto; }
   .login-page .site-footer { margin-top: 8px; padding-block: 18px; }
 }
+
+/* Compact only the mobile illustration area; retain readable sign-in controls. */
+@media (max-width: 900px) {
+  .login-page .login-hero-shell { padding-top: 20px; padding-bottom: 12px; }
+  .login-page .login-illustration { width: min(100%, 300px, 38svh); margin: 0 auto; }
+  .login-page .site-footer { padding-top: 14px; padding-bottom: 16px; }
+  .login-page .site-footer-inner { gap: 8px; }
+}
