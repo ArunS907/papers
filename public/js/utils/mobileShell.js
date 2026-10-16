@@ -80,6 +80,86 @@
   close.addEventListener('click', () => account.close());
   account.addEventListener('click', event => { if (event.target === account) account.close(); });
 
+  // Home header reuses the authenticated name/avatar already loaded by dashboard.js.
+  if (page === 'dashboard.html') {
+    const header = document.querySelector('.masthead-inner');
+    const brand = document.querySelector('.masthead-brand');
+    brand.append(make('span', 'mobile-home-subtitle', 'Your research library'));
+    const actions = make('div', 'mobile-home-actions');
+    const bell = make('button', 'mobile-home-bell');
+    bell.type = 'button';
+    bell.setAttribute('aria-label', 'Reminders');
+    bell.setAttribute('aria-haspopup', 'dialog');
+    bell.setAttribute('aria-controls', 'mobile-reminders');
+    bell.setAttribute('aria-expanded', 'false');
+    const bellIcon = make('i', 'ti ti-bell');
+    bellIcon.setAttribute('aria-hidden', 'true');
+    bell.append(bellIcon);
+    const avatar = make('button', 'mobile-home-avatar');
+    avatar.type = 'button';
+    avatar.setAttribute('aria-label', 'Open account');
+    avatar.setAttribute('aria-haspopup', 'dialog');
+    avatar.setAttribute('aria-controls', 'mobile-account');
+    avatar.setAttribute('aria-expanded', 'false');
+    const initials = make('span', 'mobile-home-initials', 'R');
+    initials.setAttribute('aria-hidden', 'true');
+    const image = make('img', 'mobile-home-photo');
+    image.alt = '';
+    image.referrerPolicy = 'no-referrer';
+    image.hidden = true;
+    image.addEventListener('load', () => { image.hidden = false; initials.hidden = true; });
+    image.addEventListener('error', () => { image.hidden = true; initials.hidden = false; });
+    avatar.append(initials, image);
+    avatar.addEventListener('click', () => {
+      accountButton.click();
+      avatar.setAttribute('aria-expanded', 'true');
+    });
+    account.addEventListener('close', () => avatar.setAttribute('aria-expanded', 'false'));
+    actions.append(bell, avatar);
+    header.append(actions);
+    const source = document.getElementById('user-avatar');
+    const user = document.getElementById('user-name');
+    const updateAvatar = () => {
+      const words = (document.querySelector('#user-name strong')?.textContent || '').trim().split(/\s+/).filter(Boolean);
+      initials.textContent = words.length ? (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase() : 'R';
+      let src = '';
+      try {
+        const url = new URL(source.getAttribute('src') || '');
+        if (['https:', 'http:'].includes(url.protocol) && !url.username && !url.password) src = url.href;
+      } catch (_) { /* Missing or malformed images use initials. */ }
+      if (image.getAttribute('src') !== src) {
+        image.hidden = true;
+        initials.hidden = false;
+        if (src) image.setAttribute('src', src);
+        else image.removeAttribute('src');
+      }
+    };
+    new MutationObserver(updateAvatar).observe(user, { childList: true, subtree: true, characterData: true });
+    new MutationObserver(updateAvatar).observe(source, { attributes: true, attributeFilter: ['src'] });
+    updateAvatar();
+
+    const reminders = make('dialog', 'mobile-home-reminders');
+    reminders.id = 'mobile-reminders';
+    reminders.setAttribute('aria-labelledby', 'mobile-reminders-title');
+    const dismiss = make('button', 'modal-close', '?');
+    dismiss.type = 'button';
+    dismiss.setAttribute('aria-label', 'Close reminders');
+    const title = make('h2', '', 'Reminders');
+    title.id = 'mobile-reminders-title';
+    reminders.append(dismiss, title, make('p', 'mobile-reminders-heading', 'Reminders are coming soon'),
+      make('p', '', "Soon you'll be able to schedule reading reminders for papers in your library."));
+    document.body.append(reminders);
+    bell.addEventListener('click', () => {
+      if (!mobile.matches) return;
+      reminders.showModal();
+      bell.setAttribute('aria-expanded', 'true');
+    });
+    dismiss.addEventListener('click', () => reminders.close());
+    reminders.addEventListener('click', event => { if (event.target === reminders) reminders.close(); });
+    reminders.addEventListener('close', () => bell.setAttribute('aria-expanded', 'false'));
+    mobile.addEventListener('change', () => { if (!mobile.matches && reminders.open) reminders.close(); });
+  }
+
   // Move the existing local search control, retaining its listeners and value.
   const search = document.querySelector('.nav-search');
   const searchHome = search?.parentNode;

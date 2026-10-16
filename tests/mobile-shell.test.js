@@ -35,7 +35,7 @@ function setup(page = 'dashboard.html', narrow = true, query = '') {
       active = this;
     }
     showModal() { this.open = true; }
-    close() { this.open = false; }
+    close() { this.open = false; this.events.close?.forEach(fn => fn()); }
     getClientRects() { return this.hidden ? [] : [{}]; }
     querySelectorAll(selector) {
       const all = this.children.flatMap(c => [c, ...c.querySelectorAll('*')]);
@@ -52,13 +52,14 @@ function setup(page = 'dashboard.html', narrow = true, query = '') {
   const heading = new Element(); heading.className = 'dash-section-head'; main.append(heading);
   main.append(get('add-category-btn'), get('category-list'));
   const search = new Element(); search.className = 'nav-search'; header.append(search, new Element());
+  const brand = new Element(); brand.className = 'masthead-brand'; header.append(brand);
   const user = get('user-name'); user.textContent = '<img src=x> Reader';
   const dialogs = ['add-choice-modal', 'academic-search-modal'].map(id => { const d = get(id); d.id = id; d.hidden = true; return d; });
   const media = { matches: narrow, addEventListener: (_, fn) => mediaListeners.push(fn) };
   const events = {};
   const document = {
     body, createElement: tag => new Element(tag), getElementById: get,
-    querySelector: selector => ({ main, '.masthead': header, '.nav-search': search, '#user-name strong': user })[selector],
+    querySelector: selector => ({ main, '.masthead': header, '.masthead-inner': header, '.masthead-brand': brand, '.nav-search': search, '#user-name strong': user })[selector],
     querySelectorAll: selector => selector === '.modal-backdrop' ? dialogs : [],
     addEventListener: (event, fn) => { events[event] = fn; }, get activeElement() { return active; }
   };
@@ -188,4 +189,58 @@ test('category and details dialogs restore their opener after clearing inert, wi
     dialog.hidden = true; f.notify(dialog);
     assert.equal(f.active, f.get(page === 'manage-categories.html' ? 'add-category-btn' : 'delete-btn'));
   }
+});
+
+
+test('dashboard mobile header opens existing Account and dismissible Reminders without backend requests', () => {
+  const f = setup();
+  const actions = f.header.querySelector('.mobile-home-actions');
+  const [bell, avatar] = actions.children;
+  assert.equal(bell.getAttribute('aria-label'), 'Reminders');
+  assert.equal(avatar.getAttribute('aria-label'), 'Open account');
+  avatar.click();
+  assert.equal(f.account.open, true);
+  assert.equal(avatar.getAttribute('aria-expanded'), 'true');
+  f.account.close();
+  assert.equal(avatar.getAttribute('aria-expanded'), 'false');
+  const reminders = f.body.children.find(c => c.id === 'mobile-reminders');
+  bell.click();
+  assert.equal(reminders.open, true);
+  assert.match(reminders.textContent, /Reminders are coming soon/);
+  assert.match(reminders.textContent, /schedule reading reminders/);
+  reminders.children[0].click();
+  assert.equal(reminders.open, false);
+  assert.equal(bell.getAttribute('aria-expanded'), 'false');
+  bell.click();
+  f.resize(false);
+  assert.equal(reminders.open, false);
+  bell.click();
+  assert.equal(reminders.open, false);
+  assert.equal(setup('library.html').header.querySelector('.mobile-home-actions'), null);
+});
+
+test('dashboard avatar uses existing authenticated image with safe initials and load-error fallback', () => {
+  const f = setup();
+  const avatar = f.header.querySelector('.mobile-home-actions').children[1];
+  const [initials, image] = avatar.children;
+  f.user.textContent = 'Ada Lovelace';
+  f.notify(f.user);
+  assert.equal(initials.textContent, 'AL');
+  assert.equal(image.hidden, true);
+  const source = f.get('user-avatar');
+  source.setAttribute('src', 'https://lh3.googleusercontent.com/avatar');
+  f.notify(source);
+  assert.equal(image.getAttribute('src'), 'https://lh3.googleusercontent.com/avatar');
+  image.events.load[0]();
+  assert.equal(image.hidden, false);
+  assert.equal(initials.hidden, true);
+  image.events.error[0]();
+  assert.equal(image.hidden, true);
+  assert.equal(initials.hidden, false);
+  source.setAttribute('src', 'javascript:alert(1)');
+  f.notify(source);
+  assert.equal(image.getAttribute('src'), null);
+  f.user.textContent = '';
+  f.notify(f.user);
+  assert.equal(initials.textContent, 'R');
 });
