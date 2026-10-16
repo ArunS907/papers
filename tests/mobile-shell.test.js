@@ -200,7 +200,7 @@ test('category and details dialogs restore their opener after clearing inert, wi
 });
 
 
-test('dashboard mobile header opens existing Account and dismissible Reminders without backend requests', () => {
+test('Dashboard Account and shared Reminders controls open and close correctly', () => {
   const f = setup();
   const actions = f.header.querySelector('.mobile-home-actions');
   const [bell, avatar] = actions.children;
@@ -221,9 +221,10 @@ test('dashboard mobile header opens existing Account and dismissible Reminders w
   assert.equal(bell.getAttribute('aria-expanded'), 'false');
   bell.click();
   f.resize(false);
+  assert.equal(reminders.open, true);
+  reminders.children[0].click();
   assert.equal(reminders.open, false);
-  bell.click();
-  assert.equal(reminders.open, false);
+  assert.equal(f.active, f.header.querySelector('.desktop-reminders-bell'));
   assert.equal(setup('library.html').header.querySelector('.mobile-home-actions'), null);
 });
 
@@ -510,4 +511,54 @@ test('existing header Sign out handlers retain the shared logout flow and redire
     allowed = true;
     await click(); assert.equal(calls, 2); assert.equal(window.location.href, page === 'dashboard' ? '/' : 'index.html');
   }
+});
+
+
+test('Dashboard mobile branding omits the tagline while preserving login and contextual greeting copy', () => {
+  const f = setup();
+  const brand = f.header.querySelector('.masthead-brand');
+  assert.equal(brand.querySelector('.mobile-home-subtitle'), null);
+  assert.match(f.main.querySelector('.mobile-greeting').textContent, /Keep building your research library\./);
+  const dashboard = fs.readFileSync(path.join(__dirname, '../public/dashboard.html'), 'utf8');
+  assert.match(dashboard, /<h1>CogniShelf<\/h1>/);
+  const login = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  assert.ok(login.includes("A quiet shelf for what you're learning"));
+});
+
+for (const narrow of [false, true]) test(`${narrow ? 'mobile' : 'desktop'} bell opens the same Reminders content without API calls or notification permissions`, () => {
+  const f = setup('dashboard.html', narrow);
+  f.context.fetch = () => { assert.fail('Reminders must not make API requests'); };
+  f.context.csrfFetch = () => { assert.fail('Reminders must not write'); };
+  const mobileBell = f.header.querySelector('.mobile-home-actions').children[0];
+  const desktopBell = f.header.querySelector('.desktop-reminders-bell');
+  const desktopAvatar = f.header.querySelector('.desktop-profile-trigger');
+  assert.equal(desktopBell.nextSibling, desktopAvatar);
+  assert.equal(desktopBell.getAttribute('aria-label'), 'Reminders');
+  assert.equal(desktopBell.getAttribute('aria-haspopup'), 'dialog');
+  assert.equal(desktopBell.title, 'Reminders');
+  assert.equal(desktopBell.getAttribute('aria-controls'), mobileBell.getAttribute('aria-controls'));
+  const dialogs = f.body.children.filter(c => c.id === 'mobile-reminders');
+  assert.equal(dialogs.length, 1);
+  const reminders = dialogs[0];
+  assert.equal(reminders.tagName, 'dialog');
+  assert.equal(reminders.getAttribute('aria-labelledby'), 'mobile-reminders-title');
+  const bell = narrow ? mobileBell : desktopBell;
+  bell.focus(); bell.click();
+  assert.equal(reminders.open, true);
+  assert.equal(f.active, reminders.children[0]);
+  assert.equal(bell.getAttribute('aria-expanded'), 'true');
+  assert.equal(reminders.children[1].textContent, 'Reminders');
+  assert.equal(reminders.children[2].textContent, 'Reminders are coming soon');
+  assert.equal(reminders.children[3].textContent, "Soon you'll be able to schedule reading reminders for papers in your library.");
+  reminders.events.click[0]({ target: reminders.children[3] });
+  assert.equal(reminders.open, true);
+  reminders.events.click[0]({ target: reminders });
+  assert.equal(reminders.open, false);
+  assert.equal(f.active, bell);
+  assert.equal(desktopBell.getAttribute('aria-expanded'), 'false');
+  assert.equal(mobileBell.getAttribute('aria-expanded'), 'false');
+  bell.click();
+  reminders.close(); // Native dialog close event also covers Escape dismissal.
+  assert.equal(f.active, bell);
+  assert.equal(setup('library.html', narrow).header.querySelector('.desktop-reminders-bell'), null);
 });

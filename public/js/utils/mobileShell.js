@@ -100,17 +100,23 @@
   if (page === 'dashboard.html') {
     const header = document.querySelector('.masthead-inner');
     const brand = document.querySelector('.masthead-brand');
-    brand.append(make('span', 'mobile-home-subtitle', 'Your research library'));
     const actions = make('div', 'mobile-home-actions');
-    const bell = make('button', 'mobile-home-bell');
-    bell.type = 'button';
-    bell.setAttribute('aria-label', 'Reminders');
-    bell.setAttribute('aria-haspopup', 'dialog');
-    bell.setAttribute('aria-controls', 'mobile-reminders');
-    bell.setAttribute('aria-expanded', 'false');
-    const bellIcon = make('i', 'ti ti-bell');
-    bellIcon.setAttribute('aria-hidden', 'true');
-    bell.append(bellIcon);
+    const reminderButton = className => {
+      const button = make('button', className);
+      button.type = 'button';
+      button.title = 'Reminders';
+      button.setAttribute('aria-label', 'Reminders');
+      button.setAttribute('aria-haspopup', 'dialog');
+      button.setAttribute('aria-controls', 'mobile-reminders');
+      button.setAttribute('aria-expanded', 'false');
+      const icon = make('i', 'ti ti-bell');
+      icon.setAttribute('aria-hidden', 'true');
+      button.append(icon);
+      return button;
+    };
+    const bell = reminderButton('mobile-home-bell');
+    const desktopBell = reminderButton('desktop-reminders-bell');
+    desktopAvatar.parentNode.insertBefore(desktopBell, desktopAvatar);
     const avatar = make('button', 'mobile-home-avatar');
     avatar.type = 'button';
     avatar.setAttribute('aria-label', 'Open account');
@@ -136,7 +142,7 @@
     const reminders = make('dialog', 'mobile-home-reminders');
     reminders.id = 'mobile-reminders';
     reminders.setAttribute('aria-labelledby', 'mobile-reminders-title');
-    const dismiss = make('button', 'modal-close', '?');
+    const dismiss = make('button', 'modal-close', '\u00d7');
     dismiss.type = 'button';
     dismiss.setAttribute('aria-label', 'Close reminders');
     const title = make('h2', '', 'Reminders');
@@ -144,15 +150,21 @@
     reminders.append(dismiss, title, make('p', 'mobile-reminders-heading', 'Reminders are coming soon'),
       make('p', '', "Soon you'll be able to schedule reading reminders for papers in your library."));
     document.body.append(reminders);
-    bell.addEventListener('click', () => {
-      if (!mobile.matches) return;
+    const openReminders = () => {
       reminders.showModal();
       bell.setAttribute('aria-expanded', 'true');
-    });
+      desktopBell.setAttribute('aria-expanded', 'true');
+      dismiss.focus();
+    };
+    bell.addEventListener('click', openReminders);
+    desktopBell.addEventListener('click', openReminders);
     dismiss.addEventListener('click', () => reminders.close());
     reminders.addEventListener('click', event => { if (event.target === reminders) reminders.close(); });
-    reminders.addEventListener('close', () => bell.setAttribute('aria-expanded', 'false'));
-    mobile.addEventListener('change', () => { if (!mobile.matches && reminders.open) reminders.close(); });
+    reminders.addEventListener('close', () => {
+      bell.setAttribute('aria-expanded', 'false');
+      desktopBell.setAttribute('aria-expanded', 'false');
+      (mobile.matches ? bell : desktopBell).focus();
+    });
   }
 
   // Move the existing local search control, retaining its listeners and value.

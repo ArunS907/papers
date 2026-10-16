@@ -1898,15 +1898,14 @@ body.login-page { background-color: #233c30; }
 }
 
 /* Dashboard-only mobile header. Desktop keeps its existing masthead. */
-.mobile-home-actions, .mobile-home-subtitle { display: none; }
+.mobile-home-actions { display: none; }
 @media (max-width: 600px) {
   .mobile-app[data-mobile-page="dashboard"] .masthead-inner { justify-content: space-between; }
   .mobile-app[data-mobile-page="dashboard"] .masthead-brand {
-    display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 8px; row-gap: 0; min-width: 0;
+    display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 8px; row-gap: 0; min-width: 0; flex-shrink: 1;
   }
-  .mobile-app[data-mobile-page="dashboard"] .brand-mark { grid-row: 1 / 3; align-self: center; }
-  .mobile-app[data-mobile-page="dashboard"] .masthead-brand h1 { margin: 0; line-height: 1.25; }
-  .mobile-home-subtitle { display: block; grid-column: 2; font-size: .68rem; line-height: 1.4; color: var(--paper); opacity: .7; white-space: nowrap; }
+  .mobile-app[data-mobile-page="dashboard"] .brand-mark { grid-row: 1; align-self: center; width: 32px; height: 34px; }
+  .mobile-app[data-mobile-page="dashboard"] .masthead-brand h1 { margin: 0; font-size: 25px; line-height: 1.25; white-space: nowrap; }
   .mobile-home-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .mobile-home-actions button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid transparent; background: transparent; color: var(--paper); cursor: pointer; border-radius: 50%; }
   .mobile-home-bell { font-size: 1.4rem; }
@@ -1983,4 +1982,31 @@ body.login-page { background-color: #233c30; }
   .masthead #settings-dropdown .popover-item i { color: var(--ink-soft); font-size: 1.15rem; }
   .masthead #settings-dropdown .popover-item:hover,
   .masthead #settings-dropdown .popover-item:focus-visible { background: rgba(173,138,78,.12); }
+}
+
+/* One Reminders dialog; compact desktop card and existing mobile sheet. */
+.desktop-reminders-bell { display: none; }
+@media (min-width: 601px) {
+  .desktop-reminders-bell {
+    display: inline-grid; place-items: center; width: 38px; height: 38px; flex: 0 0 38px;
+    padding: 0; border: 1px solid transparent; border-radius: 50%;
+    background: transparent; color: var(--paper); font-size: 1.25rem; cursor: pointer;
+  }
+  .desktop-reminders-bell:hover, .desktop-reminders-bell:focus-visible {
+    background: rgba(241,234,214,.08); border-color: rgba(173,138,78,.5);
+  }
+  .mobile-home-reminders {
+    width: min(400px, calc(100% - 48px)); max-height: calc(100dvh - 48px); height: fit-content;
+    margin: auto; inset: 0; padding: 28px; overflow-y: auto;
+    border: 1px solid var(--paper-line); border-radius: 16px;
+    background: var(--paper); color: var(--ink); box-shadow: 0 24px 48px rgba(0,0,0,.25);
+  }
+  .mobile-home-reminders::backdrop { background: rgba(12,25,18,.7); }
+  .mobile-home-reminders h2 { margin: 0 36px 24px 0; font-size: 1.5rem; }
+  .mobile-home-reminders p { font-size: .95rem; line-height: 1.5; }
+  .mobile-home-reminders > .modal-close { width: 36px; height: 36px; cursor: pointer; }
+  .mobile-reminders-heading { font-weight: 600; }
+}
+@media (max-width: 359px) {
+  .mobile-app[data-mobile-page="dashboard"] .masthead-brand h1 { font-size: 24px; }
 }
