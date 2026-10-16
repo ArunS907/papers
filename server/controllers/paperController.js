@@ -257,11 +257,9 @@ exports.updatePaper = async (req, res) => {
 
 exports.deletePaper = async (req, res) => {
   try {
-    const entry = await UserPaper.findOneAndDelete({
-      _id: req.params.id,
-      userId: req.user._id
-    });
-    if (!entry) {
+    const { removeLibraryPaper } = require('../services/reminderCleanup');
+    const removed = await removeLibraryPaper(req.user._id, req.params.id);
+    if (!removed) {
       return res.status(404).json({ error: 'Paper not found in your library.' });
     }
     res.json({ message: 'Removed from your library.' });

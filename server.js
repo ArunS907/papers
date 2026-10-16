@@ -38,6 +38,7 @@ async function start() {
   // Routes — all registered before app.listen()
   app.use('/api/auth', require('./server/routes/authRoutes'));
   app.use('/api/papers', require('./server/routes/paperRoutes'));
+  app.use('/api/reminders', require('./server/routes/reminderRoutes'));
   app.use('/api/categories', require('./server/routes/categoryRoutes'));
 
   // Health check

@@ -119,7 +119,10 @@
       button.setAttribute('aria-expanded', 'false');
       const icon = make('i', 'ti ti-bell');
       icon.setAttribute('aria-hidden', 'true');
-      button.append(icon);
+      const badge = make('span', 'reminders-badge');
+      badge.hidden = true;
+      badge.setAttribute('aria-hidden', 'true');
+      button.append(icon, badge);
       return button;
     };
     const bell = reminderButton('mobile-home-bell');
@@ -155,14 +158,15 @@
     dismiss.setAttribute('aria-label', 'Close reminders');
     const title = make('h2', '', 'Reminders');
     title.id = 'mobile-reminders-title';
-    reminders.append(dismiss, title, make('p', 'mobile-reminders-heading', 'Reminders are coming soon'),
-      make('p', '', "Soon you'll be able to schedule reading reminders for papers in your library."));
+    const reminderContent = make('div', 'reminders-content');
+    reminders.append(dismiss, title, reminderContent);
     document.body.append(reminders);
     const openReminders = () => {
       reminders.showModal();
       bell.setAttribute('aria-expanded', 'true');
       desktopBell.setAttribute('aria-expanded', 'true');
       dismiss.focus();
+      reminders.onOpen?.();
     };
     bell.addEventListener('click', openReminders);
     desktopBell.addEventListener('click', openReminders);

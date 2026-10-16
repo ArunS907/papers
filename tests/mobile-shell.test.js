@@ -223,8 +223,8 @@ test('Dashboard Account and shared Reminders controls open and close correctly',
   const reminders = f.body.children.find(c => c.id === 'mobile-reminders');
   bell.click();
   assert.equal(reminders.open, true);
-  assert.match(reminders.textContent, /Reminders are coming soon/);
-  assert.match(reminders.textContent, /schedule reading reminders/);
+  assert.equal(reminders.children[2].className, 'reminders-content');
+  assert.doesNotMatch(reminders.textContent, /coming soon/);
   reminders.children[0].click();
   assert.equal(reminders.open, false);
   assert.equal(bell.getAttribute('aria-expanded'), 'false');
@@ -534,10 +534,8 @@ test('Dashboard mobile branding omits the tagline while preserving login and con
   assert.ok(login.includes("A quiet shelf for what you're learning"));
 });
 
-for (const narrow of [false, true]) test(`${narrow ? 'mobile' : 'desktop'} bell opens the same Reminders content without API calls or notification permissions`, () => {
+for (const narrow of [false, true]) test(`${narrow ? 'mobile' : 'desktop'} bell opens the shared Reminders dialog and asks the feature module to refresh`, () => {
   const f = setup('dashboard.html', narrow);
-  f.context.fetch = () => { assert.fail('Reminders must not make API requests'); };
-  f.context.csrfFetch = () => { assert.fail('Reminders must not write'); };
   const mobileBell = f.header.querySelector('.mobile-home-actions').children[0];
   const desktopBell = f.header.querySelector('.desktop-reminders-bell');
   const desktopAvatar = f.header.querySelector('.desktop-profile-trigger');
@@ -551,15 +549,19 @@ for (const narrow of [false, true]) test(`${narrow ? 'mobile' : 'desktop'} bell 
   const reminders = dialogs[0];
   assert.equal(reminders.tagName, 'dialog');
   assert.equal(reminders.getAttribute('aria-labelledby'), 'mobile-reminders-title');
+  let opens = 0;
+  reminders.onOpen = () => { opens++; };
   const bell = narrow ? mobileBell : desktopBell;
   bell.focus(); bell.click();
   assert.equal(reminders.open, true);
   assert.equal(f.active, reminders.children[0]);
   assert.equal(bell.getAttribute('aria-expanded'), 'true');
   assert.equal(reminders.children[1].textContent, 'Reminders');
-  assert.equal(reminders.children[2].textContent, 'Reminders are coming soon');
-  assert.equal(reminders.children[3].textContent, "Soon you'll be able to schedule reading reminders for papers in your library.");
-  reminders.events.click[0]({ target: reminders.children[3] });
+  assert.equal(reminders.children[2].className, 'reminders-content');
+  assert.equal(opens, 1);
+  assert.equal(mobileBell.children[1].hidden, true);
+  assert.equal(desktopBell.children[1].hidden, true);
+  reminders.events.click[0]({ target: reminders.children[2] });
   assert.equal(reminders.open, true);
   reminders.events.click[0]({ target: reminders });
   assert.equal(reminders.open, false);
