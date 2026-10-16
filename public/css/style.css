@@ -1897,6 +1897,92 @@ body.login-page { background-color: #233c30; }
   .login-page .site-footer-inner { gap: 8px; }
 }
 
+.login-page .login-desktop-signup,
+.login-page .login-desktop-legal { display: none; }
+
+@media (min-width: 1024px) {
+  body.login-page {
+    display: grid;
+    grid-template-columns: minmax(0, 55%) minmax(0, 45%);
+    grid-template-rows: 1fr auto;
+    background: linear-gradient(to right, #233c30 55%, #f5efdf 55%);
+  }
+  .login-page .login-hero-shell {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    grid-template-columns: minmax(0, 55%) minmax(0, 45%);
+    width: 100%;
+    max-width: none;
+    gap: 0;
+    padding: 24px 0 0;
+  }
+  .login-page .login-intro {
+    width: min(100%, 760px);
+    margin-inline: auto;
+    padding-inline: clamp(24px, 4vw, 64px);
+  }
+  .login-page .login-card-wrap { display: grid; place-items: center; }
+  .login-page .login-card {
+    width: min(100%, 640px);
+    padding: 28px clamp(28px, 3.2vw, 52px);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .login-page .login-card .eyebrow { font-size: 22px; margin-bottom: 8px; }
+  .login-page .login-card h2 { font-size: clamp(38px, 2.8vw, 44px); font-weight: 500; margin-bottom: 16px; }
+  .login-page .login-card .tagline { font-size: 17px; line-height: 1.5; margin-bottom: 26px; }
+  .login-page .google-signin-btn {
+    width: min(100%, 550px);
+    margin-inline: auto;
+    min-height: 60px;
+    border-radius: 16px;
+    background: #80603b;
+    font-size: 18px;
+    box-shadow: 0 8px 18px rgba(61, 45, 27, .15);
+    transition: background-color 180ms ease, box-shadow 180ms ease, transform 100ms ease;
+  }
+  .login-page .google-signin-btn:not(:disabled):hover { background: #725332; }
+  .login-page .google-signin-btn:focus-visible { outline: 3px solid #b9975e; outline-offset: 3px; }
+  .login-page .google-signin-btn:not(:disabled):active { background: #684b2d; transform: translateY(1px) scale(.995); }
+  .login-page .signup-note { display: none; }
+  .login-page .login-desktop-signup,
+  .login-page .login-desktop-legal {
+    display: block;
+    color: var(--ink-soft);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .login-page .login-desktop-signup { margin: 24px auto 0; }
+  .login-page .login-desktop-legal {
+    margin: 24px auto 0;
+    padding-top: 18px;
+    font-size: 14px;
+    border-top: 1px solid var(--paper-line);
+  }
+  .login-page .login-desktop-legal a { color: #735536; text-decoration: underline; text-underline-offset: 3px; }
+  .login-page .site-footer {
+    grid-column: 2;
+    grid-row: 2;
+    width: 100%;
+    margin: 0;
+    padding: 0 24px 28px;
+    border: 0;
+  }
+  .login-page .site-footer-inner { flex-direction: column; justify-content: center; gap: 12px; }
+  .login-page .footer-links { order: 0; justify-content: center; flex-wrap: wrap; gap: 20px; }
+  .login-page .footer-copy { order: 1; }
+  .login-page .footer-links a { color: var(--ink-soft); font-size: 14px; }
+  .login-page .footer-copy { color: var(--ink-soft); font-size: 13px; }
+  .login-page .footer-links a:hover { color: var(--ink); }
+}
+@media (min-width: 1024px) and (min-height: 850px) {
+  .login-page .site-footer { transform: translateY(-90px); }
+}
+@media (min-width: 1024px) and (min-height: 1000px) {
+  .login-page .site-footer { transform: translateY(-150px); }
+}
+
 /* Dashboard-only mobile header. Desktop keeps its existing masthead. */
 .mobile-home-actions { display: none; }
 @media (max-width: 600px) {
