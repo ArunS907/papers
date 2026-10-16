@@ -2010,3 +2010,157 @@ body.login-page { background-color: #233c30; }
 @media (max-width: 359px) {
   .mobile-app[data-mobile-page="dashboard"] .masthead-brand h1 { font-size: 24px; }
 }
+
+/* The existing academic-search dialog becomes a mobile screen. */
+.mobile-search-topbar, .mobile-search-clear-input, .mobile-search-submit-icon { display: none; }
+@media (max-width: 600px) {
+  .mobile-app.mobile-search-open .mobile-bottom-nav { visibility: visible; }
+  .mobile-app #academic-search-modal { bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom)); }
+  .mobile-app #academic-search-modal .modal-panel {
+    background: var(--bg); color: var(--paper); box-shadow: none;
+    padding: 16px 20px 28px; max-height: 100%;
+  }
+  .mobile-app #academic-search-modal .modal-close,
+  .mobile-app #academic-search-modal .eyebrow,
+  .mobile-app #academic-search-title { display: none; }
+  .mobile-app .mobile-search-topbar { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-bottom: 20px; font: 600 23px/1.2 'Lora', serif; }
+  .mobile-app .mobile-search-back {
+    display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px;
+    padding: 0; border: 0; border-radius: 10px; background: transparent;
+    color: var(--paper); font: 24px/1 'IBM Plex Sans', sans-serif; cursor: pointer;
+  }
+  .mobile-app .mobile-search-back:hover { background: rgba(241,234,214,.08); }
+  .mobile-app #academic-search-form { display: block !important; position: relative; margin: 0 0 26px !important; }
+  .mobile-app #academic-search-input {
+    display: block; width: 100%; height: 54px; min-width: 0; flex-basis: auto !important;
+    padding: 10px 48px; border: 1px solid var(--paper-line); border-radius: 12px;
+    background: var(--paper); color: var(--ink); font-size: 16px;
+  }
+  .mobile-app #academic-search-input::placeholder { color: var(--ink-soft); opacity: .85; }
+  .mobile-app #academic-search-form > button[type="submit"] {
+    position: absolute; top: 5px; left: 4px; display: grid; place-items: center;
+    width: 44px; height: 44px; min-height: 44px; padding: 0 !important;
+    border: 0; border-radius: 9px; background: transparent; color: var(--ink); font-size: 21px;
+  }
+  .mobile-app #academic-search-form > button[type="submit"]:hover { background: rgba(29,42,34,.08); color: var(--ink); }
+  .mobile-app .mobile-search-submit-icon { display: block; }
+  .mobile-app .desktop-search-submit-text { display: none; }
+  .mobile-app #mobile-search-clear-input:not([hidden]) {
+    position: absolute; top: 5px; right: 4px; display: grid; place-items: center;
+    width: 44px; height: 44px; padding: 0; border: 0; border-radius: 9px;
+    background: transparent; color: var(--ink-soft); font-size: 18px; cursor: pointer;
+  }
+  .mobile-app #mobile-search-clear-input:hover { background: rgba(29,42,34,.08); }
+  .mobile-app .mobile-search-sources, .mobile-app .mobile-search-recent { display: block; }
+  .mobile-app .mobile-search-sources h3, .mobile-app .mobile-search-recent h3 {
+    margin: 0 0 12px; color: var(--paper); font: 600 16px/1.4 'IBM Plex Sans', sans-serif;
+  }
+  .mobile-app .mobile-search-provider-list { display: grid; gap: 8px; }
+  .mobile-app .mobile-search-provider {
+    display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+    width: 100%; min-height: 68px; padding: 10px 12px; text-align: left;
+    border: 1px solid rgba(241,234,214,.23); border-radius: 12px;
+    background: rgba(241,234,214,.07); color: var(--paper);
+    font: 500 15px/1.3 'IBM Plex Sans', sans-serif;
+  }
+  .mobile-app .mobile-search-provider:disabled { opacity: 1; cursor: default; }
+  .mobile-app .mobile-search-provider-active { border-color: rgba(173,138,78,.8); background: rgba(241,234,214,.13); cursor: pointer; }
+  .mobile-app .mobile-search-provider-active:hover { background: rgba(241,234,214,.2); }
+  .mobile-app .mobile-search-provider-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9px; background: rgba(241,234,214,.11); color: var(--paper); font-size: 21px; }
+  .mobile-app .mobile-search-provider-active .mobile-search-provider-icon { color: var(--brass); }
+  .mobile-app .mobile-search-provider-name { min-width: 0; }
+  .mobile-app .mobile-search-provider-status { justify-self: end; padding: 5px 8px; border: 1px solid rgba(241,234,214,.16); border-radius: 999px; color: rgba(241,234,214,.74); font-size: 11px; white-space: nowrap; }
+  .mobile-app .mobile-search-provider-active .mobile-search-provider-status { border-color: rgba(173,138,78,.65); color: var(--paper); }
+  .mobile-app .mobile-search-recent { margin-top: 28px; }
+  .mobile-app .mobile-search-recent-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .mobile-app .mobile-search-recent-head h3 { margin: 0; }
+  .mobile-app #mobile-search-clear-recent { min-width: 44px; min-height: 44px; padding: 6px 8px; border: 0; background: transparent; color: var(--paper); font: 500 13px 'IBM Plex Sans', sans-serif; cursor: pointer; }
+  .mobile-app #mobile-search-clear-recent:hover { color: var(--brass); }
+  .mobile-app .mobile-search-recent-row {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px;
+    padding: 10px 0; border: 0; border-bottom: 1px solid rgba(241,234,214,.16);
+    background: transparent; color: var(--paper); text-align: left;
+    font: 14px/1.4 'IBM Plex Sans', sans-serif; cursor: pointer;
+  }
+  .mobile-app .mobile-search-recent-row:hover { color: var(--brass); }
+  .mobile-app .mobile-search-recent-row i { flex: 0 0 22px; font-size: 19px; color: rgba(241,234,214,.7); }
+  .mobile-app .mobile-search-recent-row span { min-width: 0; overflow-wrap: anywhere; }
+  .mobile-app .mobile-search-recent-empty { margin: 8px 0 0; color: rgba(241,234,214,.7); font-size: 14px; }
+  .mobile-app #academic-search-modal .mobile-search-hint { color: rgba(241,234,214,.74); }
+  .mobile-app #academic-search-modal .search-status-note { color: var(--paper); }
+  .mobile-app #academic-search-modal .search-status-note.error { color: #f1b9ae; }
+  .mobile-app #academic-search-results { max-height: none; overflow: visible; }
+}
+@media (max-width: 359px) {
+  .mobile-app .mobile-search-provider { grid-template-columns: 40px minmax(0, 1fr); min-height: 74px; }
+  .mobile-app .mobile-search-provider-status { grid-column: 2; justify-self: start; }
+}
+@media (min-width: 601px) {
+  #academic-search-modal .modal-panel { max-width: 800px; padding: 30px 32px 32px; }
+  #academic-search-modal .eyebrow { display: none; }
+  #academic-search-modal h2 { font-size: 1.85rem; margin-bottom: 22px; padding: 0; border: 0; }
+  #academic-search-form { display: block !important; position: relative; margin: 0 0 28px !important; }
+  #academic-search-input {
+    display: block; width: 100%; height: 58px; min-width: 0;
+    padding: 0 54px; border-color: var(--paper-line); background: #fffaf0;
+  }
+  #academic-search-form > button[type="submit"] {
+    position: absolute; top: 7px; left: 6px; display: grid; place-items: center;
+    width: 44px; height: 44px; padding: 0 !important; border: 0; border-radius: 9px;
+    background: transparent; color: var(--ink); font-size: 21px;
+  }
+  #academic-search-form > button[type="submit"]:hover { background: rgba(29,42,34,.08); }
+  #academic-search-form .mobile-search-submit-icon { display: block; }
+  #academic-search-form .desktop-search-submit-text { display: none; }
+  #mobile-search-clear-input:not([hidden]) {
+    position: absolute; top: 7px; right: 6px; display: grid; place-items: center;
+    width: 44px; height: 44px; padding: 0; border: 0; border-radius: 9px;
+    background: transparent; color: var(--ink-soft); font-size: 18px; cursor: pointer;
+  }
+  #mobile-search-clear-input:hover { background: rgba(29,42,34,.08); }
+  .mobile-search-sources, .mobile-search-recent { display: block; }
+  .mobile-search-sources h3, .mobile-search-recent h3 {
+    margin: 0 0 12px; color: var(--ink); font: 600 16px/1.4 'IBM Plex Sans', sans-serif;
+  }
+  .mobile-search-provider-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .mobile-search-provider {
+    display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 10px;
+    min-width: 0; min-height: 108px; padding: 14px; text-align: left;
+    border: 1px solid var(--paper-line); border-radius: 12px;
+    background: rgba(255,255,255,.5); color: var(--ink);
+    font: 500 15px/1.3 'IBM Plex Sans', sans-serif;
+  }
+  .mobile-search-provider:disabled { cursor: default; }
+  .mobile-search-provider-active { border-color: var(--brass); background: #fffaf0; cursor: pointer; }
+  .mobile-search-provider-active:hover { background: #fffdf7; }
+  .mobile-search-provider-icon {
+    display: grid; place-items: center; width: 40px; height: 40px;
+    border-radius: 9px; background: rgba(29,42,34,.07); color: var(--ink); font-size: 21px;
+  }
+  .mobile-search-provider-active .mobile-search-provider-icon { color: var(--brass); }
+  .mobile-search-provider-name { min-width: 0; }
+  .mobile-search-provider-status {
+    grid-column: 1 / -1; justify-self: start; padding: 5px 9px;
+    border: 1px solid var(--paper-line); border-radius: 999px;
+    color: var(--ink-soft); font-size: 11px; white-space: nowrap;
+  }
+  .mobile-search-provider-active .mobile-search-provider-status { border-color: var(--brass); color: var(--ink); }
+  .mobile-search-recent { margin-top: 28px; }
+  .mobile-search-recent-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .mobile-search-recent-head h3 { margin: 0; }
+  #mobile-search-clear-recent {
+    min-width: 44px; min-height: 44px; padding: 6px 8px; border: 0;
+    background: transparent; color: var(--ink); font: 500 13px 'IBM Plex Sans', sans-serif; cursor: pointer;
+  }
+  #mobile-search-clear-recent:hover { color: var(--brass); }
+  .mobile-search-recent-row {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px;
+    padding: 10px 0; border: 0; border-bottom: 1px solid var(--paper-line);
+    background: transparent; color: var(--ink); text-align: left;
+    font: 14px/1.4 'IBM Plex Sans', sans-serif; cursor: pointer;
+  }
+  .mobile-search-recent-row:hover { color: var(--brass); }
+  .mobile-search-recent-row i { flex: 0 0 22px; font-size: 19px; color: var(--ink-soft); }
+  .mobile-search-recent-row span { min-width: 0; overflow-wrap: anywhere; }
+  .mobile-search-recent-empty { margin: 8px 0 0; color: var(--ink-soft); font-size: 14px; }
+}

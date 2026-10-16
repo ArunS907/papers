@@ -33,6 +33,14 @@
     if (page === 'dashboard.html' && ['Add', 'Search'].includes(label)) {
       link.addEventListener('click', event => {
         event.preventDefault();
+        const searchScreen = document.getElementById('academic-search-modal');
+        if (mobile.matches && !searchScreen.hidden) {
+          if (label === 'Search') {
+            document.getElementById('academic-search-input').focus();
+            return;
+          }
+          searchScreen.querySelector('[data-close-modal]').click();
+        }
         openDashboardFlow(label.toLowerCase());
       });
     }
@@ -246,14 +254,23 @@
   }, true);
   const updateDialog = () => {
     const visible = dialogs.find(dialog => !dialog.hidden);
+    const previous = activeDialog;
+    const searchScreen = visible?.id === 'academic-search-modal' && mobile.matches;
     document.body.classList.toggle('mobile-sheet-open', Boolean(visible));
+    document.body.classList.toggle('mobile-search-open', searchScreen);
+    if (page === 'dashboard.html') {
+      const searchModal = document.getElementById('academic-search-modal');
+      searchModal.setAttribute('aria-modal', String(!searchScreen));
+      searchModal.setAttribute('aria-labelledby', mobile.matches ? 'mobile-search-title' : 'academic-search-title');
+    }
     const restoreFocus = activeDialog && !visible && mobile.matches;
     activeDialog = visible;
     for (const background of [main, nav, document.querySelector('.masthead')]) {
-      background.inert = Boolean(visible && mobile.matches);
+      background.inert = Boolean(visible && mobile.matches && !(searchScreen && background === nav));
     }
     if (restoreFocus) {
-      const fallback = page === 'manage-categories.html' ? document.getElementById('add-category-btn')
+      const fallback = previous?.id === 'academic-search-modal' ? [...nav.querySelectorAll('a')].find(link => link.textContent === 'Search')
+        : page === 'manage-categories.html' ? document.getElementById('add-category-btn')
         : page === 'paper-details.html' ? document.getElementById('delete-btn') : nav.querySelector('.mobile-nav-add');
       const target = page !== 'dashboard.html' && dialogTrigger?.isConnected ? dialogTrigger : fallback;
       target?.focus();
@@ -271,12 +288,21 @@
   updateDialog();
   mobile.addEventListener('change', updateDialog);
   document.addEventListener('keydown', event => {
-    if (!mobile.matches || !activeDialog) return;
+    if (!mobile.matches || !activeDialog || account.open) return;
     if (event.key === 'Escape' && page === 'paper-details.html') activeDialog.querySelector('[data-close-modal]')?.click();
     if (event.key !== 'Tab') return;
     const controls = [...activeDialog.querySelectorAll('a[href], button, input, select, textarea, [tabindex="0"]')]
       .filter(el => !el.disabled && el.getClientRects().length);
     const first = controls[0], last = controls[controls.length - 1];
+    if (activeDialog.id === 'academic-search-modal') {
+      const navControls = [...nav.querySelectorAll('a, button')].filter(el => el.getClientRects().length);
+      const navFirst = navControls[0], navLast = navControls[navControls.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); navLast?.focus(); }
+      else if (event.shiftKey && document.activeElement === navFirst) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); navFirst?.focus(); }
+      else if (!event.shiftKey && document.activeElement === navLast) { event.preventDefault(); first?.focus(); }
+      return;
+    }
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
   });

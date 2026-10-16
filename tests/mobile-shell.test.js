@@ -42,6 +42,7 @@ function setup(page = 'dashboard.html', narrow = true, query = '') {
       if (selector === '*') return all;
       if (selector === '.paper-card') return all.filter(c => c.className === 'paper-card');
       if (selector === 'a') return all.filter(c => c.tagName === 'a');
+      if (selector === 'a, button') return all.filter(c => ['a', 'button'].includes(c.tagName));
       if (selector.includes('button,')) return all.filter(c => ['button', 'input', 'a'].includes(c.tagName));
       return all.filter(c => c.className === selector.slice(1));
     }
@@ -132,20 +133,28 @@ test('moving local search preserves the same control and restores desktop positi
     'Returning to mobile keeps the paper count between the heading and search');
 });
 
-test('mobile sheets isolate background, update navigation, trap focus, and restore desktop interactivity', () => {
+test('mobile Search keeps navigation usable, traps focus across it, and restores desktop interactivity', () => {
   const f = setup();
   const dialog = f.dialogs[1];
   const first = new f.Element('button'), last = new f.Element('input');
   dialog.append(first, last); dialog.hidden = false; f.notify(dialog);
   assert.equal(f.main.inert, true);
+  assert.equal(f.nav.inert, false);
+  assert.equal(dialog.getAttribute('aria-modal'), 'false');
+  assert.equal(dialog.getAttribute('aria-labelledby'), 'mobile-search-title');
   assert.equal(f.nav.children.find(c => c.textContent === 'Search').attrs['aria-current'], 'page');
   last.focus(); let prevented = false;
   f.events.keydown({ key: 'Tab', preventDefault() { prevented = true; } });
-  assert.equal(prevented, true); assert.equal(f.active, first);
+  assert.equal(prevented, true); assert.equal(f.active, f.nav.children[0]);
+  f.nav.children.at(-1).focus();
+  f.events.keydown({ key: 'Tab', preventDefault() {} });
+  assert.equal(f.active, first);
   f.resize(false); assert.equal(f.main.inert, false);
+  assert.equal(dialog.getAttribute('aria-modal'), 'true');
+  assert.equal(dialog.getAttribute('aria-labelledby'), 'academic-search-title');
   f.resize(true); dialog.hidden = true; f.notify(dialog);
   assert.equal(f.main.inert, false);
-  assert.equal(f.active, f.nav.children.find(c => c.textContent === 'Add'));
+  assert.equal(f.active, f.nav.children.find(c => c.textContent === 'Search'));
 });
 
 test('visible paper counts update after filtering without requests or exposing metadata', () => {

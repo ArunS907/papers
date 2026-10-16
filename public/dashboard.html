@@ -211,13 +211,47 @@
   <div class="modal-backdrop" id="academic-search-modal" role="dialog" aria-modal="true" aria-labelledby="academic-search-title" hidden>
     <div class="modal-panel">
       <button class="modal-close" data-close-modal aria-label="Close">×</button>
+      <div class="mobile-search-topbar">
+        <button type="button" class="mobile-search-back" data-close-modal aria-label="Back"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
+        <span id="mobile-search-title" role="heading" aria-level="2">Search Papers</span>
+      </div>
       <p class="eyebrow">Search academic databases</p>
-      <h2 id="academic-search-title"><span class="desktop-search-title">Find a paper</span><span class="mobile-search-title">Search Papers</span></h2>
+      <h2 id="academic-search-title"><span class="desktop-search-title">Search Papers</span><span class="mobile-search-title">Search Papers</span></h2>
 
       <form id="academic-search-form" style="display:flex; gap:0.5rem; margin-bottom:0.25rem;">
-        <input type="text" class="form-control" id="academic-search-input" placeholder="Search by title, author, or topic…" required style="flex:1;">
-        <button type="submit" class="btn-brass" style="flex-shrink:0; padding:0.6rem 1rem;">Search</button>
+        <input type="text" class="form-control" id="academic-search-input" aria-label="Search papers by title, author, or topic" placeholder="Search by title, author, or topic…" required style="flex:1;">
+        <button type="submit" class="btn-brass" aria-label="Search" style="flex-shrink:0; padding:0.6rem 1rem;"><i class="ti ti-search mobile-search-submit-icon" aria-hidden="true"></i><span class="desktop-search-submit-text">Search</span></button>
+        <button type="button" class="mobile-search-clear-input" id="mobile-search-clear-input" aria-label="Clear search" hidden><i class="ti ti-x" aria-hidden="true"></i></button>
       </form>
+
+      <section class="mobile-search-sources" aria-labelledby="mobile-search-sources-title">
+        <h3 id="mobile-search-sources-title">Search academic sources</h3>
+        <div class="mobile-search-provider-list">
+          <button type="button" class="mobile-search-provider" disabled aria-disabled="true">
+            <span class="mobile-search-provider-icon"><i class="ti ti-books" aria-hidden="true"></i></span>
+            <span class="mobile-search-provider-name">Semantic Scholar</span>
+            <span class="mobile-search-provider-status">Coming soon</span>
+          </button>
+          <button type="button" class="mobile-search-provider mobile-search-provider-active" id="mobile-search-openalex" aria-current="true">
+            <span class="mobile-search-provider-icon"><i class="ti ti-world-search" aria-hidden="true"></i></span>
+            <span class="mobile-search-provider-name">OpenAlex</span>
+            <span class="mobile-search-provider-status">Available</span>
+          </button>
+          <button type="button" class="mobile-search-provider" disabled aria-disabled="true">
+            <span class="mobile-search-provider-icon"><i class="ti ti-file-check" aria-hidden="true"></i></span>
+            <span class="mobile-search-provider-name">Crossref</span>
+            <span class="mobile-search-provider-status">Search coming soon</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="mobile-search-recent" aria-labelledby="mobile-search-recent-title">
+        <div class="mobile-search-recent-head">
+          <h3 id="mobile-search-recent-title">Recent searches</h3>
+          <button type="button" id="mobile-search-clear-recent" aria-label="Clear recent searches">Clear</button>
+        </div>
+        <div id="mobile-search-recent-list"></div>
+      </section>
 
       <p class="mobile-search-hint">Search OpenAlex by title, author, or topic. Review a result before adding it to your library.</p>
       <p class="search-status-note" id="academic-search-status" role="status"></p>
@@ -245,5 +279,6 @@
   <script src="js/utils/shared.js"></script>
   <script src="js/pages/dashboard.js"></script>
   <script src="js/utils/mobileShell.js"></script>
+  <script src="js/utils/mobileSearch.js"></script>
 </body>
 </html>
