@@ -1783,8 +1783,18 @@ body.login-page { background-color: #233c30; }
   align-items: center;
   flex: 1 0 auto;
 }
-.login-intro { min-width: 0; }
+.login-intro { min-width: 0; position: relative; }
 .login-brand { text-align: center; }
+.login-page .login-brand { position: relative; z-index: 1; }
+.login-page .login-background-symbols { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .08; }
+.login-page .login-bg-symbol { position: absolute; display: block; width: 44px; height: 44px; overflow: visible; }
+.login-page .login-bg-symbol--dna { left: 0; top: 27%; }
+.login-page .login-bg-symbol--atom { right: 22%; top: 26%; }
+.login-page .login-bg-symbol--code { right: 0; top: 35%; }
+.login-page .login-bg-symbol--ecg { left: 1%; top: 54%; }
+.login-page .login-bg-symbol--chemistry { right: 0; top: 60%; }
+.login-page .login-bg-symbol--math { left: 5%; bottom: 8%; }
+.login-page .login-bg-symbol--chart { right: 7%; bottom: 4%; }
 .login-brand-name { display: flex; align-items: center; justify-content: center; gap: 18px; }
 .login-brand-name img { width: 60px; height: 68px; object-fit: contain; }
 .login-brand h1 { font-size: clamp(36px, 3.6vw, 56px); margin: 0; font-weight: 600; letter-spacing: -1.5px; }
@@ -1835,15 +1845,20 @@ body.login-page { background-color: #233c30; }
 }
 
 /* Ambient login motion: only the light, papers and scientific details move. */
-/* Blend both breathing endpoints into one held state without restarting the cycle. */
-@property --login-light-power {
+/* Keep ambient breathing independent from the held sign-in interaction state. */
+@property --login-light-ambient {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: .35;
+}
+@property --login-light-interaction {
   syntax: "<number>";
   inherits: false;
   initial-value: 0;
 }
 @keyframes login-light-breathe {
-  0%, 100% { opacity: calc(.55 + .45 * var(--login-light-power)); transform: scale(calc(1 + .17 * var(--login-light-power))); }
-  50% { opacity: calc(.95 + .05 * var(--login-light-power)); transform: scale(calc(1.05 + .12 * var(--login-light-power))); }
+  0%, 100% { --login-light-ambient: .2; }
+  50% { --login-light-ambient: .8; }
 }
 @keyframes login-paper-drift {
   0%, 100% { transform: translate(0, 0) rotate(0deg); }
@@ -1854,33 +1869,60 @@ body.login-page { background-color: #233c30; }
   50% { transform: translate(var(--symbol-drift-x, 1px), -5px); }
 }
 @keyframes login-orbit-pulse {
-  0%, 55%, 100% { opacity: .72; }
+  0%, 42%, 100% { opacity: .72; }
   75% { opacity: 1; }
+}
+@keyframes login-background-drift {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(var(--background-drift-x, 2px), -3px); }
 }
 @keyframes login-atom-sway {
   0%, 30%, 100% { transform: rotate(0deg); }
   65% { transform: rotate(3deg); }
 }
-.login-page .login-laptop-light { fill: #658963; transition: --login-light-power .7s ease-in-out, fill .7s ease-in-out, filter .7s ease-in-out; }
+.login-page .login-laptop-light {
+  --login-light-ambient: .35;
+  --login-light-interaction: 0;
+  --login-light-power: max(var(--login-light-ambient), var(--login-light-interaction));
+  fill: #f2d486;
+  opacity: calc(.76 + .24 * var(--login-light-power));
+  filter: brightness(calc(1.05 + .45 * var(--login-light-power))) drop-shadow(0 0 calc(2px + 4px * var(--login-light-power)) #edc66e);
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(calc(1 + .06 * var(--login-light-power)));
+  transition: --login-light-interaction .72s ease-in-out, fill .72s ease-in-out, filter .72s ease-in-out, opacity .72s ease-in-out, transform .72s ease-in-out;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .login-page .login-laptop-light { fill: #f3d58a; filter: brightness(1) drop-shadow(0 0 4px #edc66e); transform-box: fill-box; transform-origin: center; animation: login-light-breathe 3.2s ease-in-out infinite; }
-  .login-page .login-paper-drift { transform-box: fill-box; transform-origin: center; animation: login-paper-drift 8s ease-in-out -1s infinite; }
-  .login-page .login-paper-2 { --paper-drift-x: -3px; --paper-drift-angle: -1deg; animation-duration: 9s; animation-delay: -3s; }
-  .login-page .login-paper-3 { --paper-drift-x: 2px; animation-duration: 7.5s; animation-delay: -5s; }
+  .login-page .login-laptop-light { animation: login-light-breathe 3.2s ease-in-out infinite; }
+  .login-page .login-paper-drift { transform-box: fill-box; transform-origin: center; animation: login-paper-drift 5.8s ease-in-out -.4s infinite; }
+  .login-page .login-paper-2 { --paper-drift-x: -3px; --paper-drift-angle: -1deg; animation-duration: 6.3s; animation-delay: -1.5s; }
+  .login-page .login-paper-3 { --paper-drift-x: 2px; animation-duration: 5.4s; animation-delay: -3s; }
   /* Existing magnifier, molecule and sigma; no motion on the student or foliage. */
   .login-page .login-research-scene > g:has(> circle[cx="363"]),
   .login-page .login-research-scene > g:has(> circle[cx="428"]),
-  .login-page .login-research-scene > g > text[x="65"] { animation: login-symbol-levitate 8.5s ease-in-out -1.5s infinite; }
-  .login-page .login-research-scene > g:has(> circle[cx="428"]) { --symbol-drift-x: -2px; animation-duration: 10s; animation-delay: -4s; }
-  .login-page .login-research-scene > g > text[x="65"] { animation-duration: 9s; animation-delay: -6s; }
-  .login-page .login-orbit-dots { animation: login-orbit-pulse 18s ease-in-out infinite; }
+  .login-page .login-research-scene > g > text[x="65"] { animation: login-symbol-levitate 6.4s ease-in-out -.7s infinite; }
+  .login-page .login-research-scene > g:has(> circle[cx="428"]) { --symbol-drift-x: -2px; animation-duration: 7.1s; animation-delay: -2.4s; }
+  .login-page .login-research-scene > g > text[x="65"] { animation-duration: 7.5s; animation-delay: -3.6s; }
+  .login-page .login-orbit-dots { animation: login-orbit-pulse 13s ease-in-out -4s infinite; }
+  .login-page .login-bg-symbol { transform-box: fill-box; transform-origin: center; animation: login-background-drift 21s ease-in-out -2.5s infinite; }
+  .login-page .login-bg-symbol--atom { --background-drift-x: -2px; animation-duration: 24s; animation-delay: -9s; }
+  .login-page .login-bg-symbol--code { animation-duration: 22s; animation-delay: -6s; }
+  .login-page .login-bg-symbol--ecg { --background-drift-x: -2px; animation-duration: 25s; animation-delay: -12s; }
+  .login-page .login-bg-symbol--chemistry { animation-duration: 23s; animation-delay: -4.5s; }
+  .login-page .login-bg-symbol--math { --background-drift-x: -2px; animation-duration: 24s; animation-delay: -15s; }
+  .login-page .login-bg-symbol--chart { animation-duration: 20s; animation-delay: -7.5s; }
 }
 @media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
   .login-page .login-atom { transform-box: fill-box; transform-origin: center; animation: login-atom-sway 24s ease-in-out infinite; }
-  .login-page:has(#google-signin-btn:focus-visible) .login-laptop-light { --login-light-power: 1; fill: #fffbe6; filter: brightness(2.4) drop-shadow(0 0 5px #fff4c2) drop-shadow(0 0 12px #ffdb88) drop-shadow(0 0 20px #edb954b3); transition-duration: .22s; }
 }
-@media (min-width: 901px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .login-page:has(#google-signin-btn:hover) .login-laptop-light { --login-light-power: 1; fill: #fffbe6; filter: brightness(2.4) drop-shadow(0 0 5px #fff4c2) drop-shadow(0 0 12px #ffdb88) drop-shadow(0 0 20px #edb954b3); transition-duration: .22s; }
+.login-page:has(#google-signin-btn:hover) .login-laptop-light,
+.login-page:has(#google-signin-btn:focus-visible) .login-laptop-light {
+  --login-light-interaction: 1;
+  fill: #fff6d2;
+  opacity: 1;
+  filter: brightness(2) drop-shadow(0 0 5px #fff4c2) drop-shadow(0 0 12px #ffdb88) drop-shadow(0 0 18px #edb954a6);
+  transform: scale(1.15);
+  transition-duration: .22s;
 }
 /* Keep the complete composition in a normal laptop viewport; short windows scroll. */
 @media (min-width: 901px) {
@@ -1893,6 +1935,15 @@ body.login-page { background-color: #233c30; }
 @media (max-width: 900px) {
   .login-page .login-hero-shell { padding-top: 20px; padding-bottom: 12px; }
   .login-page .login-illustration { width: min(100%, 300px, 38svh); margin: 0 auto; }
+  .login-page .login-background-symbols { opacity: .06; }
+  .login-page .login-bg-symbol { width: 26px; height: 26px; }
+  .login-page .login-bg-symbol--dna { left: 0; top: 30%; }
+  .login-page .login-bg-symbol--atom { right: 1%; top: 33%; }
+  .login-page .login-bg-symbol--code { left: 1%; right: auto; top: 49%; }
+  .login-page .login-bg-symbol--ecg { right: 0; left: auto; top: 53%; }
+  .login-page .login-bg-symbol--chemistry { left: 2%; right: auto; top: 70%; }
+  .login-page .login-bg-symbol--math { right: 2%; left: auto; bottom: 17%; }
+  .login-page .login-bg-symbol--chart { left: 43%; right: auto; top: 35%; bottom: auto; }
   .login-page .site-footer { padding-top: 14px; padding-bottom: 16px; }
   .login-page .site-footer-inner { gap: 8px; }
 }
