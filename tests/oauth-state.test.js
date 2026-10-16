@@ -42,9 +42,11 @@ function fixture(options = {}) {
     callback(null, { id: 'fixture-google', displayName: 'Fixture', emails: [], photos: [] });
   };
   const router = {};
-  for (const method of ['get', 'post']) router[method] = (url, ...handlers) => routes.set(`${method} ${url}`, handlers);
+  for (const method of ['get', 'post', 'put']) router[method] = (url, ...handlers) => routes.set(`${method} ${url}`, handlers);
   load('server/routes/authRoutes.js', { passport, express: { Router: () => router },
-    '../middleware/csrf': require('../server/middleware/csrf') });
+    '../middleware/csrf': require('../server/middleware/csrf'),
+    '../middleware/authMiddleware': require('../server/middleware/authMiddleware'),
+    '../controllers/profileController': { publicUser: user => ({ name: user.name, email: user.email }), updateProfile() {} } });
   function request(session = {}, query = {}, currentUser) {
     const req = { session, query, body: {}, user: currentUser,
       headers: { host: 'example.invalid' }, connection: { encrypted: true }, url: '/api/auth/google/callback' };
@@ -173,4 +175,17 @@ test('logout still clears user, destroys session, clears cookie and returns exis
   assert.equal(req.isAuthenticated(), false); assert.equal(req.session, undefined);
   assert.equal(f.calls.destroy, 1); assert.equal(res.clearedCookie, 'connect.sid');
   assert.equal(res.body.message, 'Logged out successfully');
+});
+
+
+test('subsequent Google login preserves an edited display name and bio', async () => {
+  const f = fixture();
+  f.user.name = 'My chosen research name';
+  f.user.bio = 'My saved bio';
+  const a = await f.start();
+  const req = f.request(a.req.session, { code: 'fixture-code', state: a.state });
+  assert.equal((await f.run('get /google/callback', req)).headers.Location, '/dashboard.html');
+  assert.equal(req.user.name, 'My chosen research name');
+  assert.equal(req.user.bio, 'My saved bio');
+  assert.equal(f.calls.create, 0);
 });

@@ -2,8 +2,12 @@ const express = require('express');
 const passport = require('passport');
 const router = express.Router();
 const { csrfToken } = require('../middleware/csrf');
+const { ensureAuthenticated } = require('../middleware/authMiddleware');
+const { publicUser, updateProfile } = require('../controllers/profileController');
 
 router.get('/csrf-token', csrfToken);
+// The central /api CSRF middleware runs before this authenticated update route.
+router.put('/profile', ensureAuthenticated, updateProfile);
 
 // Step 1: user clicks "Sign in with Google" -> hits this -> redirects to Google
 router.get('/google',
@@ -47,11 +51,7 @@ router.get('/me', (req, res) => {
   if (req.isAuthenticated()) {
     res.json({
       isAuthenticated: true,
-      user: {
-        name: req.user.name,
-        email: req.user.email,
-        profileImage: req.user.profileImage
-      }
+      user: publicUser(req.user)
     });
   } else {
     res.json({ isAuthenticated: false });

@@ -18,6 +18,11 @@ const userSchema = new mongoose.Schema({
   profileImage: {
     type: String
   },
+  bio: {
+    type: String,
+    trim: true,
+    maxlength: 200
+  },
   createdAt: {
     type: Date,
     default: Date.now

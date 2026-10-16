@@ -104,11 +104,13 @@ test('server does not listen before database and session initialization, and exi
 
 test('logout persistence failure does not report successful destruction or clear the cookie', () => {
   const routes = new Map();
-  const router = { get() {}, post(route, handler) { routes.set(route, handler); } };
+  const router = { get() {}, put() {}, post(route, handler) { routes.set(route, handler); } };
   vm.runInNewContext(read('server/routes/authRoutes.js'), { module: { exports: {} }, require(name) {
     if (name === 'express') return { Router: () => router };
     if (name === 'passport') return { authenticate() {} };
     if (name === '../middleware/csrf') return {};
+    if (name === '../middleware/authMiddleware') return {};
+    if (name === '../controllers/profileController') return {};
     assert.fail(name);
   } });
   const failure = new Error('fixture store failure'); let forwarded;

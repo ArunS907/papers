@@ -58,25 +58,41 @@
   const close = make('button', 'modal-close', '×');
   close.type = 'button';
   close.setAttribute('aria-label', 'Close account');
-  const accountName = make('p', 'mobile-account-name');
-  const manage = make('a', 'popover-item', 'Manage categories');
-  manage.href = 'manage-categories.html';
-  const contact = make('a', 'popover-item', 'Report an issue');
-  contact.href = 'https://github.com/ArunS907/cognishelf-support/issues';
-  contact.target = '_blank';
-  contact.rel = 'noopener noreferrer';
   const logout = make('button', 'btn-ghost', 'Sign out');
   logout.type = 'button';
   // Delegate to each page's existing CSRF-protected logout handler.
   logout.addEventListener('click', () => document.getElementById('logout-btn').click());
-  account.append(close, accountTitle, accountName, manage, contact, logout);
+  account.append(close, accountTitle);
   document.body.append(account);
-  accountButton.addEventListener('click', () => {
-    accountName.textContent = document.querySelector('#user-name strong')?.textContent || '';
+  const profile = createProfile(account, make, logout, mobile);
+  const sourceAvatar = document.getElementById('user-avatar');
+  const desktopAvatar = make('button', 'desktop-profile-trigger');
+  desktopAvatar.type = 'button';
+  desktopAvatar.setAttribute('aria-label', 'Open account');
+  desktopAvatar.setAttribute('aria-haspopup', 'dialog');
+  desktopAvatar.setAttribute('aria-controls', 'mobile-account');
+  desktopAvatar.setAttribute('aria-expanded', 'false');
+  const desktopInitials = make('span', 'desktop-profile-initials', 'R');
+  desktopInitials.setAttribute('aria-hidden', 'true');
+  sourceAvatar.parentNode.insertBefore(desktopAvatar, sourceAvatar);
+  desktopAvatar.append(sourceAvatar, desktopInitials);
+  bindProfileHeaderAvatar(sourceAvatar, desktopInitials);
+  let accountOpener = null;
+  const openAccount = opener => {
+    accountOpener = opener;
     account.showModal();
     accountButton.setAttribute('aria-expanded', 'true');
+    opener.setAttribute('aria-expanded', 'true');
+    profile.open();
+  };
+  accountButton.addEventListener('click', () => openAccount(accountButton));
+  desktopAvatar.addEventListener('click', () => openAccount(desktopAvatar));
+  account.addEventListener('close', () => {
+    accountButton.setAttribute('aria-expanded', 'false');
+    desktopAvatar.setAttribute('aria-expanded', 'false');
+    const target = accountOpener?.getClientRects().length ? accountOpener : mobile.matches ? accountButton : desktopAvatar;
+    target.focus();
   });
-  account.addEventListener('close', () => accountButton.setAttribute('aria-expanded', 'false'));
   close.addEventListener('click', () => account.close());
   account.addEventListener('click', event => { if (event.target === account) account.close(); });
 
@@ -107,36 +123,15 @@
     image.alt = '';
     image.referrerPolicy = 'no-referrer';
     image.hidden = true;
-    image.addEventListener('load', () => { image.hidden = false; initials.hidden = true; });
-    image.addEventListener('error', () => { image.hidden = true; initials.hidden = false; });
     avatar.append(initials, image);
     avatar.addEventListener('click', () => {
-      accountButton.click();
+      openAccount(avatar);
       avatar.setAttribute('aria-expanded', 'true');
     });
     account.addEventListener('close', () => avatar.setAttribute('aria-expanded', 'false'));
     actions.append(bell, avatar);
     header.append(actions);
-    const source = document.getElementById('user-avatar');
-    const user = document.getElementById('user-name');
-    const updateAvatar = () => {
-      const words = (document.querySelector('#user-name strong')?.textContent || '').trim().split(/\s+/).filter(Boolean);
-      initials.textContent = words.length ? (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase() : 'R';
-      let src = '';
-      try {
-        const url = new URL(source.getAttribute('src') || '');
-        if (['https:', 'http:'].includes(url.protocol) && !url.username && !url.password) src = url.href;
-      } catch (_) { /* Missing or malformed images use initials. */ }
-      if (image.getAttribute('src') !== src) {
-        image.hidden = true;
-        initials.hidden = false;
-        if (src) image.setAttribute('src', src);
-        else image.removeAttribute('src');
-      }
-    };
-    new MutationObserver(updateAvatar).observe(user, { childList: true, subtree: true, characterData: true });
-    new MutationObserver(updateAvatar).observe(source, { attributes: true, attributeFilter: ['src'] });
-    updateAvatar();
+    bindProfileHeaderAvatar(image, initials);
 
     const reminders = make('dialog', 'mobile-home-reminders');
     reminders.id = 'mobile-reminders';
@@ -176,7 +171,6 @@
       if (mobile.matches) (main.querySelector('.mobile-paper-count') || heading).after(search);
       else searchHome.insertBefore(search, searchNext);
     }
-    if (!mobile.matches && account.open) account.close();
     if (addCategory) {
       if (mobile.matches) heading.append(addCategory);
       else addCategoryHome.insertBefore(addCategory, addCategoryNext);

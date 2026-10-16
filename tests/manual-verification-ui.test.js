@@ -102,6 +102,7 @@ function fixture({ verify = () => resolved('consistent'), create = body => respo
   const run = code => vm.runInContext(code, context);
   context.csrfFetch = (...args) => context.fetch(...args);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/js/utils/academicVisuals.js'), 'utf8'), context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/js/utils/profile.js'), 'utf8'), context);
   vm.runInContext(source, context);
   run('categoryIconMap.test = "bookmark"');
   const fields = { publicationDate: 'pubdate', readingStatus: 'status' };

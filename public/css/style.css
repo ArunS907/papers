@@ -1920,3 +1920,67 @@ body.login-page { background-color: #233c30; }
   .mobile-home-reminders p { font-size: .95rem; line-height: 1.5; }
   .mobile-reminders-heading { font-weight: 600; }
 }
+
+/* Shared Profile dialog: centered desktop card, existing compact mobile layout. */
+.desktop-profile-trigger {
+  display: inline-grid; place-items: center; width: 30px; height: 30px;
+  flex: 0 0 30px; border: 0; padding: 0; border-radius: 50%;
+  background: transparent; color: var(--paper); cursor: pointer;
+}
+.desktop-profile-initials { width: 30px; height: 30px; line-height: 28px; text-align: center; border: 1px solid rgba(241,234,214,.35); border-radius: 50%; font: 500 .75rem/28px "IBM Plex Sans", sans-serif; }
+.mobile-account {
+  width: min(480px, calc(100% - 48px)); max-width: 480px;
+  max-height: calc(100dvh - 48px); overflow-y: auto; overflow-x: hidden;
+  height: fit-content; padding: 32px; border: 1px solid var(--paper-line); border-radius: 16px;
+  background: var(--paper); color: var(--ink); margin: auto; inset: 0;
+  box-shadow: 0 24px 48px rgba(0,0,0,.25);
+}
+.mobile-account::backdrop { background: rgba(12,25,18,.7); }
+.mobile-account h2 { font-size: 1.5rem; margin: 0 36px 12px 0; }
+.mobile-account > .modal-close { width: 36px; height: 36px; cursor: pointer; }
+.mobile-account .btn-ghost { color: var(--ink); border-color: var(--ink-soft); width: 100%; margin-top: 16px; }
+.mobile-account .popover-item { min-height: 48px; border-bottom: 1px solid var(--paper-line); }
+.mobile-profile { display: block; min-width: 0; }
+.mobile-profile-identity { display: flex; gap: 12px; align-items: flex-start; margin: 20px 0; }
+.mobile-profile-avatar { width: 76px; height: 76px; flex: 0 0 76px; display: grid; place-items: center; overflow: hidden; padding: 0; border: 1px solid var(--brass); border-radius: 50%; background: rgba(173,138,78,.12); color: var(--ink); font: inherit; font-size: 1.4rem; cursor: pointer; }
+.mobile-profile-avatar:disabled { cursor: default; }
+.mobile-profile-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.mobile-profile-details { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.mobile-profile-details h3 { font-size: 1.2rem; line-height: 1.3; margin: 0 0 4px; }
+.mobile-profile-email { font-size: .8rem; color: var(--ink-soft); margin: 0 0 8px; }
+.mobile-profile-bio { font-size: .85rem; line-height: 1.5; margin: 8px 0; white-space: pre-wrap; }
+.mobile-profile .mobile-profile-edit { width: auto; min-height: 44px; margin: 0; padding: 8px 12px; font-size: .8rem; }
+.mobile-profile-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 16px 0; margin: 0 0 8px; border-block: 1px solid var(--paper-line); text-align: center; }
+.mobile-profile-stats dd { margin: 0 0 4px; font-size: 1.35rem; line-height: 1.2; font-weight: 600; overflow-wrap: anywhere; }
+.mobile-profile-stats dt { font-size: .7rem; color: var(--ink-soft); }
+.mobile-profile-actions .popover-item { display: flex; align-items: center; gap: 10px; }
+.mobile-profile-actions .popover-item span { flex: 1; }
+.mobile-profile-actions .popover-item::after { content: '\203a'; color: var(--ink-soft); }
+.mobile-profile .mobile-profile-signout { margin-top: 24px; min-height: 44px; }
+.mobile-profile-form .field { margin-top: 16px; }
+.mobile-profile-form .form-control { width: 100%; min-width: 0; font-size: 16px; }
+.mobile-profile-form textarea { resize: vertical; }
+.mobile-profile-form .btn-brass, .mobile-profile-form .btn-ghost { min-height: 44px; width: 100%; }
+.mobile-profile-form .mobile-profile-avatar { margin: 16px auto; }
+.mobile-profile-photo-note, .mobile-profile-status { font-size: .8rem; line-height: 1.5; color: var(--ink-soft); overflow-wrap: anywhere; }
+.mobile-profile-status:empty { display: none; }
+@media (max-width: 600px) {
+  .mobile-account { width: calc(100% - 32px); max-width: 400px; max-height: calc(100dvh - 32px); padding: 28px 20px 20px; }
+}
+
+/* Keep desktop utilities in Settings and mobile utilities in Account. */
+.mobile-profile-actions[hidden], .mobile-profile-signout[hidden] { display: none; }
+@media (min-width: 601px) {
+  .masthead #settings-dropdown {
+    width: 232px; min-width: 0; padding: 8px; gap: 2px;
+    border: 1px solid var(--paper-line); border-radius: 12px;
+    background: var(--paper); color: var(--ink);
+    box-shadow: 0 12px 28px rgba(12,25,18,.2);
+  }
+  .masthead #settings-dropdown .popover-item {
+    min-height: 44px; padding: 10px 12px; gap: 10px; border-radius: 8px;
+  }
+  .masthead #settings-dropdown .popover-item i { color: var(--ink-soft); font-size: 1.15rem; }
+  .masthead #settings-dropdown .popover-item:hover,
+  .masthead #settings-dropdown .popover-item:focus-visible { background: rgba(173,138,78,.12); }
+}

@@ -439,10 +439,7 @@ function draw(){
 }
 
 function updateStats(){
-  const total = papers.length;
-  const toRead = papers.filter(p => p.readingStatus === "to-read").length;
-  const inProgress = papers.filter(p => p.readingStatus === "in-progress").length;
-  const completed = papers.filter(p => p.readingStatus === "completed").length;
+  const { total, toRead, inProgress, completed } = libraryStatusCounts(papers);
 
   const now = new Date();
   const thisMonth = papers.filter(p => {
