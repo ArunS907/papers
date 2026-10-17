@@ -6,8 +6,9 @@ const vm = require('node:vm');
 
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 
-function fixture(page) {
+function fixture(page, query = '?cat=Test', narrow = true) {
   const nodes = new Map(), calls = [];
+  let replacedUrl;
   const sortValues = ['date-desc', 'date-asc', 'title-asc', 'title-desc', 'pubyear-desc', 'pubyear-asc'];
   class Element {
     constructor(tag = 'div') {
@@ -36,12 +37,15 @@ function fixture(page) {
     querySelector() { return new Element(); }
   }
   const get = id => { if (!nodes.has(id)) nodes.set(id, new Element()); return nodes.get(id); };
+  get('academic-status').value = 'all';
   const radios = sortValues.map(value => Object.assign(new Element('input'), { value, checked: value === 'date-desc' }));
   const context = vm.createContext({
-    matchMedia: () => ({ matches: true, addEventListener() {} }),
+    matchMedia: () => ({ matches: narrow, addEventListener() {} }),
     document: { getElementById: get, createElement: tag => new Element(tag), createElementNS: (_, tag) => new Element(tag), addEventListener() {},
       querySelectorAll: selector => selector === 'input[name="paper-sort"]' ? radios : [] },
-    window: { location: { search: '?cat=Test' } }, URLSearchParams, console: { error() {} },
+    window: { location: { search: query, pathname: '/library.html', hash: '' },
+      history: { replaceState: (_, __, url) => { replacedUrl = url; } } },
+    URLSearchParams, console: { error() {} },
     fetch: async url => url === '/api/auth/me' ? new Promise(() => {}) : { ok: true, json: async () => [] },
     csrfFetch: async (url, options) => { calls.push({ url, ...options, body: JSON.parse(options.body) }); return { ok: true, json: async () => ({}) }; }
   });
@@ -49,7 +53,7 @@ function fixture(page) {
   run(read('public/js/utils/academicVisuals.js'));
   run(read('public/js/utils/shared.js'));
   if (page) run(read(`public/js/pages/${page}.js`));
-  return { get, calls, context, run, radios };
+  return { get, calls, context, run, radios, get replacedUrl() { return replacedUrl; } };
 }
 
 test('Manage Categories creates through the existing POST helper with an optional icon', async () => {
@@ -110,6 +114,25 @@ test('Library has a useful empty filter and supports categories without papers',
   assert.equal(f.get('empty-state').style.display, 'block');
 });
 
+test('Library status handoff uses the existing filter, reflects it in controls, and safely ignores invalid values', () => {
+  for (const status of ['to-read', 'in-progress', 'completed']) {
+    const f = fixture('library', `?status=${status}`);
+    assert.equal(f.run('readingStatusFilter'), status);
+    assert.equal(f.get('academic-status').value, status);
+    f.run('allPapers = ["to-read", "in-progress", "completed"].map(readingStatus => ({readingStatus, title:"Paper", author:"Author", category:"Research"}))');
+    assert.deepEqual(JSON.parse(JSON.stringify(f.run('getFilteredPapers().map(p => p.readingStatus)'))), [status]);
+    f.run('allPapers = []; resetLibraryFilters()');
+    assert.equal(f.run('readingStatusFilter'), 'all');
+    assert.equal(f.get('academic-status').value, 'all');
+    assert.equal(f.replacedUrl, '/library.html');
+  }
+  for (const query of ['?status=unknown', '?status=%3Cimg%3E', '?status=to-read%20']) {
+    const f = fixture('library', query);
+    assert.equal(f.run('readingStatusFilter'), 'all');
+    assert.equal(f.get('academic-status').value, 'all');
+  }
+});
+
 test('Library category search appears at six categories, filters literal names, and preserves selection', () => {
   const f = fixture('library');
   f.run('savedCategoryNames = ["Biology", "Chemistry", "Physics", "Math", "History"]; populateCategoryDropdown()');
@@ -132,13 +155,12 @@ test('Library category search appears at six categories, filters literal names, 
   assert.equal(f.calls.length, 0);
 });
 
-test('category action popover opens upward near bottom navigation without changing its row', () => {
+test('category action popover opens upward near the viewport edge without changing its row', () => {
   const f = fixture('manageCategories');
   const row = f.run('renderRow({name:"Biology",icon:"brain"})');
   const menu = row.children[2], toggle = menu.children[0], choices = menu.children[1];
   f.context.window.innerHeight = 812;
-  f.context.document.querySelector = () => ({getBoundingClientRect: () => ({top:740})});
-  choices.scrollHeight = 98;
+  choices.scrollHeight = 120;
   menu.open = true;
   toggle.getBoundingClientRect = () => ({top:660,bottom:704});
   menu.events.toggle();
@@ -147,25 +169,27 @@ test('category action popover opens upward near bottom navigation without changi
   toggle.getBoundingClientRect = () => ({top:200,bottom:244});
   menu.events.toggle();
   assert.equal(menu.attributes['data-open-above'], 'false');
-  assert.equal(choices.style.maxHeight, '488px');
+  assert.equal(choices.style.maxHeight, '560px');
   assert.equal(row.children[2], menu);
   assert.equal(menu.children[1], choices);
   assert.equal(f.calls.length, 0);
 });
 
-test('Manage Categories searches and sorts locally without changing desktop order or losing literal names', () => {
-  const f = fixture('manageCategories');
-  f.run('categories = [{name:"Biology",icon:"brain"},{name:"Zoology",icon:"bookmark"},{name:"<b>Research</b>",icon:"bookmark"}]; renderCategories()');
-  const names = () => f.get('category-list').children.map(row => row.children[0].textContent);
-  f.get('category-sort').value = 'desc'; f.get('category-sort').events.change();
-  assert.deepEqual(names(), ['Zoology', 'Biology', '<b>Research</b>']);
-  f.get('category-search').value = '<B>'; f.get('category-search').events.input();
-  assert.deepEqual(names(), ['<b>Research</b>']);
-  f.get('category-search').value = 'missing'; f.get('category-search').events.input();
-  assert.equal(f.get('empty-state').textContent, 'No matching categories.');
-  f.run('categoryMobile.matches = false; renderCategories()');
-  assert.deepEqual(names(), ['<b>Research</b>', 'Biology', 'Zoology']);
-  assert.equal(f.calls.length, 0);
+test('Manage Categories searches and sorts locally on mobile and desktop without losing literal names', () => {
+  for (const narrow of [true, false]) {
+    const f = fixture('manageCategories', '?cat=Test', narrow);
+    f.run('categories = [{name:"Biology",icon:"brain"},{name:"Zoology",icon:"bookmark"},{name:"<b>Research</b>",icon:"bookmark"}]; renderCategories()');
+    const names = () => f.get('category-list').children.map(row => row.children[0].textContent);
+    f.get('category-sort').value = 'desc'; f.get('category-sort').events.change();
+    assert.deepEqual(names(), ['Zoology', 'Biology', '<b>Research</b>']);
+    f.get('category-search').value = '<B>'; f.get('category-search').events.input();
+    assert.deepEqual(names(), ['<b>Research</b>']);
+    f.get('category-search').value = 'missing'; f.get('category-search').events.input();
+    assert.equal(f.get('empty-state').textContent, 'No matching categories.');
+    f.get('category-search').value = ''; f.get('category-search').events.input();
+    assert.deepEqual(names(), ['Zoology', 'Biology', '<b>Research</b>']);
+    assert.equal(f.calls.length, 0);
+  }
 });
 
 test('mobile category actions reuse edit and confirmation flows; Escape restores the disclosure trigger', () => {
@@ -201,6 +225,25 @@ test('all six sort choices retain their ordering and close the themed panel', ()
     assert.equal(f.context.document.activeElement, f.get('sort-toggle-btn'));
     assert.ok(read('public/category.html').includes(`value="${radio.value}"`));
   });
+});
+
+test('Category header search stays within loaded category papers and clearing restores them', async () => {
+  const f = fixture('category');
+  const papers = [
+    { id: 'in-1', title: 'Alpha study', author: 'Ada', category: 'Test', readingStatus: 'to-read' },
+    { id: 'in-2', title: 'Beta study', author: 'Grace', category: 'Test', readingStatus: 'to-read' },
+    { id: 'out', title: 'Beta outside', author: 'Grace', category: 'Other', readingStatus: 'to-read' }
+  ];
+  let requests = 0;
+  f.context.fetch = async url => { assert.equal(url, '/api/papers'); requests++; return { ok: true, json: async () => papers }; };
+  await f.run('loadPapers()');
+  const ids = () => Array.from(f.run('getFiltered().map(p => p.id)'));
+  assert.deepEqual(ids(), ['in-1', 'in-2']);
+  f.get('nav-search-input').value = 'beta'; f.get('nav-search-input').events.input();
+  assert.deepEqual(ids(), ['in-2']);
+  f.get('search-clear-btn').click();
+  assert.deepEqual(ids(), ['in-1', 'in-2']);
+  assert.equal(requests, 1);
 });
 
 test('paper cards use a native details link and a separate expansion button without losing text', () => {

@@ -75,6 +75,11 @@ function resetLibraryFilters() {
   for (const level of ['domain', 'field', 'subfield']) academicSelection[level] = 'all';
   readingStatusFilter = 'all';
   document.getElementById('academic-status').value = 'all';
+  if (urlParams.has('status')) {
+    urlParams.delete('status');
+    const query = urlParams.toString();
+    window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash || ''}`);
+  }
   setAllPapersActive(true);
   populateCategoryDropdown();
   populateAcademicFilters();
@@ -91,6 +96,11 @@ const searchInput = document.getElementById("nav-search-input");
 const searchClearBtn = document.getElementById("search-clear-btn");
 
 const urlParams = new URLSearchParams(window.location.search);
+const requestedStatus = urlParams.get('status');
+if (['to-read', 'in-progress', 'completed'].includes(requestedStatus)) {
+  readingStatusFilter = requestedStatus;
+  document.getElementById('academic-status').value = requestedStatus;
+}
 if (urlParams.get("q")) {
   searchTerm = urlParams.get("q").toLowerCase();
   searchInput.value = urlParams.get("q");

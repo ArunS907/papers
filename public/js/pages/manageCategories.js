@@ -6,10 +6,8 @@ const categoryListEl = document.getElementById("category-list");
 const emptyStateEl = document.getElementById("empty-state");
 const categorySearch = document.getElementById('category-search');
 const categorySort = document.getElementById('category-sort');
-const categoryMobile = matchMedia('(max-width: 600px)');
 categorySearch.addEventListener('input', renderCategories);
 categorySort.addEventListener('change', renderCategories);
-categoryMobile.addEventListener('change', renderCategories);
 
 const editModal = document.getElementById("edit-category-modal");
 const editNameInput = document.getElementById("edit-category-name-input");
@@ -138,8 +136,7 @@ function renderRow(cat){
     if (!menu.open) return;
     document.querySelectorAll('.category-actions-mobile').forEach(other => { if (other !== menu) other.open = false; });
     const rect = toggle.getBoundingClientRect();
-    const nav = document.querySelector('.mobile-bottom-nav');
-    const bottom = nav ? Math.min(window.innerHeight, nav.getBoundingClientRect().top) : window.innerHeight;
+    const bottom = window.innerHeight;
     const above = Math.max(0, rect.top - 8);
     const below = Math.max(0, bottom - rect.bottom - 8);
     const openAbove = below < choices.scrollHeight && above > below;
@@ -163,8 +160,8 @@ deleteModal.addEventListener('keydown', e => {
 });
 
 function renderCategories(){
-  const query = categoryMobile.matches ? categorySearch.value.trim().toLowerCase() : '';
-  const direction = categoryMobile.matches && categorySort.value === 'desc' ? -1 : 1;
+  const query = categorySearch.value.trim().toLowerCase();
+  const direction = categorySort.value === 'desc' ? -1 : 1;
   const visible = categories.filter(cat => cat.name.toLowerCase().includes(query))
     .sort((a, b) => direction * a.name.localeCompare(b.name));
   categoryListEl.replaceChildren(...visible.map(renderRow));

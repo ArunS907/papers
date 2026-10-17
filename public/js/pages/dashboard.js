@@ -430,7 +430,7 @@ function draw(){
 
   const recent = [...papers]
     .sort((a, b) => new Date(b.dateAdded) - new Date(a.dateAdded))
-    .slice(0, 3);
+    .slice(0, 4);
   recentList.innerHTML = "";
   recent.forEach(p => recentList.appendChild(renderPaperCard(p, categoryIconMap)));
   recentEmpty.style.display = recent.length ? "none" : "block";

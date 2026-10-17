@@ -4,6 +4,7 @@
   const pages = ['dashboard.html', 'library.html', 'category.html', 'paper-details.html', 'manage-categories.html'];
   if (!pages.includes(page)) return;
   const mobile = matchMedia('(max-width: 600px)');
+  const drawerMode = matchMedia('(max-width: 900px)');
   const main = document.querySelector('main');
   document.body.classList.add('mobile-app');
   document.body.dataset.mobilePage = page.replace('.html', '');
@@ -13,50 +14,152 @@
     if (text) el.textContent = text;
     return el;
   };
+  let openReminders = () => {};
 
-  const nav = make('nav', 'mobile-bottom-nav');
+  const backdrop = make('div', 'app-nav-backdrop');
+  backdrop.hidden = true;
+  const shell = make('aside', 'app-sidebar');
+  shell.id = 'app-sidebar';
+  const shellTop = make('div', 'app-sidebar-top');
+  const shellBrand = make('a', 'app-sidebar-brand');
+  shellBrand.href = 'dashboard.html';
+  const shellLogo = make('img', '');
+  shellLogo.src = 'assets/Logo.svg';
+  shellLogo.alt = '';
+  const shellWordmark = make('span', 'app-sidebar-wordmark', 'CogniShelf');
+  const drawerLabel = make('span', 'app-sidebar-drawer-label', 'Menu');
+  shellBrand.append(shellLogo, shellWordmark, drawerLabel);
+  const drawerClose = make('button', 'app-sidebar-close');
+  drawerClose.type = 'button';
+  drawerClose.setAttribute('aria-label', 'Close navigation');
+  drawerClose.textContent = '\u00d7';
+  shellTop.append(shellBrand, drawerClose);
+  const addLink = make('a', 'app-sidebar-add');
+  addLink.href = 'dashboard.html?mobile=add';
+  addLink.append(make('i', 'ti ti-plus'), make('span', '', 'Add paper'));
+  addLink.querySelector('i').setAttribute('aria-hidden', 'true');
+  const nav = make('nav', 'app-primary-nav');
   nav.setAttribute('aria-label', 'Main navigation');
   const destinations = [
     ['Home', 'home', 'dashboard.html'], ['Library', 'books', 'library.html'],
-    ['Add', 'plus', 'dashboard.html?mobile=add'], ['Search', 'search', 'dashboard.html?mobile=search']
+    ['Search', 'search', 'dashboard.html?mobile=search'],
+    ['Categories', 'tags', 'manage-categories.html']
   ];
+  const navLinks = new Map();
+  const setActiveNavigation = label => {
+    for (const [name, link] of navLinks) {
+      if (name === label) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+  };
   for (const [label, icon, href] of destinations) {
-    const link = make('a', label === 'Add' ? 'mobile-nav-add' : '');
+    const link = make('a', 'app-nav-link');
     link.href = href;
     const glyph = make('i', `ti ti-${icon}`);
     glyph.setAttribute('aria-hidden', 'true');
     link.append(glyph, make('span', '', label));
-    if ((label === 'Home' && page === 'dashboard.html') ||
-        (label === 'Library' && ['library.html', 'category.html', 'paper-details.html'].includes(page))) {
-      link.setAttribute('aria-current', 'page');
-    }
-    if (page === 'dashboard.html' && ['Add', 'Search'].includes(label)) {
+    navLinks.set(label, link);
+    if (page === 'dashboard.html' && label === 'Search') {
       link.addEventListener('click', event => {
         event.preventDefault();
-        const searchScreen = document.getElementById('academic-search-modal');
-        if (mobile.matches && !searchScreen.hidden) {
-          if (label === 'Search') {
-            document.getElementById('academic-search-input').focus();
-            return;
-          }
-          searchScreen.querySelector('[data-close-modal]').click();
-        }
-        openDashboardFlow(label.toLowerCase());
+        closeDrawer(false);
+        // Let the drawer finish closing before its pointer can reach the search backdrop.
+        setTimeout(() => openDashboardFlow('search'), 250);
       });
-    }
+    } else link.addEventListener('click', () => closeDrawer(false));
     nav.append(link);
   }
-  const accountButton = make('button', '', '');
-  accountButton.type = 'button';
-  const accountIcon = make('i', 'ti ti-user-circle');
-  accountIcon.setAttribute('aria-hidden', 'true');
-  accountButton.append(accountIcon, make('span', '', 'Account'));
-  accountButton.setAttribute('aria-haspopup', 'dialog');
-  accountButton.setAttribute('aria-controls', 'mobile-account');
-  accountButton.setAttribute('aria-expanded', 'false');
-  if (page === 'manage-categories.html') accountButton.setAttribute('aria-current', 'page');
-  nav.append(accountButton);
-  document.body.append(nav);
+  setActiveNavigation(page === 'dashboard.html' ? 'Home' :
+    page === 'manage-categories.html' ? 'Categories' : 'Library');
+  const utilities = make('div', 'app-sidebar-utilities');
+  for (const [label, icon, href] of [
+    ['Contact developer', 'mail', 'mailto:cognishelf.support@gmail.com?subject=CogniShelf%20feedback'],
+    ['Report an issue', 'brand-github', 'https://github.com/ArunS907/cognishelf-support/issues']
+  ]) {
+    const link = make('a', 'app-nav-link');
+    link.href = href;
+    if (href.startsWith('https:')) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
+    const glyph = make('i', `ti ti-${icon}`);
+    glyph.setAttribute('aria-hidden', 'true');
+    link.append(glyph, make('span', '', label));
+    link.addEventListener('click', () => closeDrawer(false));
+    utilities.append(link);
+  }
+  const signoutButton = make('button', 'app-nav-link app-nav-signout');
+  signoutButton.type = 'button';
+  const signoutIcon = make('i', 'ti ti-logout');
+  signoutIcon.setAttribute('aria-hidden', 'true');
+  signoutButton.append(signoutIcon, make('span', '', 'Sign out'));
+  signoutButton.addEventListener('click', () => document.getElementById('logout-btn').click());
+  utilities.append(signoutButton);
+  shell.append(shellTop, addLink, nav, utilities);
+  const hamburger = make('button', 'app-nav-toggle');
+  hamburger.type = 'button';
+  hamburger.setAttribute('aria-label', 'Open navigation');
+  hamburger.setAttribute('aria-controls', 'app-sidebar');
+  hamburger.setAttribute('aria-expanded', 'false');
+  const menuIcon = make('i', 'ti ti-menu-2');
+  menuIcon.setAttribute('aria-hidden', 'true');
+  hamburger.append(menuIcon);
+  document.querySelector('.masthead-brand').parentNode.insertBefore(hamburger, document.querySelector('.masthead-brand'));
+  document.body.prepend(backdrop, shell);
+  if (page !== 'dashboard.html') {
+    const mobileAdd = make('a', 'fab-add app-shared-fab');
+    mobileAdd.href = 'dashboard.html?mobile=add';
+    mobileAdd.setAttribute('aria-label', 'Add a paper');
+    const plus = make('span', '', '+');
+    plus.setAttribute('aria-hidden', 'true');
+    mobileAdd.append(plus);
+    document.body.append(mobileAdd);
+  }
+  function closeDrawer(restoreFocus = true) {
+    if (!shell.classList.contains('is-open')) return;
+    shell.classList.remove('is-open');
+    backdrop.hidden = true;
+    document.body.classList.remove('app-nav-open');
+    hamburger.setAttribute('aria-expanded', 'false');
+    if (drawerMode.matches) { shell.inert = true; shell.setAttribute('aria-hidden', 'true'); }
+    if (restoreFocus && drawerMode.matches) hamburger.focus();
+  }
+  function openDrawer() {
+    if (!drawerMode.matches) return;
+    shell.inert = false;
+    shell.removeAttribute('aria-hidden');
+    shell.classList.add('is-open');
+    backdrop.hidden = false;
+    document.body.classList.add('app-nav-open');
+    hamburger.setAttribute('aria-expanded', 'true');
+    drawerClose.focus();
+  }
+  const updateNavigationMode = () => {
+    if (drawerMode.matches) {
+      closeDrawer(false);
+      shell.inert = true;
+      shell.setAttribute('aria-hidden', 'true');
+    } else {
+      closeDrawer(false);
+      shell.classList.remove('is-open');
+      backdrop.hidden = true;
+      document.body.classList.remove('app-nav-open');
+      hamburger.setAttribute('aria-expanded', 'false');
+      shell.inert = false;
+      shell.removeAttribute('aria-hidden');
+    }
+  };
+  updateNavigationMode();
+  drawerMode.addEventListener('change', updateNavigationMode);
+  hamburger.addEventListener('click', openDrawer);
+  drawerClose.addEventListener('click', () => closeDrawer());
+  backdrop.addEventListener('click', () => closeDrawer());
+  document.addEventListener('keydown', event => {
+    if (!drawerMode.matches || !shell.classList.contains('is-open')) return;
+    if (event.key === 'Escape') { event.preventDefault(); closeDrawer(); return; }
+    if (event.key !== 'Tab') return;
+    const controls = [...shell.querySelectorAll('a[href], button')].filter(el => !el.disabled && el.getClientRects().length);
+    const first = controls[0], last = controls[controls.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  });
 
   const account = make('dialog', 'mobile-account');
   account.id = 'mobile-account';
@@ -85,29 +188,32 @@
   sourceAvatar.parentNode.insertBefore(desktopAvatar, sourceAvatar);
   desktopAvatar.append(sourceAvatar, desktopInitials);
   bindProfileHeaderAvatar(sourceAvatar, desktopInitials);
+  if (page === 'dashboard.html') {
+    addLink.addEventListener('click', event => {
+      event.preventDefault();
+      closeDrawer(false);
+      openDashboardFlow('add');
+    });
+  }
   let accountOpener = null;
   const openAccount = opener => {
     accountOpener = opener;
     account.showModal();
-    accountButton.setAttribute('aria-expanded', 'true');
     opener.setAttribute('aria-expanded', 'true');
     profile.open();
   };
-  accountButton.addEventListener('click', () => openAccount(accountButton));
   desktopAvatar.addEventListener('click', () => openAccount(desktopAvatar));
   account.addEventListener('close', () => {
-    accountButton.setAttribute('aria-expanded', 'false');
     desktopAvatar.setAttribute('aria-expanded', 'false');
-    const target = accountOpener?.getClientRects().length ? accountOpener : mobile.matches ? accountButton : desktopAvatar;
+    const target = accountOpener?.getClientRects().length ? accountOpener : drawerMode.matches ? hamburger : desktopAvatar;
     target.focus();
   });
   close.addEventListener('click', () => account.close());
   account.addEventListener('click', event => { if (event.target === account) account.close(); });
 
-  // Home header reuses the authenticated name/avatar already loaded by dashboard.js.
-  if (page === 'dashboard.html') {
+  // Every authenticated page shares the existing profile and reminder views.
+  {
     const header = document.querySelector('.masthead-inner');
-    const brand = document.querySelector('.masthead-brand');
     const actions = make('div', 'mobile-home-actions');
     const reminderButton = className => {
       const button = make('button', className);
@@ -161,21 +267,23 @@
     const reminderContent = make('div', 'reminders-content');
     reminders.append(dismiss, title, reminderContent);
     document.body.append(reminders);
-    const openReminders = () => {
+    let remindersOpener = null;
+    openReminders = (opener = drawerMode.matches ? bell : desktopBell) => {
+      remindersOpener = opener;
       reminders.showModal();
       bell.setAttribute('aria-expanded', 'true');
       desktopBell.setAttribute('aria-expanded', 'true');
       dismiss.focus();
       reminders.onOpen?.();
     };
-    bell.addEventListener('click', openReminders);
-    desktopBell.addEventListener('click', openReminders);
+    bell.addEventListener('click', () => openReminders(bell));
+    desktopBell.addEventListener('click', () => openReminders(desktopBell));
     dismiss.addEventListener('click', () => reminders.close());
     reminders.addEventListener('click', event => { if (event.target === reminders) reminders.close(); });
     reminders.addEventListener('close', () => {
       bell.setAttribute('aria-expanded', 'false');
       desktopBell.setAttribute('aria-expanded', 'false');
-      (mobile.matches ? bell : desktopBell).focus();
+      (remindersOpener?.getClientRects().length ? remindersOpener : drawerMode.matches ? bell : desktopBell).focus();
     });
   }
 
@@ -191,9 +299,11 @@
   const addCategoryNext = addCategory?.nextSibling;
   if (page === 'paper-details.html') main.prepend(make('h2', 'mobile-context-title', 'Paper Details'));
   function arrangeSearch() {
-    if (search && page !== 'dashboard.html') {
-      if (mobile.matches) (main.querySelector('.mobile-paper-count') || heading).after(search);
-      else searchHome.insertBefore(search, searchNext);
+    if (search) {
+      if (drawerMode.matches) {
+        if (page === 'dashboard.html') main.prepend(search);
+        else (main.querySelector('.mobile-paper-count') || heading).after(search);
+      } else searchHome.insertBefore(search, searchNext);
     }
     if (addCategory) {
       if (mobile.matches) heading.append(addCategory);
@@ -203,6 +313,7 @@
   }
   arrangeSearch();
   mobile.addEventListener('change', arrangeSearch);
+  drawerMode.addEventListener('change', arrangeSearch);
 
   if (page === 'paper-details.html') {
     document.getElementById('edit-btn').addEventListener('click', () => {
@@ -211,18 +322,28 @@
   }
 
   if (page === 'dashboard.html') {
+    const searchDialog = document.getElementById('academic-search-modal');
+    new MutationObserver(() => setActiveNavigation(searchDialog.hidden ? 'Home' : 'Search'))
+      .observe(searchDialog, { attributes: true, attributeFilter: ['hidden'] });
     const greeting = make('section', 'mobile-greeting');
     const name = make('h2', '', 'Your research library');
     greeting.append(make('p', 'eyebrow', 'Your shelf'), name,
       make('p', '', 'Keep building your research library.'));
     main.prepend(greeting);
     const user = document.getElementById('user-name');
-    const updateGreeting = () => { name.textContent = user.textContent || 'Your research library'; };
+    const updateGreeting = () => {
+      const firstName = user.querySelector('strong')?.textContent.trim().split(/\s+/)[0];
+      name.textContent = firstName ? `Welcome back, ${firstName}` : 'Welcome back';
+    };
     new MutationObserver(updateGreeting).observe(user, { childList: true, subtree: true, characterData: true });
     updateGreeting();
     const requested = new URLSearchParams(location.search).get('mobile');
-    if (['add', 'search'].includes(requested) && mobile.matches) {
-      openDashboardFlow(requested);
+    if (['add', 'search', 'reminders'].includes(requested)) {
+      if (requested === 'reminders') document.addEventListener('DOMContentLoaded', () => openReminders(), { once: true });
+      else if (requested === 'search') document.addEventListener('DOMContentLoaded', () => {
+        setTimeout(() => openDashboardFlow('search'), 250);
+      }, { once: true });
+      else openDashboardFlow(requested);
       // Consume the UI intent so refreshing does not reopen a dismissed sheet.
       const url = new URL(location.href);
       url.searchParams.delete('mobile');
@@ -231,7 +352,11 @@
   }
 
   function openDashboardFlow(kind) {
-    document.getElementById(kind === 'search' ? 'choose-search' : 'fab-add').click();
+    document.getElementById('fab-add').click();
+    if (kind === 'search') {
+      document.getElementById('choose-search').click();
+      setActiveNavigation('Search');
+    }
   }
 
   if (['library.html', 'category.html'].includes(page)) {
@@ -246,8 +371,8 @@
     updateCount();
   }
 
-  // Existing dialogs become mobile screens. Keep keyboard focus within the
-  // visible screen and return it to a visible navigation action when closed.
+  // Keep keyboard focus in an open dialog on drawer layouts and return it to
+  // a visible action when closed.
   const dialogs = [...document.querySelectorAll('.modal-backdrop')];
   let activeDialog = null;
   let dialogTrigger = null;
@@ -260,53 +385,39 @@
     const visible = dialogs.find(dialog => !dialog.hidden);
     const previous = activeDialog;
     const searchScreen = visible?.id === 'academic-search-modal' && mobile.matches;
+    if (visible) closeDrawer(false);
     document.body.classList.toggle('mobile-sheet-open', Boolean(visible));
     document.body.classList.toggle('mobile-search-open', searchScreen);
     if (page === 'dashboard.html') {
       const searchModal = document.getElementById('academic-search-modal');
-      searchModal.setAttribute('aria-modal', String(!searchScreen));
+      searchModal.setAttribute('aria-modal', 'true');
       searchModal.setAttribute('aria-labelledby', mobile.matches ? 'mobile-search-title' : 'academic-search-title');
     }
-    const restoreFocus = activeDialog && !visible && mobile.matches;
+    const restoreFocus = activeDialog && !visible && drawerMode.matches;
     activeDialog = visible;
-    for (const background of [main, nav, document.querySelector('.masthead')]) {
-      background.inert = Boolean(visible && mobile.matches && !(searchScreen && background === nav));
+    for (const background of [main, shell, document.querySelector('.masthead')]) {
+      background.inert = Boolean(visible && (background === shell || drawerMode.matches));
     }
+    if (!visible && drawerMode.matches) shell.inert = true;
     if (restoreFocus) {
-      const fallback = previous?.id === 'academic-search-modal' ? [...nav.querySelectorAll('a')].find(link => link.textContent === 'Search')
+      const fallback = previous?.id === 'academic-search-modal' ? hamburger
         : page === 'manage-categories.html' ? document.getElementById('add-category-btn')
-        : page === 'paper-details.html' ? document.getElementById('delete-btn') : nav.querySelector('.mobile-nav-add');
+        : page === 'paper-details.html' ? document.getElementById('delete-btn') : document.getElementById('fab-add');
       const target = page !== 'dashboard.html' && dialogTrigger?.isConnected ? dialogTrigger : fallback;
       target?.focus();
     }
-    nav.querySelectorAll('a').forEach(link => {
-      const current = visible?.id === 'academic-search-modal' ? 'Search' : visible ? 'Add' : 'Home';
-      if (page === 'dashboard.html') {
-        if (link.textContent === current) link.setAttribute('aria-current', 'page');
-        else link.removeAttribute('aria-current');
-      }
-    });
   };
   const observer = new MutationObserver(updateDialog);
   dialogs.forEach(dialog => observer.observe(dialog, { attributes: true, attributeFilter: ['hidden'] }));
   updateDialog();
   mobile.addEventListener('change', updateDialog);
   document.addEventListener('keydown', event => {
-    if (!mobile.matches || !activeDialog || account.open) return;
+    if (!drawerMode.matches || !activeDialog || account.open) return;
     if (event.key === 'Escape' && page === 'paper-details.html') activeDialog.querySelector('[data-close-modal]')?.click();
     if (event.key !== 'Tab') return;
     const controls = [...activeDialog.querySelectorAll('a[href], button, input, select, textarea, [tabindex="0"]')]
       .filter(el => !el.disabled && el.getClientRects().length);
     const first = controls[0], last = controls[controls.length - 1];
-    if (activeDialog.id === 'academic-search-modal') {
-      const navControls = [...nav.querySelectorAll('a, button')].filter(el => el.getClientRects().length);
-      const navFirst = navControls[0], navLast = navControls[navControls.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); navLast?.focus(); }
-      else if (event.shiftKey && document.activeElement === navFirst) { event.preventDefault(); last?.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); navFirst?.focus(); }
-      else if (!event.shiftKey && document.activeElement === navLast) { event.preventDefault(); first?.focus(); }
-      return;
-    }
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
   });

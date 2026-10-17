@@ -80,7 +80,7 @@ function createProfile(account, make, logout, mobile) {
   const actions = make('div', 'mobile-profile-actions');
   for (const [label, icon, href] of [
     ['Categories', 'tags', 'manage-categories.html'],
-    ['Help & feedback', 'help-circle', 'https://github.com/ArunS907/cognishelf-support'],
+    ['Contact developer', 'mail', 'mailto:cognishelf.support@gmail.com?subject=CogniShelf%20feedback'],
     ['Report an issue', 'brand-github', 'https://github.com/ArunS907/cognishelf-support/issues']
   ]) {
     const link = make('a', 'popover-item');

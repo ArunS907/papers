@@ -12,13 +12,17 @@ function setup(page = 'dashboard.html', narrow = true, query = '') {
       this.tagName = tag; this.children = []; this.events = {}; this.attrs = {};
       this.dataset = {}; this.hidden = false; this.disabled = false; this.clicks = 0;
       this.classes = new Set();
-      this.classList = { add: c => this.classes.add(c), toggle: (c, on) => on ? this.classes.add(c) : this.classes.delete(c) };
+      this.classList = {
+        add: c => this.classes.add(c), remove: c => this.classes.delete(c),
+        contains: c => this.classes.has(c),
+        toggle: (c, on) => on ? this.classes.add(c) : this.classes.delete(c)
+      };
     }
     set textContent(value) { this.text = String(value); this.children = []; }
     get textContent() { return (this.text || '') + this.children.map(c => c.textContent).join(''); }
     set innerHTML(_) { throw new Error('Shell must use safe DOM construction'); }
     append(...children) { children.forEach(c => { c.detach(); c.parentNode = this; this.children.push(c); }); }
-    prepend(child) { child.detach(); child.parentNode = this; this.children.unshift(child); }
+    prepend(...children) { children.reverse().forEach(child => { child.detach(); child.parentNode = this; this.children.unshift(child); }); }
     detach() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter(c => c !== this); }
     after(child) { this.parentNode.insertBefore(child, this.nextSibling); }
     get nextSibling() { return this.parentNode?.children[this.parentNode.children.indexOf(this) + 1] || null; }
@@ -29,7 +33,7 @@ function setup(page = 'dashboard.html', narrow = true, query = '') {
     getAttribute(key) { return this.attrs[key] ?? null; }
     removeAttribute(key) { delete this.attrs[key]; }
     addEventListener(event, fn) { (this.events[event] ||= []).push(fn); }
-    click() { this.clicks++; this.events.click?.forEach(fn => fn({ target: this, preventDefault() {} })); }
+    click() { this.clicks++; this.events.click?.forEach(fn => fn({ target: this, preventDefault() {}, stopPropagation() {} })); }
     focus() {
       for (let ancestor = this; ancestor; ancestor = ancestor.parentNode) if (ancestor.inert) return;
       active = this;
@@ -41,10 +45,11 @@ function setup(page = 'dashboard.html', narrow = true, query = '') {
       const all = this.children.flatMap(c => [c, ...c.querySelectorAll('*')]);
       if (selector === '*') return all;
       if (selector === '.paper-card') return all.filter(c => c.className === 'paper-card');
-      if (selector === 'a') return all.filter(c => c.tagName === 'a');
+      if (selector === 'a' || selector === 'a[href]') return all.filter(c => c.tagName === 'a');
       if (selector === 'a, button') return all.filter(c => ['a', 'button'].includes(c.tagName));
+      if (selector === 'a[href], button') return all.filter(c => ['a', 'button'].includes(c.tagName));
       if (selector.includes('button,')) return all.filter(c => ['button', 'input', 'a'].includes(c.tagName));
-      return all.filter(c => c.className === selector.slice(1));
+      return all.filter(c => c.className?.split(' ').includes(selector.slice(1)));
     }
     querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
   }
@@ -58,17 +63,20 @@ function setup(page = 'dashboard.html', narrow = true, query = '') {
   const user = get('user-name'); user.textContent = '<img src=x> Reader';
   const dialogs = ['add-choice-modal', 'academic-search-modal'].map(id => { const d = get(id); d.id = id; d.hidden = true; return d; });
   const media = { matches: narrow, addEventListener: (_, fn) => mediaListeners.push(fn) };
-  const events = {};
+  const events = {}, handlers = {};
   const document = {
     body, createElement: tag => new Element(tag), getElementById: get,
     querySelector: selector => ({ main, '.masthead': header, '.masthead-inner': header, '.masthead-brand': brand, '.nav-search': search, '#user-name strong': user })[selector],
     querySelectorAll: selector => selector === '.modal-backdrop' ? dialogs : [],
-    addEventListener: (event, fn) => { events[event] = fn; }, get activeElement() { return active; }
+    addEventListener: (event, fn) => {
+      (handlers[event] ||= []).push(fn);
+      events[event] = value => handlers[event].forEach(handler => handler(value));
+    }, get activeElement() { return active; }
   };
   let replaced;
   const context = vm.createContext({
     document, location: { pathname: '/' + page, search: query, href: 'http://localhost/' + page + query },
-    matchMedia: () => media, URL, URLSearchParams, history: { replaceState: (_, __, url) => { replaced = url; } },
+    matchMedia: () => media, URL, URLSearchParams, setTimeout, history: { replaceState: (_, __, url) => { replaced = url; } },
     fetch: async url => ({ ok: true, json: async () => url === '/api/auth/me' ? { isAuthenticated: true, user: { name: 'Ada Lovelace', email: 'ada@example.invalid', bio: 'Researcher' } } : [{ readingStatus: 'completed' }, { readingStatus: 'in-progress' }] }),
     csrfFetch: async (_, options) => ({ ok: true, json: async () => ({ user: { ...JSON.parse(options.body), email: 'ada@example.invalid' } }) }),
     MutationObserver: class { constructor(fn) { this.fn = fn; } observe(target) { observers.push({ target, fn: this.fn }); } }
@@ -76,20 +84,153 @@ function setup(page = 'dashboard.html', narrow = true, query = '') {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/js/utils/profile.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/js/utils/mobileShell.js'), 'utf8'), context);
   return { context, get, body, main, header, search, media, dialogs, events, user,
-    nav: body.children.find(c => c.tagName === 'nav'), account: body.children.find(c => c.tagName === 'dialog'),
+    nav: body.querySelector('.app-primary-nav'), shell: body.querySelector('.app-sidebar'),
+    backdrop: body.querySelector('.app-nav-backdrop'),
+    addLink: body.querySelector('.app-sidebar-add'),
+    accountAvatar: header.querySelector('.mobile-home-actions')?.children[1],
+    hamburger: header.querySelector('.app-nav-toggle'),
+    account: body.children.find(c => c.tagName === 'dialog'),
     notify(target) { observers.filter(o => o.target === target).forEach(o => o.fn()); },
     resize(on) { media.matches = on; mediaListeners.forEach(fn => fn()); },
     get replaced() { return replaced; }, get active() { return active; }, Element };
 }
 
-test('mobile navigation delegates Search/Add/logout to existing handlers and safely renders account text', async () => {
+test('shared navigation has real branding, four destinations, and no bottom bar', () => {
+  for (const page of ['dashboard.html', 'library.html', 'category.html', 'paper-details.html', 'manage-categories.html']) {
+    const f = setup(page);
+    assert.equal(f.shell.querySelector('.app-sidebar-brand').children[0].src, 'assets/Logo.svg');
+    assert.equal(f.shell.querySelector('.app-sidebar-wordmark').textContent, 'CogniShelf');
+    assert.equal(f.shell.querySelector('.app-sidebar-drawer-label').textContent, 'Menu');
+    assert.equal(f.shell.querySelector('.app-sidebar-identity'), null);
+    assert.equal(f.shell.querySelector('.app-sidebar-avatar'), null);
+    assert.equal(f.shell.querySelector('.app-sidebar-count'), null);
+    assert.deepEqual(f.nav.children.map(link => link.textContent), ['Home', 'Library', 'Search', 'Categories']);
+    assert.deepEqual(f.shell.querySelector('.app-sidebar-utilities').children.map(link => link.textContent),
+      ['Contact developer', 'Report an issue', 'Sign out']);
+    const [contact, issue] = f.shell.querySelector('.app-sidebar-utilities').children;
+    assert.equal(contact.href, 'mailto:cognishelf.support@gmail.com?subject=CogniShelf%20feedback');
+    assert.equal(issue.href, 'https://github.com/ArunS907/cognishelf-support/issues');
+    assert.equal(issue.rel, 'noopener noreferrer');
+    assert.equal(f.body.querySelector('.mobile-bottom-nav'), null);
+    assert.equal(f.body.querySelector('.app-shared-fab')?.href,
+      page === 'dashboard.html' ? undefined : 'dashboard.html?mobile=add');
+    const current = f.nav.children.filter(link => link.getAttribute('aria-current') === 'page');
+    assert.equal(current.length, 1);
+    assert.equal(current[0].textContent,
+      page === 'dashboard.html' ? 'Home' : page === 'manage-categories.html' ? 'Categories' : 'Library');
+  }
+});
+
+test('authenticated shell keeps bell, header avatars and FAB visible while hiding sidebar Add', () => {
+  const f = setup();
+  assert.ok(f.header.querySelector('.desktop-reminders-bell'));
+  assert.ok(f.header.querySelector('.mobile-home-bell'));
+  assert.ok(f.header.querySelector('.desktop-profile-trigger'));
+  assert.ok(f.accountAvatar);
+  assert.ok(f.get('fab-add'));
+  const css = fs.readFileSync(path.join(__dirname, '../public/css/style.css'), 'utf8');
+  assert.match(css, /\.mobile-app \.app-sidebar-add \{ display: none; \}/);
+  assert.doesNotMatch(css, /\.mobile-app \.desktop-profile-trigger\s*\{ display: none; \}/);
+  assert.doesNotMatch(css, /\.mobile-app \.mobile-home-actions \.mobile-home-avatar\s*\{ display: none; \}/);
+  assert.match(css, /@media \(min-width: 901px\)[\s\S]*?\.mobile-app #fab-add \{ display: flex; z-index: 35; \}/);
+  assert.match(css, /\.mobile-app \.app-shared-fab \{ display: flex; z-index: 35;/);
+});
+
+test('overview keeps five data rows and filters while mobile displays one three-stat row', () => {
+  const dashboard = fs.readFileSync(path.join(__dirname, '../public/dashboard.html'), 'utf8');
+  assert.equal((dashboard.match(/class="stat-row"/g) || []).length, 5);
+  for (const status of ['to-read', 'in-progress', 'completed']) {
+    assert.match(dashboard, new RegExp(`href="library\\.html\\?status=${status}"`));
+  }
+  const css = fs.readFileSync(path.join(__dirname, '../public/css/style.css'), 'utf8');
+  assert.match(css, /\.mobile-app \.dashboard-grid \.stats-panel \{\s*max-width: none;/);
+  assert.match(css, /\.mobile-app \.dashboard-grid \.stat-list \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); gap: 0; \}/);
+  assert.match(css, /\.mobile-app \.dashboard-grid \.stat-row:nth-child\(2\),\s*\.mobile-app \.dashboard-grid \.stat-row:nth-child\(5\) \{ display: none; \}/);
+});
+
+test('active sidebar and drawer navigation retain dynamic state with bronze styling', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../public/css/style.css'), 'utf8');
+  assert.match(css, /\.mobile-app \.app-nav-link\[aria-current="page"\] \{\s*background: #ecdcb9; color: #5e3f12; font-weight: 600;\s*border-left: 4px solid #8a5f22;/);
+  assert.match(css, /\.mobile-app \.app-nav-link\[aria-current="page"\] i \{ color: #5e3f12; \}/);
+  for (const [page, name] of [['dashboard.html', 'Home'], ['library.html', 'Library'], ['category.html', 'Library'], ['paper-details.html', 'Library'], ['manage-categories.html', 'Categories']]) {
+    const f = setup(page);
+    assert.equal(f.nav.children.find(link => link.getAttribute('aria-current') === 'page').textContent, name);
+  }
+});
+
+test('Search takes the active navigation state while its dialog is open', () => {
+  const f = setup();
+  const home = f.nav.children.find(link => link.textContent === 'Home');
+  const search = f.nav.children.find(link => link.textContent === 'Search');
+  assert.equal(home.getAttribute('aria-current'), 'page');
+  const dialog = f.get('academic-search-modal');
+  dialog.hidden = false; f.notify(dialog);
+  assert.equal(search.getAttribute('aria-current'), 'page');
+  assert.equal(home.getAttribute('aria-current'), null);
+  dialog.hidden = true; f.notify(dialog);
+  assert.equal(home.getAttribute('aria-current'), 'page');
+});
+
+test('Dashboard stats link to canonical Library filters and login footer offers support email', () => {
+  const dashboard = fs.readFileSync(path.join(__dirname, '../public/dashboard.html'), 'utf8');
+  for (const status of ['to-read', 'in-progress', 'completed']) {
+    assert.match(dashboard, new RegExp(`href="library\\.html\\?status=${status}"`));
+  }
+  assert.match(dashboard, /href="library\.html" aria-label="View all papers in Library"/);
+  assert.doesNotMatch(dashboard.match(/<dl class="stat-list">([\s\S]*?)<\/dl>/)[1], /[○◐✓]/);
+  assert.match(dashboard, /ti-calendar-month/);
+  const login = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf8');
+  assert.match(login, /href="mailto:cognishelf\.support@gmail\.com">Contact<\/a>/);
+  assert.doesNotMatch(login, /href="https:\/\/github\.com\/ArunS907"[^>]*>GitHub<\/a>/);
+  const css = fs.readFileSync(path.join(__dirname, '../public/css/style.css'), 'utf8');
+  assert.match(css, /\.mobile-app \.masthead-actions \.user-name \{ display: none; \}/);
+  assert.match(css, /#reading-list > \.paper-card\.academic-paper:first-child[\s\S]*?aspect-ratio: 1/);
+});
+
+test('mobile drawer opens accessibly, traps focus, and closes by Escape, backdrop, close button and resize', () => {
+  const f = setup();
+  assert.equal(f.shell.inert, true);
+  assert.equal(f.hamburger.getAttribute('aria-expanded'), 'false');
+  const open = () => {
+    f.hamburger.click();
+    assert.equal(f.shell.inert, false);
+    assert.equal(f.hamburger.getAttribute('aria-expanded'), 'true');
+    assert.equal(f.backdrop.hidden, false);
+    assert.equal(f.body.classes.has('app-nav-open'), true);
+    assert.equal(f.active, f.shell.querySelector('.app-sidebar-close'));
+  };
+  open();
+  const first = f.shell.querySelector('.app-sidebar-brand');
+  const last = f.shell.querySelector('.app-nav-signout');
+  last.focus();
+  let prevented = false;
+  f.events.keydown({ key: 'Tab', preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(f.active, first);
+  first.focus();
+  f.events.keydown({ key: 'Tab', shiftKey: true, preventDefault() {} });
+  assert.equal(f.active, last);
+  f.events.keydown({ key: 'Escape', preventDefault() {} });
+  assert.equal(f.shell.inert, true);
+  assert.equal(f.active, f.hamburger);
+  open(); f.backdrop.click(); assert.equal(f.shell.inert, true);
+  open(); f.shell.querySelector('.app-sidebar-close').click(); assert.equal(f.shell.inert, true);
+  open(); f.resize(false);
+  assert.equal(f.shell.inert, false);
+  assert.equal(f.hamburger.getAttribute('aria-expanded'), 'false');
+  assert.equal(f.backdrop.hidden, true);
+});
+
+test('mobile navigation delegates Add/Search/logout to existing handlers and safely renders account text', async () => {
   const f = setup();
   f.context.fetch = async url => ({ ok: true, json: async () => url === '/api/auth/me' ? { isAuthenticated: true, user: { name: '<img src=x> Reader', email: 'reader@example.invalid' } } : [] });
-  f.nav.children.find(c => c.textContent === 'Add').click();
+  f.addLink.click();
   f.nav.children.find(c => c.textContent === 'Search').click();
-  assert.equal(f.get('fab-add').clicks, 1);
+  await new Promise(resolve => setTimeout(resolve, 300));
+  assert.equal(f.get('fab-add').clicks, 2);
   assert.equal(f.get('choose-search').clicks, 1);
-  f.nav.children.find(c => c.textContent === 'Account').click();
+  assert.equal(f.nav.children.find(c => c.textContent === 'Search').href, 'dashboard.html?mobile=search');
+  f.accountAvatar.click();
   assert.equal(f.account.open, true);
   await settleProfile();
   assert.equal(profileParts(f).details.children[0].textContent, '<img src=x> Reader');
@@ -98,15 +239,32 @@ test('mobile navigation delegates Search/Add/logout to existing handlers and saf
   assert.equal(f.get('logout-btn').clicks, 1);
 });
 
-test('cross-page Add/Search links use existing dashboard, and one-time mobile intent is consumed', () => {
+test('cross-page Add/Search links use existing dashboard, and one-time mobile intent is consumed', async () => {
   const f = setup('library.html');
   assert.equal(f.nav.children.find(c => c.textContent === 'Search').href, 'dashboard.html?mobile=search');
-  assert.equal(f.nav.children.find(c => c.textContent === 'Add').href, 'dashboard.html?mobile=add');
+  assert.equal(f.addLink.href, 'dashboard.html?mobile=add');
   assert.equal(f.nav.children.find(c => c.textContent === 'Library').attrs['aria-current'], 'page');
   const destination = setup('dashboard.html', true, '?mobile=search');
+  destination.events.DOMContentLoaded();
+  await new Promise(resolve => setTimeout(resolve, 300));
   assert.equal(destination.get('choose-search').clicks, 1);
+  assert.equal(destination.get('fab-add').clicks, 1);
   assert.equal(destination.replaced, '/dashboard.html');
-  assert.equal(setup('dashboard.html', false, '?mobile=search').get('choose-search').clicks, 0);
+  const desktop = setup('dashboard.html', false, '?mobile=search');
+  desktop.events.DOMContentLoaded();
+  await new Promise(resolve => setTimeout(resolve, 300));
+  assert.equal(desktop.get('choose-search').clicks, 1);
+});
+
+test('secondary-page floating Add action opens the original Dashboard add chooser once', () => {
+  const library = setup('library.html');
+  const action = library.body.querySelector('.app-shared-fab');
+  assert.equal(action.href, 'dashboard.html?mobile=add');
+  assert.equal(action.getAttribute('aria-label'), 'Add a paper');
+  const dashboard = setup('dashboard.html', true, '?mobile=add');
+  assert.equal(dashboard.get('fab-add').clicks, 1);
+  assert.equal(dashboard.get('choose-search').clicks, 0);
+  assert.equal(dashboard.replaced, '/dashboard.html');
 });
 
 test('mobile Library heading uses the renderer summary for capped shelves, reset and empty results', () => {
@@ -133,28 +291,45 @@ test('moving local search preserves the same control and restores desktop positi
     'Returning to mobile keeps the paper count between the heading and search');
 });
 
-test('mobile Search keeps navigation usable, traps focus across it, and restores desktop interactivity', () => {
+test('desktop header search is contextual while mobile keeps the existing control', () => {
+  const css = fs.readFileSync(path.join(__dirname, '../public/css/style.css'), 'utf8');
+  assert.match(css, /@media \(min-width: 901px\)[\s\S]*?\.mobile-app:not\(\[data-mobile-page="library"\]\):not\(\[data-mobile-page="category"\]\) \.masthead \.nav-search \{ display: none; \}/);
+  for (const page of ['library.html', 'category.html']) {
+    const f = setup(page, false);
+    assert.equal(f.search.parentNode, f.header);
+    f.resize(true);
+    assert.equal(f.search.parentNode, f.main);
+  }
+  const dashboard = setup('dashboard.html');
+  assert.equal(dashboard.search.parentNode, dashboard.main);
+  for (const page of ['paper-details.html', 'manage-categories.html']) {
+    assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../public', page), 'utf8'), /class="nav-search"/);
+  }
+  const category = fs.readFileSync(path.join(__dirname, '../public/category.html'), 'utf8');
+  assert.match(category, /placeholder="Search this category…"/);
+});
+
+test('mobile Search isolates its dialog, traps focus within it, and restores desktop interactivity', () => {
   const f = setup();
   const dialog = f.dialogs[1];
   const first = new f.Element('button'), last = new f.Element('input');
   dialog.append(first, last); dialog.hidden = false; f.notify(dialog);
   assert.equal(f.main.inert, true);
-  assert.equal(f.nav.inert, false);
-  assert.equal(dialog.getAttribute('aria-modal'), 'false');
+  assert.equal(f.shell.inert, true);
+  assert.equal(dialog.getAttribute('aria-modal'), 'true');
   assert.equal(dialog.getAttribute('aria-labelledby'), 'mobile-search-title');
-  assert.equal(f.nav.children.find(c => c.textContent === 'Search').attrs['aria-current'], 'page');
   last.focus(); let prevented = false;
   f.events.keydown({ key: 'Tab', preventDefault() { prevented = true; } });
-  assert.equal(prevented, true); assert.equal(f.active, f.nav.children[0]);
-  f.nav.children.at(-1).focus();
-  f.events.keydown({ key: 'Tab', preventDefault() {} });
-  assert.equal(f.active, first);
+  assert.equal(prevented, true); assert.equal(f.active, first);
+  first.focus();
+  f.events.keydown({ key: 'Tab', shiftKey: true, preventDefault() {} });
+  assert.equal(f.active, last);
   f.resize(false); assert.equal(f.main.inert, false);
   assert.equal(dialog.getAttribute('aria-modal'), 'true');
   assert.equal(dialog.getAttribute('aria-labelledby'), 'academic-search-title');
   f.resize(true); dialog.hidden = true; f.notify(dialog);
   assert.equal(f.main.inert, false);
-  assert.equal(f.active, f.nav.children.find(c => c.textContent === 'Search'));
+  assert.equal(f.active, f.hamburger);
 });
 
 test('visible paper counts update after filtering without requests or exposing metadata', () => {
@@ -168,7 +343,7 @@ test('visible paper counts update after filtering without requests or exposing m
 
 test('login is not given an authenticated shell', () => {
   const f = setup('index.html');
-  assert.equal(f.nav, undefined);
+  assert.equal(f.nav, null);
   assert.equal(f.body.classes.has('mobile-app'), false);
 });
 
@@ -233,8 +408,8 @@ test('Dashboard Account and shared Reminders controls open and close correctly',
   assert.equal(reminders.open, true);
   reminders.children[0].click();
   assert.equal(reminders.open, false);
-  assert.equal(f.active, f.header.querySelector('.desktop-reminders-bell'));
-  assert.equal(setup('library.html').header.querySelector('.mobile-home-actions'), null);
+  assert.equal(f.active, bell);
+  assert.ok(setup('library.html').header.querySelector('.mobile-home-actions'));
 });
 
 test('dashboard avatar uses existing authenticated image with safe initials and load-error fallback', () => {
@@ -278,7 +453,7 @@ function profileParts(f) {
     status: panel.querySelector('.mobile-profile-status') };
 }
 
-test('one mobile Profile panel renders real user/status data and both Account entry points open it', async () => {
+test('one Profile panel renders real user/status data from header avatars', async () => {
   const f = setup();
   const calls = [];
   f.context.fetch = async url => { calls.push(url); return { ok: true, json: async () => url === '/api/auth/me'
@@ -299,13 +474,14 @@ test('one mobile Profile panel renders real user/status data and both Account en
   image.events.error[0](); assert.equal(image.hidden, true); assert.equal(initials.hidden, false);
   const support = p.view.querySelector('.mobile-profile-actions').children;
   assert.equal(support[0].href, 'manage-categories.html');
-  assert.equal(support[1].href, 'https://github.com/ArunS907/cognishelf-support');
+  assert.equal(support[1].href, 'mailto:cognishelf.support@gmail.com?subject=CogniShelf%20feedback');
   assert.equal(support[2].href, 'https://github.com/ArunS907/cognishelf-support/issues');
   assert.equal(support[2].rel, 'noopener noreferrer');
   p.view.children.find(c => c.className.includes('mobile-profile-signout')).click();
   assert.equal(f.get('logout-btn').clicks, 1);
   f.account.close();
-  f.nav.children.find(c => c.textContent === 'Account').click();
+  f.resize(false);
+  f.header.querySelector('.desktop-profile-trigger').click();
   await settleProfile();
   assert.equal(profileParts(f).panel, p.panel);
   assert.equal(f.account.open, true);
@@ -314,7 +490,7 @@ test('one mobile Profile panel renders real user/status data and both Account en
 
 test('Profile edit keeps email/photo read-only and saves only name/bio once, updating visible identity', async () => {
   const f = setup();
-  f.nav.children.find(c => c.textContent === 'Account').click();
+  f.accountAvatar.click();
   await settleProfile();
   const p = profileParts(f);
   p.edit.click();
@@ -345,7 +521,7 @@ test('Profile edit keeps email/photo read-only and saves only name/bio once, upd
 
 test('Profile edit validates locally and preserves input on API failure without retrying', async () => {
   const f = setup('library.html');
-  f.nav.children.find(c => c.textContent === 'Account').click(); await settleProfile();
+  f.accountAvatar.click(); await settleProfile();
   const p = profileParts(f); p.edit.click();
   let requests = 0;
   f.context.csrfFetch = async () => { requests++; return { ok: false, json: async () => ({ error: 'Invalid request' }) }; };
@@ -368,7 +544,7 @@ test('Profile requests stay lazy and unavailable library counts are never fabric
   assert.equal(requests, 0);
   const f = setup();
   f.context.fetch = async () => { throw new Error('offline'); };
-  f.nav.children.find(c => c.textContent === 'Account').click(); await settleProfile();
+  f.accountAvatar.click(); await settleProfile();
   const p = profileParts(f);
   assert.equal(p.edit.disabled, true);
   assert.deepEqual(p.view.querySelector('.mobile-profile-stats').children.map(c => c.children[0].textContent), ['\u2014', '\u2014', '\u2014']);
@@ -440,7 +616,7 @@ test('desktop avatar wraps the existing photo, keeps initials on errors, and sha
   f.resize(true);
   assert.equal(f.account.open, true);
   f.account.close();
-  f.nav.children.find(c => c.textContent === 'Account').click(); await settleProfile();
+  f.accountAvatar.click(); await settleProfile();
   assert.equal(profileParts(f).panel, panel);
 });
 
@@ -473,14 +649,14 @@ test('desktop Settings gear keeps its existing category/report destinations and 
 
 for (const narrow of [false, true]) test(`${narrow ? 'mobile retains' : 'desktop hides'} Account navigation utilities and sign out`, async () => {
   const f = setup('dashboard.html', narrow);
-  const trigger = narrow ? f.nav.children.find(c => c.textContent === 'Account') : f.header.querySelector('.desktop-profile-trigger');
+  const trigger = narrow ? f.accountAvatar : f.header.querySelector('.desktop-profile-trigger');
   trigger.click(); await settleProfile();
   const p = profileParts(f);
   const actions = p.view.querySelector('.mobile-profile-actions');
   const signOut = p.view.children.find(c => c.className.includes('mobile-profile-signout'));
   assert.equal(actions.hidden, !narrow);
   assert.equal(signOut.hidden, !narrow);
-  assert.deepEqual(actions.children.map(c => c.textContent), ['Categories', 'Help & feedback', 'Report an issue']);
+  assert.deepEqual(actions.children.map(c => c.textContent), ['Categories', 'Contact developer', 'Report an issue']);
   assert.equal(p.details.children[0].textContent, 'Ada Lovelace');
   assert.equal(p.view.querySelector('.mobile-profile-stats').children.length, 3);
   assert.equal(p.edit.disabled, false);
@@ -490,14 +666,15 @@ for (const narrow of [false, true]) test(`${narrow ? 'mobile retains' : 'desktop
   assert.equal(f.account.open, true);
 });
 
-test('desktop Settings contains exactly categories, Help and issue links, with no Profile or logout duplicate', () => {
+test('desktop Settings contains categories, email contact and issue links, with no Profile or logout duplicate', () => {
   for (const file of ['dashboard.html', 'library.html', 'category.html', 'paper-details.html']) {
     const html = fs.readFileSync(path.join(__dirname, '../public', file), 'utf8');
     const menu = html.match(/<div\s+[^>]*id="settings-dropdown"[^>]*>([\s\S]*?)<\/div>/)[1];
     const links = [...menu.matchAll(/<a\s[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
-    assert.deepEqual(links.map(m => m[1]), ['manage-categories.html', 'https://github.com/ArunS907/cognishelf-support', 'https://github.com/ArunS907/cognishelf-support/issues']);
-    assert.deepEqual(links.map(m => m[2].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim()), ['Manage categories', 'Help & feedback', 'Report an issue']);
-    for (const link of links.slice(1)) {
+    assert.deepEqual(links.map(m => m[1]), ['manage-categories.html', 'mailto:cognishelf.support@gmail.com?subject=CogniShelf%20feedback', 'https://github.com/ArunS907/cognishelf-support/issues']);
+    assert.deepEqual(links.map(m => m[2].replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim()), ['Manage categories', 'Contact developer', 'Report an issue']);
+    assert.doesNotMatch(links[1][0], /target="_blank"/);
+    for (const link of links.slice(2)) {
       assert.match(link[0], /target="_blank"/);
       assert.match(link[0], /rel="noopener noreferrer"/);
     }
@@ -571,5 +748,5 @@ for (const narrow of [false, true]) test(`${narrow ? 'mobile' : 'desktop'} bell 
   bell.click();
   reminders.close(); // Native dialog close event also covers Escape dismissal.
   assert.equal(f.active, bell);
-  assert.equal(setup('library.html', narrow).header.querySelector('.desktop-reminders-bell'), null);
+  assert.ok(setup('library.html', narrow).header.querySelector('.desktop-reminders-bell'));
 });
