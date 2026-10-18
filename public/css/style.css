@@ -2592,7 +2592,7 @@ body.login-page { background-color: #233c30; }
   .mobile-app .masthead-brand { display: none; }
   .mobile-app .masthead { padding: 14px 0; }
   .mobile-app .masthead-inner { justify-content: space-between; padding: 0 28px; }
-  .mobile-app:not([data-mobile-page="library"]):not([data-mobile-page="category"]) .masthead .nav-search { display: none; }
+  .mobile-app:not([data-mobile-page="library"]):not([data-mobile-page="category"]):not([data-mobile-page="paper-details"]) .masthead .nav-search { display: none; }
   .mobile-app .masthead-actions { margin-left: auto; }
   .mobile-app main.container-fluid { padding: 30px 28px 80px; }
   .mobile-app[data-mobile-page="dashboard"] main.container-fluid { padding-top: 16px; }

@@ -16,244 +16,7 @@
 
   <link rel="stylesheet" href="css/style.css">
 
-  <!-- Phase 1 mobile Paper Details refinement.
-       Desktop remains governed by css/style.css. -->
-  <style>
-    .mobile-author-toggle {
-      display: none;
-    }
-
-    @media (max-width: 600px) {
-      body.mobile-app[data-mobile-page="paper-details"] main.static-page {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        align-items: center;
-        column-gap: 12px;
-        row-gap: 10px;
-
-        padding:
-          12px
-          16px
-          calc(
-            env(safe-area-inset-bottom)
-            + 92px
-          );
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"] .mobile-context-title {
-        grid-column: 1;
-        grid-row: 1;
-        align-self: center;
-
-        margin: 0;
-
-        font-size: 20px;
-        line-height: 1.2;
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"] main.static-page > .btn-ghost {
-        grid-column: 2;
-        grid-row: 1;
-
-        justify-self: end;
-
-        margin: 0 !important;
-        min-height: 40px;
-
-        padding: 6px 0;
-
-        border: 0;
-
-        font-size: 12px;
-
-        white-space: nowrap;
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"] #paper-details-card {
-        grid-column: 1 / -1;
-
-        width: 100%;
-
-        padding: 14px 14px 18px;
-
-        border-radius: 14px;
-
-        box-shadow: 0 10px 24px rgba(0,0,0,0.16);
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"] #details-form:not([hidden]) {
-        display: flex;
-        flex-direction: column;
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"] #shelfmark-tag {
-        margin: 0 0 6px;
-
-        font-size: 11.5px;
-        line-height: 16px;
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"] #paper-details-card .detail-title {
-        font-size: 21px;
-        line-height: 1.22;
-
-        margin: 0 0 8px;
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"] #details-form .detail-author,
-      body.mobile-app[data-mobile-page="paper-details"] #details-form .detail-pubdate {
-        margin-bottom: 7px;
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"] .detail-author .form-control {
-        font-size: 13.5px;
-        line-height: 1.42;
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"]
-      .detail-author.has-collapsible-authors
-      #author-input:not(.authors-expanded) {
-        display: -webkit-box;
-
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 3;
-
-        overflow: hidden;
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"]
-      .detail-author.has-collapsible-authors
-      .mobile-author-toggle:not([hidden]) {
-        display: inline-flex;
-        align-items: center;
-
-        width: auto;
-        min-height: 40px;
-
-        margin: 2px 0 0;
-
-        padding: 4px 0;
-
-        border: 0;
-
-        background: transparent;
-
-        color: var(--brass-dark);
-
-        font:
-          600
-          12px
-          "IBM Plex Sans",
-          sans-serif;
-
-        cursor: pointer;
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"] .detail-pubdate {
-        display: flex;
-
-        align-items: baseline;
-
-        gap: 6px;
-
-        flex-wrap: wrap;
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"] .detail-pubdate label {
-        margin: 0;
-
-        font-size: 11.5px;
-        line-height: 16px;
-
-        white-space: nowrap;
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"] .detail-pubdate .form-control {
-        flex: 0 1 auto;
-
-        width: auto;
-
-        min-width: 0;
-        min-height: 0;
-
-        padding: 0;
-
-        border: 0;
-
-        background: transparent;
-
-        font-size: 13px;
-        line-height: 18px;
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"] .detail-actions {
-        gap: 8px !important;
-
-        margin: 2px 0 10px !important;
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"] .detail-actions button {
-        min-height: 42px;
-
-        padding: 7px 10px;
-
-        font-size: 13.5px;
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"] .mobile-detail-sections {
-        gap: 0;
-
-        margin: 0 0 12px;
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"] .mobile-detail-sections a {
-        flex: 1 1 0;
-
-        justify-content: center;
-
-        min-height: 40px;
-
-        padding: 6px 4px;
-
-        font-size: 12.5px;
-
-        text-decoration: none;
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"] #details-form .field {
-        margin-bottom: 12px;
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"] #details-form .field label {
-        margin-bottom: 3px;
-
-        font-size: 12px;
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"] #details-form .form-control {
-        font-size: 14px;
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"] .mobile-abstract {
-        margin: 0;
-
-        font-size: 14px;
-        line-height: 1.5;
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"]
-      #details-form > .ticket-footnote:not(#dates-footnote) {
-        display: none;
-      }
-
-      body.mobile-app[data-mobile-page="paper-details"] #dates-footnote {
-        margin-top: 2px;
-
-        font-size: 11.5px;
-        line-height: 1.45;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="css/paper-details.css">
 </head>
 
 <body>
@@ -269,6 +32,14 @@
 
         <h1>CogniShelf</h1>
       </a>
+
+      <div class="nav-search">
+        <label for="nav-search-input" class="visually-hidden">Search your library</label>
+        <div class="search-input-wrap">
+          <input type="text" id="nav-search-input" placeholder="Search your library…" aria-label="Search your library" autocomplete="off">
+          <button type="button" class="search-clear-btn" id="search-clear-btn" aria-label="Clear search" hidden>×</button>
+        </div>
+      </div>
 
       <div class="masthead-actions">
         <img id="user-avatar"
@@ -367,271 +138,97 @@
     })();
   </script>
 
-  <main class="static-page">
-    <a href="dashboard.html"
-       class="btn-ghost"
-       style="display:inline-block; margin-bottom:1.25rem;">
-      ← Back to dashboard
-    </a>
-
-    <div class="content-card"
-         id="paper-details-card">
-
-      <p class="loading-note"
-         id="loading-note">
-        Loading paper…
-      </p>
-
-      <form id="details-form"
-            hidden>
-
-        <p class="eyebrow"
-           id="shelfmark-tag">
-        </p>
-
-        <p class="ticket-footnote">
-          Title, authors, publication date, DOI, URL, and abstract come
-          from the saved academic record and are read-only. You can edit
-          your category, reading status, tags, and personal notes.
-        </p>
-
-        <h2 class="detail-title"
-            id="title-input">
-        </h2>
-
-        <nav class="mobile-detail-sections"
-             aria-label="Paper sections">
-
-          <a href="#detail-abstract">
-            Overview
-          </a>
-
-          <a href="#detail-notes">
-            Notes
-          </a>
-
-          <a href="#detail-category">
-            Details
-          </a>
-        </nav>
-
-        <div class="field detail-author"
-             id="detail-author">
-
-          <label for="author-input">
-            Author(s)
-          </label>
-
-          <output class="form-control detail-readonly"
-                  id="author-input">
-          </output>
-
-          <button type="button"
-                  class="mobile-author-toggle"
-                  id="author-toggle-btn"
-                  aria-controls="author-input"
-                  aria-expanded="false"
-                  hidden>
-            Show all authors
-          </button>
-        </div>
-
-        <div class="field detail-pubdate"
-             id="detail-pubdate">
-
-          <label for="pubdate-input">
-            Publication date / year
-          </label>
-
-          <input type="text"
-                 class="form-control"
-                 id="pubdate-input"
-                 disabled>
-        </div>
-
-        <section id="academic-metadata" class="academic-metadata" aria-label="Academic classification" hidden></section>
-
-        <div class="field detail-category"
-             id="detail-category">
-
-          <label for="category-input">
-            Personal category
-          </label>
-
-          <input type="text"
-                 class="form-control"
-                 id="category-input"
-                 list="category-options"
-                 disabled
-                 required>
-
-          <datalist id="category-options">
-            <option value="Cognitive Neuroscience">
-            <option value="Evolutionary Biology">
-            <option value="Computer Science">
-            <option value="Philosophy">
-          </datalist>
-        </div>
-
-        <div class="field detail-status"
-             id="detail-status">
-
-          <label for="status-input">
-            Reading status
-          </label>
-
-          <select class="form-control"
-                  id="status-input"
-                  disabled
-                  required>
-
-            <option value="to-read">
-              ○ To Read
-            </option>
-
-            <option value="in-progress">
-              ◐ In Progress
-            </option>
-
-            <option value="completed">
-              ✓ Completed
-            </option>
-
-            <option value="dnf">
-              × DNF
-            </option>
-
-            <option value="dropped">
-              × Dropped
-            </option>
-          </select>
-        </div>
-
-        <div class="field detail-doi"
-             id="detail-doi">
-
-          <label for="doi-input">
-            DOI
-          </label>
-
-          <output class="form-control detail-readonly"
-                  id="doi-input">
-          </output>
-        </div>
-
-        <div class="field detail-tags"
-             id="detail-tags">
-
-          <label for="tags-input">
-            Tags
-            <span class="optional-tag">
-              (optional, comma separated)
-            </span>
-          </label>
-
-          <input type="text"
-                 class="form-control"
-                 id="tags-input"
-                 disabled>
-        </div>
-
-        <div class="field detail-url"
-             id="detail-url">
-
-          <label for="url-input">
-            URL
-          </label>
-
-          <output class="form-control detail-readonly"
-                  id="url-input">
-          </output>
-        </div>
-
-        <div class="field detail-abstract"
-             id="detail-abstract">
-
-          <label for="abstract-input">
-            Abstract
-          </label>
-
-          <textarea class="form-control"
-                    id="abstract-input"
-                    rows="4"
-                    disabled>
-          </textarea>
-
-          <p class="mobile-abstract"
-             id="mobile-abstract">
-          </p>
-        </div>
-
-        <div class="field detail-notes"
-             id="detail-notes">
-
-          <label for="notes-input">
-            Personal notes
-            <span class="optional-tag">
-              (optional)
-            </span>
-          </label>
-
-          <textarea class="form-control"
-                    id="notes-input"
-                    rows="4"
-                    disabled>
-          </textarea>
-        </div>
-
-        <p class="ticket-footnote"
-           id="dates-footnote">
-        </p>
-
-        <div class="detail-actions"
-             style="
-               display:flex;
-               gap:0.6rem;
-               margin-top:1.5rem;
-               flex-wrap:wrap;
-             ">
-
-          <button type="button"
-                  class="btn-brass"
-                  id="edit-btn">
-            Edit
-          </button>
-
-          <button type="submit"
-                  class="btn-brass"
-                  id="save-btn"
-                  hidden>
-            Save changes
-          </button>
-
-          <button type="button"
-                  class="btn-ghost"
-                  id="cancel-btn"
-                  hidden>
-            Cancel
-          </button>
-
-          <button type="button"
-                  class="btn-ghost"
-                  id="delete-btn"
-                  style="
-                    margin-left:auto;
-                    border-color:#a13a35;
-                    color:#a13a35;
-                  ">
-            Remove from library
-          </button>
+  <main class="static-page paper-workspace">
+    <nav class="paper-breadcrumb" aria-label="Breadcrumb">
+      <a href="library.html">Library</a><span aria-hidden="true">›</span>
+      <a id="breadcrumb-category" hidden></a><span id="breadcrumb-category-separator" aria-hidden="true" hidden>›</span>
+      <span aria-current="page">Paper</span>
+    </nav>
+    <div id="paper-details-card">
+      <p class="loading-note" id="loading-note">Loading paper…</p>
+      <form id="details-form" hidden>
+        <section class="paper-hero" aria-label="Paper summary">
+          <div class="paper-hero-cover" id="detail-cover" aria-hidden="true"></div>
+          <div class="paper-hero-content">
+            <p class="eyebrow" id="shelfmark-tag"></p>
+            <h2 class="detail-title" id="title-input"></h2>
+            <div class="field detail-author" id="detail-author">
+              <label for="author-input">Author(s)</label>
+              <output class="form-control detail-readonly" id="author-input"></output>
+              <button type="button" class="mobile-author-toggle" id="author-toggle-btn" aria-controls="author-input" aria-expanded="false" hidden>Show all authors</button>
+            </div>
+            <p class="paper-hero-year" id="hero-publication" hidden></p>
+            <p class="paper-hero-context" id="hero-academic-context" hidden></p>
+            <div class="paper-hero-actions">
+              <a id="open-paper-link" class="btn-brass" target="_blank" rel="noopener noreferrer" hidden>Open paper <i class="ti ti-external-link" aria-hidden="true"></i></a>
+              <div class="detail-actions">
+                <button type="button" class="btn-brass" id="edit-btn"><i class="ti ti-pencil" aria-hidden="true"></i><span class="edit-label-desktop">Edit your details</span><span class="edit-label-mobile">Edit details</span></button>
+                <button type="submit" class="btn-brass" id="save-btn" hidden>Save changes</button>
+                <button type="button" class="btn-ghost" id="cancel-btn" hidden>Cancel</button>
+                <button type="button" class="btn-ghost" id="delete-btn"><i class="ti ti-trash" aria-hidden="true"></i><span>Remove from library</span></button>
+              </div>
+            </div>
+          </div>
+        </section>
+        <div class="paper-detail-layout">
+          <div class="paper-reading-column">
+            <section class="paper-detail-panel detail-abstract" id="detail-abstract" aria-labelledby="abstract-heading">
+              <h3 id="abstract-heading">Abstract</h3>
+              <label class="visually-hidden" for="abstract-input">Abstract</label>
+              <textarea class="form-control" id="abstract-input" rows="4" disabled></textarea>
+              <p class="mobile-abstract" id="mobile-abstract"></p>
+              <button type="button" class="abstract-toggle" id="abstract-toggle-btn" aria-controls="mobile-abstract" aria-expanded="false" hidden>Show full abstract ↓</button>
+            </section>
+            <section class="paper-detail-panel detail-notes" id="detail-notes" aria-labelledby="notes-heading">
+              <h3 id="notes-heading">Personal notes</h3>
+              <label class="visually-hidden" for="notes-input">Personal notes (optional)</label>
+              <textarea class="form-control" id="notes-input" rows="4" disabled></textarea>
+            </section>
+          </div>
+          <div class="paper-facts-column">
+            <section class="paper-detail-panel paper-personal-details" aria-labelledby="personal-heading">
+              <h3 id="personal-heading">Your details</h3>
+              <p class="ticket-footnote">You can edit your category, reading status, tags, and personal notes.</p>
+              <div class="field detail-category" id="detail-category">
+                <label for="category-input">Personal category</label>
+                <input type="text" class="form-control" id="category-input" list="category-options" disabled required>
+                <datalist id="category-options">
+                  <option value="Cognitive Neuroscience"><option value="Evolutionary Biology">
+                  <option value="Computer Science"><option value="Philosophy">
+                </datalist>
+              </div>
+              <div class="field detail-status" id="detail-status">
+                <label for="status-input">Reading status</label>
+                <select class="form-control" id="status-input" disabled required>
+                  <option value="to-read">○ To Read</option><option value="in-progress">◐ In Progress</option>
+                  <option value="completed">✓ Completed</option><option value="dnf">× DNF</option>
+                  <option value="dropped">× Dropped</option>
+                </select>
+              </div>
+              <div class="field detail-tags" id="detail-tags">
+                <label for="tags-input">Tags <span class="optional-tag">(optional, comma separated)</span></label>
+                <input type="text" class="form-control" id="tags-input" disabled>
+              </div>
+            </section>
+            <section class="paper-detail-panel paper-academic-details" aria-labelledby="paper-facts-heading">
+              <h3 id="paper-facts-heading">Paper details</h3>
+              <div class="field detail-pubdate" id="detail-pubdate">
+                <label for="pubdate-input">Publication date / year</label>
+                <input type="text" class="form-control" id="pubdate-input" disabled>
+              </div>
+              <div class="field detail-doi" id="detail-doi">
+                <label for="doi-input">DOI</label><output class="form-control detail-readonly" id="doi-input"></output>
+              </div>
+              <div class="field detail-url" id="detail-url">
+                <label for="url-input">URL</label><output class="form-control detail-readonly" id="url-input"></output>
+              </div>
+              <section id="academic-metadata" class="academic-metadata" aria-label="Academic classification" hidden></section>
+              <p class="ticket-footnote" id="dates-footnote"></p>
+            </section>
+          </div>
         </div>
       </form>
-
-      <p class="error-note"
-         id="error-note"
-         role="alert"
-         style="display:none;">
-      </p>
+      <p class="error-note" id="error-note" role="alert" style="display:none;"></p>
     </div>
   </main>
 

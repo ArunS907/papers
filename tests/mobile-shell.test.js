@@ -293,7 +293,7 @@ test('moving local search preserves the same control and restores desktop positi
 
 test('desktop header search is contextual while mobile keeps the existing control', () => {
   const css = fs.readFileSync(path.join(__dirname, '../public/css/style.css'), 'utf8');
-  assert.match(css, /@media \(min-width: 901px\)[\s\S]*?\.mobile-app:not\(\[data-mobile-page="library"\]\):not\(\[data-mobile-page="category"\]\) \.masthead \.nav-search \{ display: none; \}/);
+  assert.match(css, /@media \(min-width: 901px\)[\s\S]*?\.mobile-app:not\(\[data-mobile-page="library"\]\):not\(\[data-mobile-page="category"\]\):not\(\[data-mobile-page="paper-details"\]\) \.masthead \.nav-search \{ display: none; \}/);
   for (const page of ['library.html', 'category.html']) {
     const f = setup(page, false);
     assert.equal(f.search.parentNode, f.header);
@@ -302,9 +302,14 @@ test('desktop header search is contextual while mobile keeps the existing contro
   }
   const dashboard = setup('dashboard.html');
   assert.equal(dashboard.search.parentNode, dashboard.main);
-  for (const page of ['paper-details.html', 'manage-categories.html']) {
-    assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '../public', page), 'utf8'), /class="nav-search"/);
-  }
+  const paperDetails = fs.readFileSync(path.join(__dirname, '../public/paper-details.html'), 'utf8');
+  assert.match(paperDetails, /class="nav-search"/);
+  const paper = setup('paper-details.html', false);
+  assert.equal(paper.search.parentNode, paper.header);
+  paper.resize(true);
+  assert.equal(paper.search.parentNode, paper.header, 'Paper Details keeps the desktop search control out of mobile content');
+  const manage = fs.readFileSync(path.join(__dirname, '../public/manage-categories.html'), 'utf8');
+  assert.doesNotMatch(manage, /class="nav-search"/);
   const category = fs.readFileSync(path.join(__dirname, '../public/category.html'), 'utf8');
   assert.match(category, /placeholder="Search this category…"/);
 });

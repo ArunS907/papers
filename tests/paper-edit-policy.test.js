@@ -213,17 +213,25 @@ function pageFixture(page, script) {
   const html = read(`public/${page}.html`);
   function element(id = '') {
     const tag = [...html.matchAll(/<(?:input|textarea|select)\b[^>]*>/g)].find(match => match[0].includes(`id="${id}"`));
-    return { value: '', disabled: !!tag && /\bdisabled\b/.test(tag[0]), hidden: false, children: [],
+    return { value: '', disabled: !!tag && /\bdisabled\b/.test(tag[0]), hidden: false, children: [], dataset: {}, attributes: {}, className: '',
+      classList: { _set: new Set(), add(name) { this._set.add(name); }, remove(name) { this._set.delete(name); }, contains(name) { return this._set.has(name); }, toggle(name, force) { const on = force === undefined ? !this._set.has(name) : force; if (on) this._set.add(name); else this._set.delete(name); return on; } },
+      scrollHeight: 0, clientHeight: 0,
       style: {}, events: {}, addEventListener(name, callback) { this.events[name] = callback; },
       querySelector() { return element(); }, reset() {}, focus() {}, appendChild(child) { this.children.push(child); },
+      append(...children) { this.children.push(...children); },
       _text: '',
       set textContent(value) { this._text = String(value); this.children = []; },
       get textContent() { return this._text + this.children.map(child => child.textContent).join(''); },
-      replaceChildren(...children) { this._text = ''; this.children = children; }, removeAttribute() {}, setAttribute() {} };
+      replaceChildren(...children) { this._text = ''; this.children = children; },
+      removeAttribute(key) { delete this.attributes[key]; },
+      setAttribute(key, value) { this.attributes[key] = String(value); },
+      getAttribute(key) { return this.attributes[key] ?? null; } };
   }
   const get = id => { if (!nodes.has(id)) nodes.set(id, element(id)); return nodes.get(id); };
   const context = vm.createContext({
-    document: { getElementById: get, querySelectorAll: () => [], addEventListener() {}, createElement: () => element() },
+    document: { getElementById: get, querySelectorAll: () => [], addEventListener() {},
+      createElement: () => element(), createElementNS: () => element(),
+      createTextNode: text => ({ textContent: String(text) }) },
     window: { location: { search: `?id=${entryId}` } }, URLSearchParams, URL,
     fetch: () => new Promise(() => {}), renderIconPicker() {}, console
   });
@@ -268,6 +276,170 @@ test('details render complete academic metadata as literal text, including long 
   p.context.metadataFixture = data;
   p.run('fillForm(metadataFixture)');
   for (const field of ['title', 'author', 'doi', 'url']) assert.equal(p.get(`${field}-input`).textContent, data[field]);
+});
+
+test('Paper Details uses the current cover renderer and only saved metadata for its hero', () => {
+  const p = pageFixture('paper-details', 'paperDetails');
+  p.context.data = { title: '<b>Literal paper</b>', author: 'Ada, Grace', category: 'Personal',
+    publicationDate: '2026', readingStatus: 'in-progress',
+    doi: '10.1234/example', url: 'https://example.org/paper', abstract: '',
+    academicClassification: { field: { id: 'https://openalex.org/fields/17', name: 'Computer Science' } } };
+  p.run('fillForm(data)');
+  const cover = p.get('detail-cover').children[0];
+  assert.match(cover.className, /paper-card academic-paper/);
+  assert.equal(cover.children[0].attributes.class, 'academic-illustration');
+  assert.match(cover.children[1].className, /academic-cover/);
+  assert.equal(cover.children[2].children[0].textContent, '<b>Literal paper</b>');
+  assert.equal(p.get('title-input').textContent, '<b>Literal paper</b>');
+  assert.equal(p.get('breadcrumb-category').href, 'category.html?cat=Personal');
+  assert.equal(p.get('open-paper-link').href, 'https://example.org/paper');
+  assert.equal(p.get('hero-academic-context').textContent, 'Computer Science');
+  p.run('delete data.doi; delete data.url; delete data.publicationDate; delete data.academicClassification; fillForm(data)');
+  for (const id of ['detail-doi', 'detail-url', 'detail-pubdate', 'open-paper-link', 'hero-academic-context'])
+    assert.equal(p.get(id).hidden, true, `${id} should be omitted when unavailable`);
+  assert.equal(p.get('detail-cover').children[0].children[1].children[1].textContent, 'Research paper');
+  assert.equal(p.get('mobile-abstract').textContent, 'No abstract available.');
+  p.run('data.doi = "10.1234/only-doi"; fillForm(data)');
+  assert.equal(p.get('open-paper-link').href, 'https://doi.org/10.1234/only-doi');
+  p.run('data.doi = "javascript:alert(1)"; fillForm(data)');
+  assert.equal(p.get('open-paper-link').hidden, true);
+});
+
+test('Paper Details presents existing sections responsively without mockup-only features', () => {
+  const html = read('public/paper-details.html');
+  const css = read('public/css/paper-details.css');
+  for (const id of ['detail-cover', 'detail-abstract', 'detail-notes', 'detail-category',
+    'detail-status', 'detail-tags', 'detail-doi', 'detail-url', 'academic-metadata'])
+    assert.match(html, new RegExp(`id="${id}"`));
+  assert.match(html, /class="paper-detail-layout"/);
+  assert.match(html, /href="library\.html">Library<\/a>/);
+  assert.match(css, /@media \(max-width: 600px\)/);
+  assert.doesNotMatch(html, /Add to Project|Related Papers|Citations \(|Versions \(|Open PDF|Reading Tracker|Upgrade to Pro/);
+  assert.match(read('public/dashboard.html'), /<title>CogniShelf — Home<\/title>/);
+  assert.match(read('public/library.html'), /Back to Home/);
+  assert.match(html, /id="status-input" disabled required/);
+});
+
+test('Paper Details reuses the library search handoff on desktop only', () => {
+  const html = read('public/paper-details.html');
+  const shell = read('public/js/utils/mobileShell.js');
+  const css = read('public/css/style.css');
+  const script = read('public/js/pages/paperDetails.js');
+  assert.match(html, /id="nav-search-input"[^>]*placeholder="Search your library…"/);
+  assert.match(html, /aria-label="Search your library"/);
+  assert.match(script, /library\.html\?q=\$\{encodeURIComponent\(navSearchInput\.value\.trim\(\)\)\}/);
+  assert.match(shell, /if \(drawerMode\.matches && page !== 'paper-details\.html'\)/);
+  assert.match(css, /:not\(\[data-mobile-page="paper-details"\]\) \.masthead \.nav-search/);
+});
+
+test('Paper Details desktop layout keeps the hero compact and gives Abstract the full row', () => {
+  const css = read('public/css/paper-details.css');
+  assert.match(css, /grid-template-columns: 220px minmax\(0,1fr\); gap: 20px;[^}]*padding: 18px 22px/);
+  assert.match(css, /width: 220px; height: 220px; flex: none; aspect-ratio: 1; padding: 12px/);
+  assert.match(css, /@media \(min-width: 761px\) and \(max-width: 1280px\)[\s\S]*grid-template-columns: 220px minmax\(0,1fr\); gap: 20px; padding: 18px 20px/);
+  assert.match(css, /width: 220px; height: 220px; padding: 12px/);
+  assert.match(css, /font: 600 clamp\(2\.125rem,2\.6vw,2\.625rem\)/);
+  assert.match(css, /\.paper-reading-column \{ display: contents; \}/);
+  assert.match(css, /\.paper-detail-layout \.detail-abstract \{ grid-column: 1 \/ -1; grid-row: 1; \}/);
+  assert.match(css, /\.paper-detail-layout \.detail-notes \{ grid-column: 1; grid-row: 2; \}/);
+  assert.match(css, /\.paper-facts-column \{[^}]*grid-column: 2; grid-row: 2;/);
+  assert.match(css, /width: 98px; height: 112px/);
+  assert.match(css, /\.paper-detail-layout \{ display: flex; flex-direction: column;/);
+});
+
+test('Abstract disclosure expands literal content only when the rendered preview overflows', () => {
+  const p = pageFixture('paper-details', 'paperDetails');
+  const abstract = '<b>Literal abstract</b> ' + 'Research finding. '.repeat(80);
+  p.get('mobile-abstract').scrollHeight = 180;
+  p.get('mobile-abstract').clientHeight = 90;
+  p.context.data = { title: 'Paper', author: 'Author', abstract };
+  p.run('fillForm(data)');
+  assert.equal(p.get('mobile-abstract').textContent, abstract);
+  assert.equal(p.get('mobile-abstract').classList.contains('abstract-expanded'), false,
+    'long abstracts start in the collapsed state');
+  assert.equal(p.get('abstract-toggle-btn').hidden, false);
+  assert.equal(p.get('abstract-toggle-btn').attributes['aria-expanded'], 'false');
+  assert.equal(p.get('abstract-toggle-btn').textContent, 'Show full abstract ↓');
+  p.get('abstract-toggle-btn').events.click();
+  assert.equal(p.get('abstract-toggle-btn').attributes['aria-expanded'], 'true');
+  assert.equal(p.get('abstract-toggle-btn').textContent, 'Show less ↑');
+  assert.equal(p.get('abstract-toggle-btn').attributes['aria-label'], 'Show less abstract');
+  assert.equal(p.get('mobile-abstract').classList.contains('abstract-expanded'), true);
+  p.get('abstract-toggle-btn').events.click();
+  assert.equal(p.get('abstract-toggle-btn').attributes['aria-expanded'], 'false');
+  assert.equal(p.get('abstract-toggle-btn').textContent, 'Show full abstract ↓');
+});
+
+test('short and missing abstracts do not show a disclosure control', () => {
+  const p = pageFixture('paper-details', 'paperDetails');
+  p.get('mobile-abstract').scrollHeight = 40;
+  p.get('mobile-abstract').clientHeight = 90;
+  p.context.data = { title: 'Paper', author: 'Author', abstract: 'Short abstract.' };
+  p.run('fillForm(data)');
+  assert.equal(p.get('abstract-toggle-btn').hidden, true);
+  p.context.data = { title: 'Paper', author: 'Author' };
+  p.run('fillForm(data)');
+  assert.equal(p.get('mobile-abstract').textContent, 'No abstract available.');
+  assert.equal(p.get('abstract-toggle-btn').hidden, true);
+  const css = read('public/css/paper-details.css');
+  assert.match(css, /-webkit-line-clamp: 6/);
+  assert.match(css, /-webkit-line-clamp: 8/);
+  assert.match(css, /max-height: 10\.08rem;[\s\S]*-webkit-line-clamp: 6/);
+  assert.match(css, /max-height: 11\.88rem/);
+  assert.match(css, /#mobile-abstract\.abstract-expanded \{ display: block; max-height: none; overflow: visible; \}/);
+  assert.match(css, /\.abstract-toggle \{\n  display: inline-flex; align-items: center; width: auto; min-height: 40px/);
+  assert.match(css, /\.abstract-toggle:hover \{ text-decoration: underline/);
+});
+
+test('Paper Details mobile actions preserve behavior with a compact secondary hierarchy', () => {
+  const p = pageFixture('paper-details', 'paperDetails');
+  const html = read('public/paper-details.html');
+  const css = read('public/css/paper-details.css');
+  assert.match(html, /id="open-paper-link"[^>]*class="btn-brass"/);
+  assert.match(html, /id="edit-btn"[^>]*>[\s\S]*class="edit-label-mobile">Edit details/);
+  assert.match(html, /id="edit-btn"[^>]*>[\s\S]*class="edit-label-desktop">Edit your details/);
+  assert.match(html, /id="delete-btn"[^>]*>[\s\S]*Remove from library/);
+  assert.match(css, /#open-paper-link[^}]*min-height:\s*46px/);
+  assert.match(css, /#edit-btn\s*\{[^}]*min-height:\s*43px/);
+  assert.match(css, /#delete-btn\s*\{[^}]*min-height:\s*44px/);
+  p.get('delete-btn').events.click();
+  assert.equal(p.get('delete-confirm-modal').hidden, false, 'remove action still opens the confirmation dialog');
+});
+
+test('author disclosure appears only for actual overflow and keeps full literal content', () => {
+  const p = pageFixture('paper-details', 'paperDetails');
+  const authors = '<b>Author One</b>, ' + 'Author Two, '.repeat(30);
+  p.get('author-input').scrollHeight = 88;
+  p.get('author-input').clientHeight = 48;
+  p.context.data = { title: 'Paper', author: authors };
+  p.run('fillForm(data)');
+  assert.equal(p.get('author-input').textContent, authors);
+  assert.equal(p.get('author-toggle-btn').hidden, false);
+  assert.equal(p.get('author-toggle-btn').textContent, 'Show all authors');
+  assert.equal(p.get('author-toggle-btn').attributes['aria-label'], 'Show all authors');
+  assert.equal(p.get('author-toggle-btn').attributes['aria-expanded'], 'false');
+  p.get('author-toggle-btn').events.click();
+  assert.equal(p.get('author-input').className.includes('authors-expanded'), true);
+  assert.equal(p.get('author-toggle-btn').attributes['aria-expanded'], 'true');
+  assert.equal(p.get('author-toggle-btn').textContent, 'Show fewer authors');
+  assert.equal(p.get('author-toggle-btn').attributes['aria-label'], 'Show fewer authors');
+  p.get('author-toggle-btn').events.click();
+  assert.equal(p.get('author-input').className.includes('authors-expanded'), false);
+  assert.equal(p.get('author-toggle-btn').attributes['aria-expanded'], 'false');
+});
+
+test('short author lists have no disclosure and long lists use responsive line clamps', () => {
+  const p = pageFixture('paper-details', 'paperDetails');
+  p.get('author-input').scrollHeight = 42;
+  p.get('author-input').clientHeight = 48;
+  p.context.data = { title: 'Paper', author: 'Ada Lovelace, Grace Hopper' };
+  p.run('fillForm(data)');
+  assert.equal(p.get('author-toggle-btn').hidden, true);
+  const css = read('public/css/paper-details.css');
+  assert.match(css, /-webkit-line-clamp:\s*2/);
+  assert.match(css, /-webkit-line-clamp:\s*4/);
+  assert.match(css, /padding:\s*14px 16px calc\(128px \+ env\(safe-area-inset-bottom\)\)/);
+  assert.match(css, /paper-detail-layout \{ display: grid;[^}]*margin: 22px 0 0/);
 });
 
 test('details fillForm adds only available academic names and hides the section for legacy papers', () => {

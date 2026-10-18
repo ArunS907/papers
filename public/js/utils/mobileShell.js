@@ -300,10 +300,10 @@
   if (page === 'paper-details.html') main.prepend(make('h2', 'mobile-context-title', 'Paper Details'));
   function arrangeSearch() {
     if (search) {
-      if (drawerMode.matches) {
+      if (drawerMode.matches && page !== 'paper-details.html') {
         if (page === 'dashboard.html') main.prepend(search);
         else (main.querySelector('.mobile-paper-count') || heading).after(search);
-      } else searchHome.insertBefore(search, searchNext);
+      } else if (!drawerMode.matches) searchHome.insertBefore(search, searchNext);
     }
     if (addCategory) {
       if (mobile.matches) heading.append(addCategory);
