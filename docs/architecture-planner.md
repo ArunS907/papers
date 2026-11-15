@@ -21,12 +21,12 @@ The following product names and module responsibilities have been established:
 | **CogniShelf** | Parent platform and shared application experience | Established |
 | **Links** | Web Library: bookmarks, websites, and online resources | Established |
 | **Papers** | Research Library: academic papers and research tracking | Name approved; product scope being defined |
-| **Leafmark** | Books Library: books and reading progress | Established |
+| **Books** | Books Library: books and reading progress | Name approved; product scope to be defined |
 | **Knowledge Hub** | Future unified search, cross-library connections, and AI research assistant | Planned; scope to be designed |
 
 The module names and broad responsibilities are established; detailed boundaries, APIs, data ownership, and implementation choices remain to be designed unless explicitly approved below.
 
-**Naming note:** “Papers” is intentionally simple and descriptive. It is the approved product/module name within the CogniShelf ecosystem, not a claim that the word is exclusively ownable as a standalone trademark. Before any commercial trademark filing or expansion into additional markets, conduct professional clearance for the relevant goods and services.
+**Naming note:** “Papers” and “Books” are intentionally simple and descriptive names for modules within the CogniShelf ecosystem. Their use does not imply exclusive standalone trademark rights. Before commercial trademark filing or expansion into additional markets, conduct professional clearance for the relevant goods and services.
 
 ## 3. Guiding architectural principles
 
@@ -64,8 +64,8 @@ The following is a working hypothesis for discussion—not an approved implement
                             |
        +--------------------+--------------------+
        |                    |                    |
-     Links                Papers              Leafmark
-   Web Library          Research Library       Books Library
+     Links                Papers               Books
+   Web Library          Research Library     Books Library
        |                    |                    |
        +--------------------+--------------------+
                             |
@@ -92,9 +92,10 @@ Only explicitly approved decisions belong here. Each entry should include its da
 
 | ID | Decision | Date | Rationale / constraints |
 |---|---|---|---|
-| D-001 | CogniShelf is the parent platform; Links, Papers, and Leafmark are its library modules; Knowledge Hub is the planned cross-library layer. | 2026-11-14 | Established product structure; Links is the finalized name for the Web Library. |
+| D-001 | CogniShelf is the parent platform; Links, Papers, and Books are its library modules; Knowledge Hub is the planned cross-library layer. | 2026-11-14 | Established product structure; Links is the finalized name for the Web Library. |
 | D-002 | CogniShelf should own shared identity/authentication rather than each integrated module independently owning a duplicate identity system. | 2026-11-14 | Consistent with the platform-level ownership principle. |
 | D-003 | The research-paper tracker module is named **Papers**. | 2026-11-16 | Explicitly selected for simplicity. Use as the module name within CogniShelf; standalone trademark exclusivity is not assumed. |
+| D-004 | The Books Library module is named **Books**. | 2026-11-16 | Explicitly selected for simplicity; replaces the previously proposed name Leafmark. |
 
 ## 7. Proposals under discussion
 
@@ -127,7 +128,7 @@ Current intended order:
 
 1. Complete Links as a development-complete, integration-ready module.
 2. Integrate Links into CogniShelf as the Web Library.
-3. Build Leafmark as the Books Library.
+3. Build **Books** as the Books Library.
 4. Establish cross-library relationships and unified retrieval through Knowledge Hub.
 
 Papers is the existing research-library foundation. Its integration and evolution should be considered in the overall platform design without destabilizing the working application.
@@ -140,6 +141,7 @@ This is a directional sequence; detailed milestones, estimates, and dependencies
 |---|---|
 | 2026-11-14 | Created the overall CogniShelf architecture and product planning document. Recorded the established module names, guiding principles, repository baseline, initial architecture hypothesis, approved high-level decisions, open questions, and delivery direction. |
 | 2026-11-16 | Approved **Papers** as the simple name for the Research Paper Tracker module. Updated the product structure, architecture diagram, approved decisions, and references to the existing research-library foundation. Added a naming note clarifying that standalone trademark exclusivity is not assumed. |
+| 2026-11-16 | Approved **Books** as the simple name for the Books Library module, replacing the proposed name Leafmark. Updated the product structure, architecture diagram, approved decisions, and delivery sequence. |
 
 ## 11. How this document is maintained
 
