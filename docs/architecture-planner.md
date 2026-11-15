@@ -22,7 +22,7 @@ The following product names and module responsibilities have been established:
 | **Links** | Web Library: bookmarks, websites, and online resources | Established |
 | **Papers** | Research Library: academic papers and research tracking | Name approved; product scope being defined |
 | **Books** | Books Library: books and reading progress | Name approved; product scope to be defined |
-| **Notes** | Personal notes, writing, and connected knowledge | Name approved; product scope and implementation to be designed |
+| **Notes** | Personal notes, writing, and connected knowledge | Name approved; connected-workspace scope selected; implementation to be designed |
 
 **Knowledge Hub is retired as a standalone product/module name.** Its previously envisioned cross-library search, connections, and AI capabilities are not discarded; whether these become shared CogniShelf platform capabilities or capabilities surfaced through Notes remains an open architecture question.
 
@@ -100,13 +100,26 @@ Only explicitly approved decisions belong here. Each entry should include its da
 
 ## 7. Proposals under discussion
 
-### P-001 — Open-source foundation for Notes
+### P-001 — CogniShelf Notes: connected knowledge workspace and hybrid open-source strategy
 
-- **Problem:** Avoid building a complete notes editor, organization system, search, and linking experience from scratch if a suitable open-source foundation exists.
-- **Initial research candidates:** Memos, flatnotes, Papyra, SilverBullet, TriliumNext, and AFFiNE.
-- **Evaluation dimensions:** License and reuse obligations, stack compatibility, editor quality, note data model, Markdown portability, search, backlinks, attachments, APIs, authentication, multi-user isolation, mobile usability, maintainability, and integration cost.
-- **Current status:** Research shortlist only. No repository selected or approved for adoption.
-- **Next step:** Inspect the strongest candidates' code, architecture, license files, APIs, and extension points before deciding whether to fork, reuse components, or build natively.
+- **User-selected product scope:** Connected Knowledge Workspace. Notes should support quick capture and longer-form writing, with organization, links/backlinks, and relationships between notes. It should be designed to become part of a wider connected knowledge system.
+- **User-selected reuse strategy:** Hybrid. Reuse suitable open-source libraries/components and proven patterns, but build the CogniShelf product experience, domain model, APIs, authentication boundary, and integration layer natively. Do not adopt an entire notes application by default.
+- **Candidate application repositories inspected:**
+  - [Memos](https://github.com/usememos/memos): MIT; Go backend, React/TypeScript frontend, SQL persistence and API/MCP integrations. Useful reference for capture, editor packages and API patterns. Its timeline-first product model and separate Go/SQL backend make wholesale adoption a poor fit for the existing Node/Express/MongoDB baseline.
+  - [flatnotes](https://github.com/dullage/flatnotes): MIT; Python/FastAPI backend and Markdown-file storage. Useful reference for portable Markdown files, search, tags and wiki links. Its deliberately minimal product scope and separate Python backend make it a reference rather than a direct foundation.
+  - [Papyra](https://github.com/lyfie-org/papyra): GPL-3.0; .NET API, React frontend and a separate collaboration service. Strong product reference for note cards, attachments, history, offline use and collaboration. GPL-3.0 obligations and stack divergence make direct code adoption unattractive unless separately approved after legal review.
+  - [SilverBullet](https://github.com/silverbulletmd/silverbullet): MIT; Rust backend and TypeScript/Preact frontend. Strong reference for Markdown pages, bidirectional links, queries and extensibility. Its architecture is not a natural drop-in for CogniShelf.
+  - [TriliumNext](https://github.com/TriliumNext/Trilium): AGPL-3.0; TypeScript-based client/server workspace. Useful reference for hierarchical notes and rich note relationships. AGPL-3.0 network-use obligations and product complexity make it unsuitable as the default code base.
+  - [AFFiNE](https://github.com/toeverything/AFFiNE): mixed licensing. The repository's top-level license distinguishes MIT-licensed portions from backend server code under an Enterprise Edition license with production subscription conditions; other components have their own licenses. Study its workspace UX, but do not assume the whole repository is freely reusable.
+- **Editor/component candidates:**
+  - [Tiptap](https://github.com/ueberdosis/tiptap): leading candidate for a custom rich-text editor. Its open-source core is MIT-licensed, headless and framework-agnostic, with an extension model. Advanced capabilities may be paid or separately licensed; verify each package before adoption.
+  - [BlockNote](https://github.com/TypeCellOS/BlockNote): alternative for a Notion-style block editor. Core is MPL-2.0 and can be used in commercial/closed-source applications subject to MPL conditions; XL packages are GPL-3.0 or commercially licensed. React-first integration is a consideration.
+  - [TOAST UI Editor](https://github.com/nhn/tui.editor): MIT and supports Markdown/WYSIWYG, but the repository was archived on 2026-09-02. Do not select it as the default editor for a new long-lived product without a compelling reason.
+- **Preliminary technical direction:** Prefer a CogniShelf-native Node.js/Express/MongoDB Notes domain. Evaluate Tiptap first as an editor component, with BlockNote as an alternative. Keep note storage and application APIs independent of the editor so the editor can be replaced later. Markdown portability should be a requirement; the canonical persisted representation and import/export strategy are still open.
+- **License caution:** This is a repository-level preliminary screen, not a full software bill-of-materials or legal opinion. Transitive dependencies, editor extensions, assets, fonts, plugins and separately licensed packages must be checked before use.
+- **Evaluation dimensions still required:** Data model and editor document format; Markdown round-trip fidelity; autosave and conflict handling; backlinks and graph/query model; attachment storage; search/indexing; authentication and user isolation; import/export; mobile editing; accessibility; test coverage; security posture; maintenance activity; dependency/license audit; integration effort.
+- **Current status:** User has approved the connected-workspace scope and hybrid reuse strategy. The repository shortlist and Tiptap-first editor investigation are evaluation findings, not approval to adopt a specific repository or library.
+- **Next step:** Build a small technical proof of concept comparing Tiptap and BlockNote in the current CogniShelf frontend, while defining a portable note schema and testing Markdown import/export. Do not fork or integrate a whole candidate application at this stage.
 
 ## 8. Open architecture questions
 
@@ -116,7 +129,7 @@ Initial questions to investigate, not decisions:
 2. **Application topology:** Modular monolith first, independently deployed modules, or a staged hybrid?
 3. **Identity boundary:** Define the CogniShelf identity provider, session ownership, module authorization, and service-to-service trust model.
 4. **Data ownership:** Define canonical user IDs, module-owned records, shared metadata, and cross-library relationship records.
-5. **Notes scope:** Decide whether Notes is a simple personal notes library, a connected knowledge workspace, or a richer writing and knowledge-management environment.
+5. **Notes data model:** Decide on canonical content format, note hierarchy, tags, links/backlinks, attachments, revisions, and deletion semantics.
 6. **Cross-library intelligence:** Decide where unified search, backlinks/relationships, embeddings, retrieval, permissions, and deletion propagation live now that Knowledge Hub is no longer a standalone module.
 7. **API strategy:** Define internal module interfaces, public APIs (if any), versioning, and event/webhook needs.
 8. **Infrastructure:** Choose hosting, background jobs, object/file storage, observability, backups, and environment strategy.
@@ -129,7 +142,7 @@ Current intended direction:
 1. Complete Links as a development-complete, integration-ready module.
 2. Integrate Links into CogniShelf as the Web Library.
 3. Build **Books** as the Books Library.
-4. Design and build **Notes** as the personal-notes module.
+4. Design and build **Notes** as the connected personal knowledge workspace.
 5. Develop cross-library relationships, unified retrieval, and AI capabilities as shared platform capabilities or as part of the Notes experience, after their ownership is decided.
 
 Papers is the existing research-library foundation. Its integration and evolution should be considered in the overall platform design without destabilizing the working application.
@@ -144,6 +157,7 @@ This is a directional sequence; detailed milestones, estimates, and dependencies
 | 2026-11-16 | Approved **Papers** as the simple name for the Research Paper Tracker module. Updated the product structure, architecture diagram, approved decisions, and references to the existing research-library foundation. Added a naming note clarifying that standalone trademark exclusivity is not assumed. |
 | 2026-11-16 | Approved **Books** as the simple name for the Books Library module, replacing the proposed name Leafmark. Updated the product structure, architecture diagram, approved decisions, and delivery sequence. |
 | 2026-11-16 | Retired **Knowledge Hub** as a standalone module and approved **Notes** as its replacement product/module. Preserved cross-library search, connections, and AI as future platform capabilities with ownership still to be decided. Added an open-source Notes foundation research proposal and initial candidate shortlist. |
+| 2026-11-16 | User selected the connected knowledge workspace scope and hybrid open-source reuse strategy for Notes. Expanded P-001 with repository-level stack/license findings, editor candidates, a preliminary Tiptap-first evaluation direction, and a proof-of-concept next step. No codebase or editor was approved for adoption. |
 
 ## 11. How this document is maintained
 
