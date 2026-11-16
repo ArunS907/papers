@@ -99,6 +99,7 @@ Only explicitly approved decisions belong here. Each entry should include its da
 | D-005 | Retire **Knowledge Hub** as a standalone product/module and replace it with **Notes** as the personal-notes module. | 2026-11-16 | Explicitly selected. Cross-library search, connections, and AI capabilities remain relevant, but their architectural placement is not yet decided. |
 | D-006 | Notes must support Markdown files and Overleaf-like LaTeX academic-writing capabilities. | 2026-11-16 | Explicitly requested. This establishes product capability requirements, not a decision to adopt Overleaf or any specific editor/compiler implementation. |
 | D-007 | Develop Papers, Links, Books and Notes independently to completion while making each integration-ready from day one; validate shared integration contracts before building the CogniShelf AI parent; build the parent before connecting the real child applications; then integrate the children through those contracts. | 2026-11-16 | Explicitly approved. This preserves independent product development while preventing late integration rework. It does not require immediate integration or premature microservices. |
+| D-008 | Use each user's own Google Drive as CogniShelf's primary storage location for user content and files. MongoDB may be retained for metadata and other application data where appropriate; its exact responsibilities remain to be designed. | 2026-11-16 | Explicitly approved to reduce CogniShelf-owned storage costs and use user-owned Drive storage. This establishes the primary content/file-storage direction, not a decision to remove MongoDB. It does not approve implementation, migration, a specific Drive folder/API design, or the final MongoDB data boundary. |
 
 ## 7. Proposals under discussion
 
@@ -164,7 +165,7 @@ Initial questions to investigate, not decisions:
 5. **Notes data model:** Decide on canonical content format, note hierarchy, tags, links/backlinks, attachments, revisions, and deletion semantics.
 6. **Cross-library intelligence:** Decide where unified search, backlinks/relationships, embeddings, retrieval, permissions, and deletion propagation live now that Knowledge Hub is no longer a standalone module.
 7. **API strategy:** Define internal module interfaces, public APIs (if any), versioning, and event/webhook needs.
-8. **Infrastructure:** Choose hosting, background jobs, object/file storage, observability, backups, and environment strategy.
+8. **Infrastructure:** Choose hosting, background jobs, observability, backups, and environment strategy. The approved storage direction is user-owned Google Drive for primary content/file storage (D-008); determine Drive API permissions, folder organization, quotas/rate limits, sync/cache behavior, recovery/export, and the precise boundary between Drive content and MongoDB metadata/application data.
 9. **AI strategy:** Establish provider abstraction, BYOK handling, local model support, cost controls, and data privacy boundaries.
 
 ## 9. Product and delivery sequence
@@ -193,6 +194,7 @@ This is a directional sequence; detailed milestones, estimates, and dependencies
 | 2026-11-16 | Approved the requirement for Notes to support Markdown files and Overleaf-like LaTeX academic writing. Added D-006 and P-002 covering Markdown source/preview workflows, multi-file LaTeX projects, compilation/PDF preview, editor separation, security isolation, and open-source references. No specific editor, compiler architecture, or Overleaf adoption was approved. |
 | 2026-11-16 | Captured the user's broader AI-first CogniShelf vision in P-003: independently complete the four child applications, build the parent agent before integration, then connect the children; define Knowledge Hub as a separate AI-managed learning environment for approved curricula, assessments and progress. Recorded autonomy guardrails, resource provenance, architecture implications and open questions. |
 | 2026-11-16 | Approved D-007: independently complete all four child applications while designing for integration from day one; define and validate integration contracts using mocks; build the CogniShelf AI parent before integrating the real children; then integrate incrementally and develop Knowledge Hub as the learning environment. Added a child integration-readiness checklist and clarified that microservices are not a prerequisite. |
+| 2026-11-16 | Approved D-008: user-owned Google Drive is the primary storage location for CogniShelf content and files; MongoDB may remain for metadata and other application data. Recorded the storage direction while leaving Drive integration, migration, and the exact MongoDB responsibility boundary unapproved and deferred for later design. |
 
 ## 11. How this document is maintained
 
