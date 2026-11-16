@@ -54,7 +54,13 @@ This section records observations from the existing [ArunS907/cognishelf](https:
 - The repository contains domain models and services for papers and user-paper records, alongside API and frontend code.
 - Existing documentation includes deployment, academic classification, metadata comparison, and migration material.
 
-**Audit boundary:** This baseline is based on repository files surfaced through the connected GitHub integration. It is not yet a complete codebase or infrastructure audit. Production configuration, deployed services, database contents, OAuth console settings, and operational costs have not been independently verified here.
+**Links module preservation and publication status (2026-11-16):** Links is preserved in its own private GitHub repository: [ArunS907/links](https://github.com/ArunS907/links), default branch `main`. The published merge commit is `20293d08b9b754341be6feacead16c8c5c955edf`; its tree contains 217 files and is identical to the verified preservation commit's tree. The preservation commit is `a1dfaf832415a3e9d61796cfaff5de038aff490c`. The original 17 local commits and the remote's initial commit are retained in the merged history. Publication used a normal fast-forward push; no force-push or history rewriting was used.
+
+**Verification reported at publication:** backend tests 340/340 passed; UI tests 197/197 passed; configuration validation 22/22 passed; secret scan covered 217 files with no genuine secrets found. An independent clone confirmed the published repository contents. The local working tree was reported clean and synchronized with remote `main`.
+
+**Scope boundary:** This records the Links preservation/publication milestone only. It does not mean Links has been integrated into CogniShelf, deployed, migrated, or otherwise changed operationally. Integration remains deferred under D-007.
+
+**Audit boundary:** The wider CogniShelf baseline is based on repository files surfaced through the connected GitHub integration. It is not yet a complete codebase or infrastructure audit. Production configuration, deployed services, database contents, OAuth console settings, and operational costs have not been independently verified here.
 
 ## 5. Proposed high-level architecture
 
@@ -100,6 +106,7 @@ Only explicitly approved decisions belong here. Each entry should include its da
 | D-006 | Notes must support Markdown files and Overleaf-like LaTeX academic-writing capabilities. | 2026-11-16 | Explicitly requested. This establishes product capability requirements, not a decision to adopt Overleaf or any specific editor/compiler implementation. |
 | D-007 | Develop Papers, Links, Books and Notes independently to completion while making each integration-ready from day one; validate shared integration contracts before building the CogniShelf AI parent; build the parent before connecting the real child applications; then integrate the children through those contracts. | 2026-11-16 | Explicitly approved. This preserves independent product development while preventing late integration rework. It does not require immediate integration or premature microservices. |
 | D-008 | Use each user's own Google Drive as CogniShelf's primary storage location for user content and files. MongoDB may be retained for metadata and other application data where appropriate; its exact responsibilities remain to be designed. | 2026-11-16 | Explicitly approved to reduce CogniShelf-owned storage costs and use user-owned Drive storage. This establishes the primary content/file-storage direction, not a decision to remove MongoDB. It does not approve implementation, migration, a specific Drive folder/API design, or the final MongoDB data boundary. |
+| D-009 | Preserve and maintain the completed Links module in its own private GitHub repository, `ArunS907/links`, with `main` as its published branch. | 2026-11-16 | Explicitly approved through creation of the repository and authorization to publish the verified project. This is a concrete repository decision for Links only; it does not settle the repository strategy for Papers, Books, Notes, or the overall CogniShelf platform. Links remains independently developed and integration-ready; CogniShelf integration is deferred under D-007. |
 
 ## 7. Proposals under discussion
 
@@ -158,7 +165,7 @@ Only explicitly approved decisions belong here. Each entry should include its da
 
 Initial questions to investigate, not decisions:
 
-1. **Repository strategy:** Keep the existing repository and add modules, use a monorepo, or maintain separate repositories with versioned integration contracts?
+1. **Repository strategy:** Links now has its own private repository under D-009. The repository strategy for Papers, Books, Notes, shared contracts, and the overall CogniShelf parent remains open; decide whether those should use the existing CogniShelf repository, a monorepo, separate repositories, or a staged hybrid.
 2. **Application topology:** Modular monolith first, independently deployed modules, or a staged hybrid?
 3. **Identity boundary:** Define the CogniShelf identity provider, session ownership, module authorization, and service-to-service trust model.
 4. **Data ownership:** Define canonical user IDs, module-owned records, shared metadata, and cross-library relationship records.
@@ -170,17 +177,19 @@ Initial questions to investigate, not decisions:
 
 ## 9. Product and delivery sequence
 
-Current intended direction:
+**Approved strategic sequence (D-007):**
 
-1. Complete Links as a development-complete, integration-ready module.
-2. Integrate Links into CogniShelf as the Web Library.
-3. Build **Books** as the Books Library.
-4. Design and build **Notes** as the connected personal knowledge workspace.
-5. Independently complete Papers, Links, Books and Notes while making them integration-ready; define and validate shared contracts with mocks; build the CogniShelf AI parent; integrate the real children one at a time; then build/connect Knowledge Hub as the dedicated learning environment. See approved D-007 and P-003. 
+1. Independently complete Papers, Links, Books and Notes while making each module integration-ready from day one.
+2. Define and validate shared integration contracts using mocks/simulators; do not integrate the real child applications during this contract-validation stage.
+3. Build the CogniShelf AI parent and test its orchestration against simulated child tools.
+4. Integrate the real child applications incrementally, one at a time, through the validated contracts.
+5. Build/connect Knowledge Hub as the distinct learning environment and enable agent-generated curricula.
 
-Papers is the existing research-library foundation. Its integration and evolution should be considered in the overall platform design without destabilizing the working application.
+**Current Links status:** Links is development-complete for its current accepted scope, preserved in the private repository recorded under D-009, and published on `main`. It is integration-ready but is not yet integrated into CogniShelf. Do not treat repository publication as authorization to begin integration.
 
-This is a directional sequence; detailed milestones, estimates, and dependencies are pending.
+Papers remains the existing research-library foundation. Its evolution should be considered in the overall platform design without destabilizing the working application.
+
+Detailed milestones, estimates, and dependencies remain pending. The older directional idea of integrating Links immediately before completing the other modules is superseded by the approved D-007 sequence.
 
 ## 10. Change log
 
@@ -195,6 +204,7 @@ This is a directional sequence; detailed milestones, estimates, and dependencies
 | 2026-11-16 | Captured the user's broader AI-first CogniShelf vision in P-003: independently complete the four child applications, build the parent agent before integration, then connect the children; define Knowledge Hub as a separate AI-managed learning environment for approved curricula, assessments and progress. Recorded autonomy guardrails, resource provenance, architecture implications and open questions. |
 | 2026-11-16 | Approved D-007: independently complete all four child applications while designing for integration from day one; define and validate integration contracts using mocks; build the CogniShelf AI parent before integrating the real children; then integrate incrementally and develop Knowledge Hub as the learning environment. Added a child integration-readiness checklist and clarified that microservices are not a prerequisite. |
 | 2026-11-16 | Approved D-008: user-owned Google Drive is the primary storage location for CogniShelf content and files; MongoDB may remain for metadata and other application data. Recorded the storage direction while leaving Drive integration, migration, and the exact MongoDB responsibility boundary unapproved and deferred for later design. |
+| 2026-11-16 | Approved and completed the separate private repository preservation for Links (D-009). Published the complete 217-file project to `ArunS907/links`; retained the original local history and remote initial commit; verified the published tree against the preservation commit; recorded backend 340/340, UI 197/197, configuration 22/22, and secret-scan results. Clarified that Links remains unintegrated and that the overall repository strategy for other modules remains open. Reconciled the delivery sequence with D-007 so immediate Links integration is no longer presented as the next step. |
 
 ## 11. How this document is maintained
 
