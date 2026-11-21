@@ -1,5 +1,5 @@
 {
-  "name": "cognishelf",
+  "name": "papers",
   "version": "0.1.0",
   "description": "A personal research paper and academic journal tracker",
   "main": "server.js",
