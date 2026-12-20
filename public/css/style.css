@@ -2757,3 +2757,75 @@ body.login-page { background-color: #233c30; }
   .mobile-app .dashboard-grid #reading-list .academic-cover { margin-bottom: 14px; }
   .mobile-app .dashboard-grid #reading-list .paper-card.expanded { min-height: 220px; }
 }
+
+/* ---- Release readiness additions: status banner, pagination, search badges, reminders ---- */
+.app-status-banner {
+  position: sticky;
+  top: 0;
+  z-index: 120;
+  padding: 0.7rem 1.25rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: center;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+}
+.app-status-error { background: #8f2d27; color: #fdf8ee; }
+.app-status-success { background: #26593b; color: #fdf8ee; }
+.app-status-info { background: #2f4338; color: #f4efdf; }
+
+.pagination-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  margin: 1.75rem 0 0.5rem;
+}
+.pagination-nav[hidden] { display: none; }
+.pagination-nav button { min-height: 44px; padding: 0.5rem 1rem; }
+.pagination-nav button:disabled { opacity: 0.45; cursor: not-allowed; }
+.pagination-status { color: var(--paper); font-size: 0.9rem; }
+
+.search-pagination-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.85rem;
+}
+.search-pagination-wrap[hidden] { display: none; }
+.search-pagination-wrap button { min-height: 44px; width: 100%; }
+
+.in-library-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0.35rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: #e2ebe3;
+  color: #214a32;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.reminders-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+.reminders-toolbar button { min-height: 40px; }
+.reminder-snooze-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.25rem 0 0.5rem;
+}
+.reminder-snooze-row button { min-height: 36px; font-size: 0.82rem; padding: 0.3rem 0.65rem; }
+.reminder-paper-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.reminder-paper-link:hover { color: var(--brass-dark); }
+.reminder-completed { background: #e3e8e2; color: #365041; }
+
+@media (max-width: 600px) {
+  .reminders-toolbar button,
+  .reminder-snooze-row button { min-height: 44px; }
+}

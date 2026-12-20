@@ -248,16 +248,18 @@ test('unexpected internal failure returns only a generic 500', async () => {
 
 test('route is authenticated and before dynamic routes; verification loads no models', async () => {
   const f = fixture();
-  const auth = load('server/middleware/authMiddleware.js');
+  const auth = load('server/middleware/authMiddleware.js', { './identityContext': { getIdentityContext() {} } });
   const calls = [];
   const router = {};
-  for (const method of ['use', 'post', 'get', 'put', 'delete']) router[method] = (...args) => calls.push([method, ...args]);
+  for (const method of ['use', 'post', 'get', 'put', 'patch', 'delete']) router[method] = (...args) => calls.push([method, ...args]);
   load('server/routes/paperRoutes.js', {
     express: { Router: () => router }, '../middleware/authMiddleware': auth,
+    '../middleware/identityContext': { requireResearchIdentity: require('../server/middleware/identityContext').requireResearchIdentity },
     '../middleware/externalRateLimit': require('../server/middleware/externalRateLimit'),
     '../controllers/paperController': {}, '../controllers/paperVerificationController': f.controller
   });
-  assert.deepEqual(calls[0], ['use', auth.ensureAuthenticated]);
+  assert.deepEqual(calls[0].slice(0, 2), ['use', auth.ensureResearchAuthenticated]);
+  assert.equal(calls[0].length, 3);
   const index = calls.findIndex(call => call[0] === 'post' && call[1] === '/verify-doi');
   assert.ok(index > 0 && index < calls.findIndex(call => call[1] === '/:id'));
   const handler = calls[index][3];

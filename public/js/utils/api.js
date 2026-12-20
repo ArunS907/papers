@@ -28,13 +28,43 @@ async function csrfFetch(url, options = {}) {
   return fetch(url, { ...options, headers, credentials: 'same-origin', mode: 'same-origin', redirect: 'error' });
 }
 
+function handleUnauthorized(response) {
+  if (response && response.status === 401) {
+    showAppNotice('Your session has expired. Redirecting to sign in…', { type: 'error' });
+    window.location.href = '/';
+    return true;
+  }
+  return false;
+}
+
+function showAppNotice(message, { type = 'error' } = {}) {
+  if (typeof document === 'undefined' || !document.body) return;
+  let banner = document.getElementById('app-status-banner');
+  if (!banner && typeof document.createElement === 'function') {
+    banner = document.createElement('div');
+    banner.id = 'app-status-banner';
+    banner.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    banner.setAttribute('aria-live', type === 'error' ? 'assertive' : 'polite');
+    banner.className = `app-status-banner app-status-${type}`;
+    document.body.prepend(banner);
+  }
+  if (banner) {
+    banner.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    banner.setAttribute('aria-live', type === 'error' ? 'assertive' : 'polite');
+    banner.className = `app-status-banner app-status-${type}`;
+    banner.textContent = message;
+    banner.hidden = false;
+  }
+}
+
 async function signOut() {
   try {
     const response = await csrfFetch('/api/auth/logout', { method: 'POST' });
     if (response.ok) return true;
+    if (handleUnauthorized(response)) return true;
   } catch {
     // Keep the page open when logout could not be confirmed.
   }
-  alert('Could not sign out. Please try again.');
+  showAppNotice('Could not sign out. Please try again.');
   return false;
 }

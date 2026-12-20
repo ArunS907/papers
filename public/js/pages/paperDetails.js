@@ -17,12 +17,47 @@ const pubdateInput = document.getElementById('pubdate-input');
 const categoryInput = document.getElementById('category-input');
 const statusInput = document.getElementById('status-input');
 const doiInput = document.getElementById('doi-input');
+const journalInput = document.getElementById('journal-input');
+const citationsInput = document.getElementById('citations-input');
 const tagsInput = document.getElementById('tags-input');
 const urlInput = document.getElementById('url-input');
 const abstractInput = document.getElementById('abstract-input');
 const notesInput = document.getElementById('notes-input');
 const abstractText = document.getElementById('mobile-abstract');
 const abstractToggleBtn = document.getElementById('abstract-toggle-btn');
+
+const OVERRIDE_FIELDS = ['title', 'authors', 'publicationDate', 'journal', 'url', 'abstract'];
+const editMetadataBtn = document.getElementById('edit-metadata-btn');
+const overridesPanel = document.getElementById('metadata-overrides-panel');
+const overridesForm = document.getElementById('metadata-overrides-form');
+const overridesSummary = document.getElementById('overrides-summary');
+const overridesError = document.getElementById('overrides-error');
+const overridesStatus = document.getElementById('overrides-status');
+const saveOverridesBtn = document.getElementById('save-overrides-btn');
+const cancelOverridesBtn = document.getElementById('cancel-overrides-btn');
+const resetAllOverridesBtn = document.getElementById('reset-all-overrides-btn');
+const discardConfirm = document.getElementById('overrides-discard-confirm');
+const discardYesBtn = document.getElementById('overrides-discard-yes');
+const discardNoBtn = document.getElementById('overrides-discard-no');
+const overrideInputs = {};
+const overrideResetBtns = {};
+const overrideStateBadges = {};
+const overrideViewBadges = {
+  title: document.getElementById('title-override-indicator'),
+  authors: document.getElementById('authors-override-badge'),
+  publicationDate: document.getElementById('publicationDate-override-badge'),
+  journal: document.getElementById('journal-override-badge'),
+  url: document.getElementById('url-override-badge'),
+  abstract: document.getElementById('abstract-override-badge')
+};
+OVERRIDE_FIELDS.forEach(field => {
+  overrideInputs[field] = document.getElementById(`override-${field}`);
+  overrideResetBtns[field] = document.getElementById(`reset-field-${field}`);
+  overrideStateBadges[field] = document.getElementById(`override-state-${field}`);
+});
+let overridesInitialValues = null;
+let overridesPendingResets = new Set();
+let isMetadataEditing = false;
 
 const personalFields = [
   categoryInput,
@@ -315,6 +350,117 @@ function renderDetailCover(data) {
   detailCover.replaceChildren(cover);
 }
 
+function canonicalValueFor(data, field) {
+  const canonical = data && data.canonicalMetadata ? data.canonicalMetadata : null;
+  if (!canonical) return '';
+  if (field === 'authors') {
+    if (Array.isArray(canonical.authors)) return canonical.authors.join(', ');
+    if (typeof canonical.author === 'string') return canonical.author;
+    return '';
+  }
+  return Object.prototype.hasOwnProperty.call(canonical, field)
+    ? (canonical[field] || '')
+    : '';
+}
+
+function effectiveValueFor(data, field) {
+  if (field === 'authors') return data?.author || '';
+  return data?.[field] || '';
+}
+
+function updateOverrideBadges(data) {
+  const overridden = new Set(Array.isArray(data?.overriddenFields) ? data.overriddenFields : []);
+  OVERRIDE_FIELDS.forEach(field => {
+    const badge = overrideViewBadges[field];
+    if (badge) badge.hidden = !overridden.has(field);
+  });
+  if (overridesSummary) overridesSummary.hidden = overridden.size === 0;
+  if (resetAllOverridesBtn) resetAllOverridesBtn.hidden = overridden.size === 0;
+}
+
+function isOverridesDirty() {
+  if (!isMetadataEditing || !overridesInitialValues) return false;
+  if (overridesPendingResets.size > 0) return true;
+  return OVERRIDE_FIELDS.some(field => {
+    const input = overrideInputs[field];
+    return input ? input.value !== overridesInitialValues[field] : false;
+  });
+}
+
+function populateOverrideEditor(data) {
+  const overridden = new Set(Array.isArray(data?.overriddenFields) ? data.overriddenFields : []);
+  overridesPendingResets = new Set();
+  overridesInitialValues = {};
+  OVERRIDE_FIELDS.forEach(field => {
+    const val = effectiveValueFor(data, field);
+    overridesInitialValues[field] = val;
+    if (overrideInputs[field]) overrideInputs[field].value = val;
+    if (overrideResetBtns[field]) overrideResetBtns[field].hidden = !overridden.has(field);
+    if (overrideStateBadges[field]) overrideStateBadges[field].hidden = !overridden.has(field);
+  });
+  if (overridesError) {
+    overridesError.textContent = '';
+    overridesError.hidden = true;
+  }
+  if (overridesStatus) {
+    overridesStatus.textContent = '';
+    overridesStatus.hidden = true;
+  }
+  if (discardConfirm) discardConfirm.hidden = true;
+  if (resetAllOverridesBtn) resetAllOverridesBtn.hidden = overridden.size === 0;
+}
+
+function openMetadataEditor() {
+  if (!originalData || !overridesPanel) return;
+  if (hasClass(detailsForm, 'is-editing')) {
+    fillForm(originalData);
+    setEditing(false);
+  }
+  populateOverrideEditor(originalData);
+  isMetadataEditing = true;
+  overridesPanel.hidden = false;
+  if (editMetadataBtn) editMetadataBtn.hidden = true;
+  if (overrideInputs.title && typeof overrideInputs.title.focus === 'function') {
+    overrideInputs.title.focus();
+  }
+}
+
+function closeMetadataEditor({ force = false } = {}) {
+  if (!overridesPanel) return;
+  if (!force && isOverridesDirty()) {
+    if (discardConfirm) {
+      discardConfirm.hidden = false;
+      discardNoBtn?.focus?.();
+    }
+    return;
+  }
+  isMetadataEditing = false;
+  overridesPendingResets = new Set();
+  overridesInitialValues = null;
+  if (discardConfirm) discardConfirm.hidden = true;
+  if (overridesError) {
+    overridesError.textContent = '';
+    overridesError.hidden = true;
+  }
+  overridesPanel.hidden = true;
+  if (editMetadataBtn) {
+    editMetadataBtn.hidden = false;
+    editMetadataBtn.focus?.();
+  }
+}
+
+function showOverridesError(msg) {
+  if (!overridesError) return;
+  overridesError.textContent = msg;
+  overridesError.hidden = false;
+}
+
+function showOverridesStatus(msg) {
+  if (!overridesStatus) return;
+  overridesStatus.textContent = msg;
+  overridesStatus.hidden = !msg;
+}
+
 function fillForm(data) {
   renderDetailCover(data);
   AcademicVisuals.renderDetails(document.getElementById('academic-metadata'), data);
@@ -330,6 +476,18 @@ function fillForm(data) {
 
   pubdateInput.value = data.publicationDate || '';
   document.getElementById('detail-pubdate').hidden = !data.publicationDate;
+
+  const detailJournal = document.getElementById('detail-journal');
+  if (journalInput && detailJournal) {
+    journalInput.textContent = data.journal || '';
+    detailJournal.hidden = !data.journal;
+  }
+  const detailCitations = document.getElementById('detail-citations');
+  if (citationsInput && detailCitations) {
+    const hasCount = typeof data.citationCount === 'number' && Number.isFinite(data.citationCount);
+    citationsInput.textContent = hasCount ? data.citationCount.toLocaleString() : '';
+    detailCitations.hidden = !hasCount;
+  }
 
   categoryInput.value = data.category;
 
@@ -386,6 +544,7 @@ function fillForm(data) {
   datesFootnote.textContent = read
     ? `Added ${added} · Completed ${read}`
     : `Added ${added}`;
+  updateOverrideBadges(data);
   refreshAuthorDisclosure();
   refreshAbstractDisclosure();
 }
@@ -411,6 +570,7 @@ async function loadPaper() {
 
   try {
     const res = await fetch(`/api/papers/${paperEntryId}`);
+    if (typeof handleUnauthorized === 'function' && handleUnauthorized(res)) return;
     const data = await res.json();
 
     if (!res.ok) {
@@ -489,6 +649,7 @@ detailsForm.addEventListener('submit', async (e) => {
 
     const data = await res.json();
 
+    if (typeof handleUnauthorized === 'function' && handleUnauthorized(res)) return;
     if (!res.ok) {
       showError(
         data.error ||
@@ -516,6 +677,202 @@ detailsForm.addEventListener('submit', async (e) => {
     saveBtn.textContent = 'Save changes';
   }
 });
+
+
+/* ---- Personal metadata overrides (Option C) ---- */
+
+if (editMetadataBtn && typeof editMetadataBtn.addEventListener === 'function') {
+  editMetadataBtn.addEventListener('click', openMetadataEditor);
+}
+if (cancelOverridesBtn && typeof cancelOverridesBtn.addEventListener === 'function') {
+  cancelOverridesBtn.addEventListener('click', () => closeMetadataEditor());
+}
+if (discardYesBtn && typeof discardYesBtn.addEventListener === 'function') {
+  discardYesBtn.addEventListener('click', () => closeMetadataEditor({ force: true }));
+}
+if (discardNoBtn && typeof discardNoBtn.addEventListener === 'function') {
+  discardNoBtn.addEventListener('click', () => {
+    if (discardConfirm) discardConfirm.hidden = true;
+    overrideInputs.title?.focus?.();
+  });
+}
+OVERRIDE_FIELDS.forEach(field => {
+  const input = overrideInputs[field];
+  if (input && typeof input.addEventListener === 'function') {
+    input.addEventListener('input', () => {
+      overridesPendingResets.delete(field);
+      if (discardConfirm) discardConfirm.hidden = true;
+      if (overridesError) overridesError.hidden = true;
+    });
+  }
+  const resetBtn = overrideResetBtns[field];
+  if (resetBtn && typeof resetBtn.addEventListener === 'function') {
+    resetBtn.addEventListener('click', () => {
+      if (!originalData) return;
+      overridesPendingResets.add(field);
+      if (overrideInputs[field]) overrideInputs[field].value = canonicalValueFor(originalData, field);
+      if (overrideStateBadges[field]) overrideStateBadges[field].hidden = true;
+      resetBtn.hidden = true;
+      showOverridesStatus('Field reset to original. Save paper info to apply.');
+    });
+  }
+});
+
+if (overridesForm && typeof overridesForm.addEventListener === 'function') {
+  overridesForm.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeMetadataEditor();
+    }
+  });
+  overridesForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!originalData) return;
+    if (overridesError) overridesError.hidden = true;
+    showOverridesStatus('');
+
+    const patch = {};
+    OVERRIDE_FIELDS.forEach(field => {
+      if (overridesPendingResets.has(field)) {
+        patch[field] = null;
+        return;
+      }
+      const input = overrideInputs[field];
+      if (!input) return;
+      if (input.value !== overridesInitialValues?.[field]) {
+        patch[field] = field === 'authors'
+          ? input.value.split(',').map(s => s.trim()).filter(Boolean)
+          : input.value.trim();
+      }
+    });
+
+    if (Object.keys(patch).length === 0) {
+      closeMetadataEditor({ force: true });
+      return;
+    }
+
+    if (Object.prototype.hasOwnProperty.call(patch, 'title') && patch.title !== null && !patch.title) {
+      showOverridesError('Title cannot be empty.');
+      overrideInputs.title?.focus?.();
+      return;
+    }
+    if (Object.prototype.hasOwnProperty.call(patch, 'authors') && patch.authors !== null && patch.authors.length === 0) {
+      showOverridesError('At least one author is required.');
+      overrideInputs.authors?.focus?.();
+      return;
+    }
+
+    if (Number.isSafeInteger(originalData.metadataOverrideVersion) && originalData.metadataOverrideVersion >= 0) {
+      patch.expectedOverrideVersion = originalData.metadataOverrideVersion;
+    }
+    if (originalData.updatedAt) {
+      patch.expectedUpdatedAt = originalData.updatedAt;
+    }
+
+    if (saveOverridesBtn) {
+      saveOverridesBtn.disabled = true;
+      saveOverridesBtn.textContent = 'Saving…';
+    }
+    try {
+      const res = await csrfFetch(`/api/papers/${paperEntryId}/metadata-overrides`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch)
+      });
+      if (typeof handleUnauthorized === 'function' && handleUnauthorized(res)) return;
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 409 && data.code === 'METADATA_EDIT_CONFLICT') {
+        if (data.latest && typeof data.latest === 'object') {
+          originalData = data.latest;
+          fillForm(data.latest);
+          populateOverrideEditor(data.latest);
+          showOverridesError('This paper was updated elsewhere. The latest version has been loaded; review and save again.');
+        } else {
+          showOverridesError(data.error || 'This paper was updated elsewhere. Refresh to load the latest version.');
+        }
+        return;
+      }
+      if (!res.ok) {
+        showOverridesError(data.error || 'Could not save paper info edits.');
+        return;
+      }
+      originalData = data;
+      fillForm(data);
+      closeMetadataEditor({ force: true });
+      if (typeof showAppNotice === 'function') {
+        showAppNotice('Personal paper info saved.', { type: 'success' });
+      }
+    } catch (err) {
+      console.error(err);
+      showOverridesError('Could not save paper info edits. Check your connection.');
+    } finally {
+      if (saveOverridesBtn) {
+        saveOverridesBtn.disabled = false;
+        saveOverridesBtn.textContent = 'Save paper info';
+      }
+    }
+  });
+}
+
+if (resetAllOverridesBtn && typeof resetAllOverridesBtn.addEventListener === 'function') {
+  resetAllOverridesBtn.addEventListener('click', async () => {
+    if (!originalData) return;
+    resetAllOverridesBtn.disabled = true;
+    resetAllOverridesBtn.textContent = 'Resetting…';
+    try {
+      const resetBody = {};
+      if (Number.isSafeInteger(originalData.metadataOverrideVersion) && originalData.metadataOverrideVersion >= 0) {
+        resetBody.expectedOverrideVersion = originalData.metadataOverrideVersion;
+      }
+      if (originalData.updatedAt) {
+        resetBody.expectedUpdatedAt = originalData.updatedAt;
+      }
+      const res = await csrfFetch(`/api/papers/${paperEntryId}/metadata-overrides`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(resetBody)
+      });
+      if (typeof handleUnauthorized === 'function' && handleUnauthorized(res)) return;
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 409 && data.code === 'METADATA_EDIT_CONFLICT') {
+        if (data.latest && typeof data.latest === 'object') {
+          originalData = data.latest;
+          fillForm(data.latest);
+          populateOverrideEditor(data.latest);
+          showOverridesError('This paper was updated elsewhere. The latest version has been loaded; review and try again.');
+        } else {
+          showOverridesError(data.error || 'This paper was updated elsewhere. Refresh to load the latest version.');
+        }
+        return;
+      }
+      if (!res.ok) {
+        showOverridesError(data.error || 'Could not reset paper info.');
+        return;
+      }
+      originalData = data;
+      fillForm(data);
+      closeMetadataEditor({ force: true });
+      if (typeof showAppNotice === 'function') {
+        showAppNotice('Restored original paper details.', { type: 'success' });
+      }
+    } catch (err) {
+      console.error(err);
+      showOverridesError('Could not reset paper info. Check your connection.');
+    } finally {
+      resetAllOverridesBtn.disabled = false;
+      resetAllOverridesBtn.textContent = 'Reset all to original';
+    }
+  });
+}
+
+if (typeof window.addEventListener === 'function') {
+  window.addEventListener('beforeunload', e => {
+    if (isOverridesDirty()) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+}
 
 
 /* ---- Delete flow ---- */
@@ -552,6 +909,7 @@ confirmDeleteBtn.addEventListener('click', async () => {
     );
 
     if (!res.ok) {
+      if (typeof handleUnauthorized === 'function' && handleUnauthorized(res)) return;
       const data = await res.json();
 
       showError(

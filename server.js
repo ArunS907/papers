@@ -1,26 +1,44 @@
 require('dotenv').config();
 const express = require('express');
 const path = require('path');
-const cors = require('cors');
+const helmet = require('helmet');
 const session = require('express-session');
 const sessionOptions = require('./server/config/session');
 const connectDB = require('./server/config/db');
 const { validateEnvironment, ConfigurationError } = require('./server/config/environment');
 const { csrfProtection } = require('./server/middleware/csrf');
+const { createIdentityResolver } = require('./server/middleware/identityContext');
 
 const app = express();
 
 async function start() {
-  const { port, trustProxy } = validateEnvironment();
+  const configuration = validateEnvironment();
+  const { port, trustProxy, identityProvider } = configuration;
   // Render/Vercel terminate HTTPS at ingress; do not trust forwarded headers locally.
   app.set('trust proxy', trustProxy);
-  const passport = require('./server/config/passport');
+  const passport = identityProvider === 'passport' ? require('./server/config/passport') : null;
   // Do not accept requests until the database and persistent session store exist.
   const connection = await connectDB();
   const sessions = await sessionOptions(connection);
 
   // Middleware
-  app.use(cors());
+  app.use(helmet({
+    contentSecurityPolicy: {
+      reportOnly: true,
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://cdn.jsdelivr.net"],
+        fontSrc: ["'self'", "https://fonts.gstatic.com", "https://cdn.jsdelivr.net"],
+        imgSrc: ["'self'", "data:", "https://*.googleusercontent.com"],
+        connectSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        frameAncestors: ["'self'"],
+        formAction: ["'self'"],
+      },
+    },
+  }));
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
 
@@ -28,8 +46,11 @@ async function start() {
   app.use(session(sessions));
 
   // Passport (must be initialized after sessions)
-  app.use(passport.initialize());
-  app.use(passport.session());
+  if (passport) {
+    app.use(passport.initialize());
+    app.use(passport.session());
+  }
+  app.use(createIdentityResolver(configuration));
   app.use('/api', csrfProtection);
 
   // Serve frontend files
@@ -41,11 +62,48 @@ async function start() {
   app.use('/api/reminders', require('./server/routes/reminderRoutes'));
   app.use('/api/categories', require('./server/routes/categoryRoutes'));
 
-  // Health check
+  // Health check (liveness — unconditional 200)
   app.get("/api/health", (req, res) => {
     res.json({
       success: true,
       message: "CogniShelf backend is running."
+    });
+  });
+
+  // Readiness check — requires active MongoDB connection (readyState === 1)
+  app.get("/api/health/ready", (req, res) => {
+    if (connection && connection.readyState === 1) {
+      return res.status(200).json({
+        success: true,
+        status: "ready"
+      });
+    }
+    return res.status(503).json({
+      success: false,
+      status: "unavailable"
+    });
+  });
+
+  // Central error handler — never expose stack traces, internal messages, or secrets
+  app.use((err, req, res, next) => {
+    if (res.headersSent) {
+      return next(err);
+    }
+    const rawStatus = err && (err.status || err.statusCode);
+    const status = Number.isInteger(rawStatus) ? rawStatus : 500;
+    if (status >= 400 && status < 500) {
+      const clientMessages = {
+        400: 'Invalid request payload.',
+        413: 'Request payload is too large.'
+      };
+      return res.status(status).json({
+        success: false,
+        message: clientMessages[status] || 'Request could not be processed.'
+      });
+    }
+    return res.status(500).json({
+      success: false,
+      message: 'An unexpected internal error occurred.'
     });
   });
 

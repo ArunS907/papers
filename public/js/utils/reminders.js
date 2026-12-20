@@ -7,6 +7,7 @@
   let reminders = [];
   let busy = false;
   let view = 'list';
+  let showCompleted = false;
   let loadVersion = 0;
   let dueSignature = '';
 
@@ -159,24 +160,44 @@
   function render() {
     view = 'list';
     mount.replaceChildren();
+    const toolbar = node('div', 'reminders-toolbar');
     const add = action('+ Add reminder', () => showForm(), 'btn-brass reminders-add');
-    mount.append(add);
+    const historyBtn = action(showCompleted ? 'Hide completed' : 'Show completed', () => {
+      showCompleted = !showCompleted;
+      load();
+    }, 'btn-ghost reminders-history-toggle');
+    toolbar.append(add, historyBtn);
+    mount.append(toolbar);
     if (!reminders.length) {
-      mount.append(node('p', 'mobile-reminders-heading', 'No reminders yet.'),
+      mount.append(node('p', 'mobile-reminders-heading', showCompleted ? 'No reminders found.' : 'No reminders yet.'),
         node('p', 'reminders-help', 'Add a reminder for a paper you want to return to.'));
       return;
     }
     const list = node('div', 'reminders-list');
     for (const reminder of [...reminders].sort((a, b) => new Date(a.scheduledFor) - new Date(b.scheduledFor))) {
       const row = node('article', 'reminder-row');
-      const state = node('span', `reminder-state ${due(reminder) ? 'reminder-overdue' : 'reminder-upcoming'}`, due(reminder) ? 'Overdue' : 'Upcoming');
-      const title = node('h3', 'reminder-paper-title', reminder.paperTitle);
+      const isCompleted = Boolean(reminder.completedAt);
+      const stateText = isCompleted ? 'Completed' : due(reminder) ? 'Overdue' : 'Upcoming';
+      const stateClass = isCompleted ? 'reminder-completed' : due(reminder) ? 'reminder-overdue' : 'reminder-upcoming';
+      const state = node('span', `reminder-state ${stateClass}`, stateText);
+      const title = node('h3', 'reminder-paper-title');
+      if (reminder.libraryEntryId) {
+        const link = node('a', 'reminder-paper-link', reminder.paperTitle);
+        link.href = `paper-details.html?id=${encodeURIComponent(reminder.libraryEntryId)}`;
+        title.append(link);
+      } else {
+        title.textContent = reminder.paperTitle;
+      }
       const time = node('p', 'reminder-time', dateText(reminder.scheduledFor));
       row.append(state, title, time);
       if (reminder.note) row.append(node('p', 'reminder-note', reminder.note));
       const actions = node('div', 'reminder-actions');
-      actions.append(action('Edit', () => showForm(reminder)), action('Done', () => complete(reminder)),
-        action('Delete', () => confirmDelete(reminder)));
+      if (isCompleted) {
+        actions.append(action('Undo', () => reopen(reminder)), action('Delete', () => confirmDelete(reminder)));
+      } else {
+        actions.append(action('Edit', () => showForm(reminder)), action('Done', () => complete(reminder)),
+          action('Delete', () => confirmDelete(reminder)));
+      }
       row.append(actions);
       list.append(row);
     }
@@ -188,7 +209,8 @@
     view = 'list';
     if (dialog.open) message('Loading reminders…');
     try {
-      const data = await request('/api/reminders');
+      const url = showCompleted ? '/api/reminders?includeCompleted=true' : '/api/reminders';
+      const data = await request(url);
       if (version !== loadVersion) return;
       reminders = Array.isArray(data.reminders) ? data.reminders : [];
       badge();
@@ -230,6 +252,16 @@
     dateTime.append(dateLabel, timeLabel);
     const originalLocal = existing ? localFields(existing.scheduledFor) : null;
     if (existing) { date.value = originalLocal.date; time.value = originalLocal.time; }
+    const snoozeRow = node('div', 'reminder-snooze-row');
+    if (existing) {
+      const applySnooze = (days) => {
+        const next = new Date(Date.now() + days * 86400000);
+        const fields = localFields(next.toISOString());
+        date.value = fields.date;
+        time.value = fields.time;
+      };
+      snoozeRow.append(action('+1 day', () => applySnooze(1), 'btn-ghost'), action('+1 week', () => applySnooze(7), 'btn-ghost'));
+    }
     const noteLabel = node('label', '', 'Note (optional)');
     const note = node('textarea', 'form-control');
     note.maxLength = 240; note.rows = 3; note.value = existing?.note || '';
@@ -241,16 +273,17 @@
     const save = node('button', 'btn-brass', 'Save reminder');
     save.type = 'submit'; save.disabled = !existing && picker.trigger.disabled;
     controls.append(cancel, save);
-    form.append(heading, paperField, dateTime, noteLabel, status, controls);
+    form.append(heading, paperField, dateTime, ...(existing ? [snoozeRow] : []), noteLabel, status, controls);
     mount.replaceChildren(form);
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (busy) return;
       const chosenPaper = existing || picker.selected();
       if (!chosenPaper) { status.textContent = 'Choose a paper from your library.'; return; }
-      const instant = existing && date.value === originalLocal.date && time.value === originalLocal.time
+      const unchangedSchedule = existing && date.value === originalLocal.date && time.value === originalLocal.time;
+      const instant = unchangedSchedule
         ? new Date(existing.scheduledFor) : localInstant(date.value, time.value);
-      if (!instant || instant.getTime() <= Date.now()) {
+      if (!instant || (!unchangedSchedule && instant.getTime() <= Date.now())) {
         status.textContent = 'Choose a future date and time.'; return;
       }
       busy = true; save.disabled = true; cancel.disabled = true; save.textContent = 'Saving…';
@@ -272,9 +305,23 @@
     if (busy) return;
     busy = true; message('Updating reminder…');
     try {
-      await request(`/api/reminders/${reminder.id}/complete`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-      reminders = reminders.filter(item => item.id !== reminder.id); badge(); render();
+      const data = await request(`/api/reminders/${reminder.id}/complete`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      reminders = showCompleted
+        ? reminders.map(item => item.id === reminder.id ? { ...item, completedAt: data.completedAt || new Date().toISOString() } : item)
+        : reminders.filter(item => item.id !== reminder.id);
+      badge(); render();
     } catch { render(); mount.prepend(node('p', 'reminders-error', 'Could not complete the reminder. Please try again.')); }
+    finally { busy = false; }
+  }
+
+  async function reopen(reminder) {
+    if (busy) return;
+    busy = true; message('Restoring reminder…');
+    try {
+      const data = await request(`/api/reminders/${reminder.id}/reopen`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      reminders = reminders.map(item => item.id === reminder.id ? data.reminder : item);
+      badge(); render();
+    } catch { render(); mount.prepend(node('p', 'reminders-error', 'Could not restore the reminder. Please try again.')); }
     finally { busy = false; }
   }
 

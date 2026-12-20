@@ -14,7 +14,7 @@
         rel="stylesheet">
 
   <link rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+        href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
 
   <link rel="stylesheet" href="css/style.css">
 
@@ -227,9 +227,32 @@
         Remove "<span id="delete-category-name"></span>"?
       </h2>
 
-      <p style="font-size:0.9rem; color:var(--ink-soft); margin-bottom:1.25rem;">
-        This only resets its icon. Any papers already using this category keep it —
-        they'll just show the default icon until you set one again.
+      <p style="font-size:0.9rem; color:var(--ink-soft); margin-bottom:1rem;">
+        Removing this category deletes it from your list. If any papers are currently assigned to it,
+        you'll be asked to choose a replacement category so their library records stay intact.
+      </p>
+
+      <div id="delete-replacement-wrap" class="field" hidden style="margin-bottom:1rem;">
+        <label for="delete-replacement-select">
+          Reassign papers to
+        </label>
+
+        <select id="delete-replacement-select" class="form-control">
+        </select>
+
+        <input type="text"
+               id="delete-replacement-input"
+               class="form-control"
+               maxlength="80"
+               placeholder="Enter a replacement category name"
+               hidden
+               style="margin-top:0.5rem;">
+      </div>
+
+      <p class="error-note"
+         id="delete-error-note"
+         role="alert"
+         style="display:none; margin-bottom:0.75rem;">
       </p>
 
       <div class="add-choice-buttons">

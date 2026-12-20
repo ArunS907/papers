@@ -5,14 +5,17 @@ const vm = require('node:vm');
 const path = require('node:path');
 const { Types } = require('mongoose');
 const { createRateLimiter, searchRateLimit, doiRateLimit } = require('../server/middleware/externalRateLimit');
-const { ensureAuthenticated } = require('../server/middleware/authMiddleware');
+const { ensureAuthenticated, ensureResearchAuthenticated } = require('../server/middleware/authMiddleware');
 const { csrfProtection } = require('../server/middleware/csrf');
+const { resolvePassportIdentity, requireResearchIdentity } = require('../server/middleware/identityContext');
 const userA = 'aaaaaaaaaaaaaaaaaaaaaaaa';
 const userB = 'bbbbbbbbbbbbbbbbbbbbbbbb';
 const contract = { code: 'RATE_LIMITED', error: 'Too many requests. Please try again later.' };
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 function request(overrides = {}) {
-  return { user: { _id: userA }, session: {}, isAuthenticated: () => true, ...overrides };
+  const req = { user: { _id: userA }, session: {}, isAuthenticated: () => true, ...overrides };
+  resolvePassportIdentity(req, {}, () => {});
+  return req;
 }
 function invoke(limiter, req = request(), downstream = () => {}) {
   const res = { statusCode: 200, headers: {},
@@ -109,7 +112,7 @@ test('successful and upstream-error responses pass through unchanged below quota
 test('actual route registrations enforce authentication then route-specific limiter then controller', () => {
   const registrations = [];
   const router = {};
-  for (const method of ['use', 'get', 'post', 'put', 'delete']) {
+  for (const method of ['use', 'get', 'post', 'put', 'patch', 'delete']) {
     router[method] = (...args) => registrations.push({ method, args });
   }
   let downstream = 0;
@@ -118,7 +121,8 @@ test('actual route registrations enforce authentication then route-specific limi
   const doi = createRateLimiter({ limit: 1 });
   const dependencies = {
     express: { Router: () => router },
-    '../middleware/authMiddleware': { ensureAuthenticated },
+    '../middleware/authMiddleware': { ensureResearchAuthenticated },
+    '../middleware/identityContext': { requireResearchIdentity },
     '../middleware/externalRateLimit': { searchRateLimit: search, doiRateLimit: doi },
     '../controllers/paperController': controller,
     '../controllers/paperVerificationController': { verifyDoi: controller.verifyDoi }
@@ -128,12 +132,12 @@ test('actual route registrations enforce authentication then route-specific limi
       assert.ok(Object.hasOwn(dependencies, name)); return dependencies[name];
     }
   });
-  assert.equal(registrations[0].args[0], ensureAuthenticated);
+  assert.deepEqual(registrations[0].args, [ensureResearchAuthenticated, requireResearchIdentity]);
   for (const [method, route, limiter] of [['get', '/search', search], ['post', '/verify-doi', doi]]) {
     const handlers = registrations.find(entry => entry.method === method && entry.args[0] === route).args.slice(1);
     assert.equal(handlers.length, 2);
     assert.equal(handlers[0], limiter);
-    const chain = (req, res) => ensureAuthenticated(req, res, () => handlers[0](req, res, () => handlers[1](req, res)));
+    const chain = (req, res) => ensureResearchAuthenticated(req, res, () => requireResearchIdentity(req, res, () => handlers[0](req, res, () => handlers[1](req, res))));
     assert.equal(invoke(chain, request({ isAuthenticated: () => false })).res.statusCode, 401);
     const before = downstream;
     invoke(chain);
@@ -169,6 +173,7 @@ test('real search and verification controllers preserve success/errors; blocked 
   const noDatabase = new Proxy({}, { get() { assert.fail('database operation'); } });
   const dependencies = {
     '../middleware/externalRateLimit': { newDoiRateLimit() { assert.fail('not used by search'); } },
+    '../middleware/identityContext': { getResearchSubjectId: req => req.user._id },
     '../models/Paper': noDatabase, '../models/UserPaper': noDatabase,
     '../services/academic/paperIdentity': {},
     '../services/academic/doi': { InvalidDoiError: class extends Error {} },

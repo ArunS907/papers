@@ -7,7 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/Logo.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -43,24 +43,7 @@
       </div>
     </div>
   </header>
-  <script>
-    (function(){
-      const btn = document.getElementById('settings-toggle-btn');
-      const panel = document.getElementById('settings-dropdown');
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const isOpen = !panel.hidden;
-        panel.hidden = isOpen;
-        btn.setAttribute('aria-expanded', String(!isOpen));
-      });
-      document.addEventListener('click', (e) => {
-        if (!panel.hidden && !e.target.closest('.popover-wrap')) {
-          panel.hidden = true;
-          btn.setAttribute('aria-expanded', 'false');
-        }
-      });
-    })();
-  </script>
+  <script src="js/utils/settingsPopover.js"></script>
 
   <main class="container-fluid dashboard-grid">
     <p id="manual-verification-notice" class="empty-state-inline" role="status" aria-live="polite"></p>
@@ -177,6 +160,10 @@
           <input type="text" class="form-control" id="doi-input" placeholder="e.g. 10.1000/xyz123" aria-describedby="manual-verification-status">
         </div>
         <div class="field">
+          <label for="journal-input">Journal / venue <span class="optional-tag">(optional)</span></label>
+          <input type="text" class="form-control" id="journal-input" maxlength="1000" placeholder="e.g. Nature">
+        </div>
+        <div class="field">
           <label for="tags-input">Tags <span class="optional-tag">(optional, comma separated)</span></label>
           <input type="text" class="form-control" id="tags-input" placeholder="e.g. transformers, attention">
         </div>
@@ -256,6 +243,9 @@
       <p class="mobile-search-hint">Search OpenAlex by title, author, or topic. Review a result before adding it to your library.</p>
       <p class="search-status-note" id="academic-search-status" role="status"></p>
       <div class="search-results-list" id="academic-search-results"></div>
+      <div class="search-pagination-wrap" id="academic-search-pagination" hidden>
+        <button type="button" class="btn-ghost" id="academic-search-load-more">Load more results</button>
+      </div>
     </div>
   </div>
 

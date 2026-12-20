@@ -36,9 +36,28 @@ function send({ url = '/', type, body = '', method = 'POST' } = {}) {
   });
 }
 
-test('Express stays on 4.x and both actual runtime qs paths resolve to patched 6.16.0', () => {
+function isVersionGreaterThan(version, target) {
+  const parse = (v) => {
+    const match = /^(\d+)\.(\d+)\.(\d+)(?:-|$)/.exec(v);
+    assert.ok(match, `Expected semver version, got: ${v}`);
+    return match.slice(1, 4).map(Number);
+  };
+  const [aMaj, aMin, aPat] = parse(version);
+  const [bMaj, bMin, bPat] = parse(target);
+  if (aMaj !== bMaj) return aMaj > bMaj;
+  if (aMin !== bMin) return aMin > bMin;
+  return aPat > bPat;
+}
+
+test('Express stays on 4.x and both actual runtime qs paths resolve to patched >6.16.0', () => {
   assert.match(require('express/package.json').version, /^4\./);
-  for (const loader of [expressRequire, bodyRequire]) assert.equal(loader('qs/package.json').version, '6.16.0');
+  for (const loader of [expressRequire, bodyRequire]) {
+    const resolvedQsVersion = loader('qs/package.json').version;
+    assert.ok(
+      isVersionGreaterThan(resolvedQsVersion, '6.16.0'),
+      `Expected resolved qs version > 6.16.0, got ${resolvedQsVersion}`,
+    );
+  }
 });
 
 test('GHSA-x5fp-wj9c-mxmx: bracket-key comma input respects configured array bound', () => {

@@ -1,8 +1,18 @@
+const { getIdentityContext } = require('./identityContext');
+
 function ensureAuthenticated(req, res, next) {
-  if (req.isAuthenticated()) {
+  if (typeof req.isAuthenticated === 'function' && req.isAuthenticated()) {
     return next();
   }
   res.status(401).json({ error: 'You must be logged in to do that.' });
 }
 
-module.exports = { ensureAuthenticated };
+function ensureResearchAuthenticated(req, res, next) {
+  const identity = getIdentityContext(req);
+  const passportAuthenticated = identity?.provider === 'passport' &&
+    typeof req.isAuthenticated === 'function' && req.isAuthenticated();
+  if (passportAuthenticated || identity?.provider === 'development') return next();
+  res.status(401).json({ error: 'You must be logged in to do that.' });
+}
+
+module.exports = { ensureAuthenticated, ensureResearchAuthenticated };

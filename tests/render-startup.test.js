@@ -10,7 +10,7 @@ const session = require('express-session');
 const { originalURL } = require('passport-oauth2/lib/utils');
 const { validateEnvironment, ConfigurationError } = require('../server/config/environment');
 const fixture = { MONGODB_URI: 'mongodb://example.invalid/fixture', SESSION_SECRET: 'offline-fixture-secret',
-  GOOGLE_CLIENT_ID: 'offline-client', GOOGLE_CLIENT_SECRET: 'offline-client-secret' };
+  IDENTITY_PROVIDER: 'passport', GOOGLE_CLIENT_ID: 'offline-client', GOOGLE_CLIENT_SECRET: 'offline-client-secret' };
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 
 for (const key of Object.keys(fixture)) test(`missing/blank ${key} fails without echoing any values`, () => {
@@ -23,8 +23,9 @@ for (const key of Object.keys(fixture)) test(`missing/blank ${key} fails without
   }
 });
 test('validates port, MongoDB scheme and Render production mode', () => {
-  assert.deepEqual(validateEnvironment(fixture), { port: 3000, trustProxy: false });
-  assert.deepEqual(validateEnvironment({ ...fixture, NODE_ENV: 'production', RENDER: 'true', PORT: '10000' }), { port: 10000, trustProxy: 1 });
+  assert.deepEqual(validateEnvironment(fixture), { port: 3000, trustProxy: false, identityProvider: 'passport', developmentIdentityUserId: undefined });
+  assert.deepEqual(validateEnvironment({ ...fixture, NODE_ENV: 'production', RENDER: 'true', PORT: '10000' }),
+    { port: 10000, trustProxy: 1, identityProvider: 'passport', developmentIdentityUserId: undefined });
   for (const PORT of ['', '0', '65536', '1.5', 'pipe', '-1']) assert.throws(() => validateEnvironment({ ...fixture, PORT }), ConfigurationError);
   assert.throws(() => validateEnvironment({ ...fixture, MONGODB_URI: 'https://private.invalid' }), { message: 'Invalid MONGODB_URI configuration' });
   assert.throws(() => validateEnvironment({ ...fixture, RENDER: 'true' }), /NODE_ENV/);
@@ -34,7 +35,7 @@ async function probe(env, forwarded) {
   const module = { exports: {} };
   // Use the real cookie configuration with an explicit offline store substitute.
   vm.runInNewContext(read('server/config/session.js'), { module, process: { env }, require(name) {
-    assert.equal(name, 'connect-mongo'); return { create() { const store = new session.MemoryStore(); store.collectionP = Promise.resolve(); return store; } };
+    assert.equal(name, 'connect-mongo'); return { MongoStore: { create() { const store = new session.MemoryStore(); store.collectionP = Promise.resolve(); return store; } } };
   } });
   const options = await module.exports({ getClient() {}, name: 'fixture' }, env);
   const app = express(); app.set('trust proxy', validateEnvironment(env).trustProxy);
@@ -92,10 +93,10 @@ test('production outside Render does not trust forwarded HTTPS implicitly', asyn
 });
 test('invalid startup environment exits before Passport, database, or listener initialization', async () => {
   let exited = false; const messages = [];
-  const dependencies = { dotenv: { config() {} }, express: () => ({}), path, cors: {}, 'express-session': {},
+  const dependencies = { dotenv: { config() {} }, express: () => ({}), path, helmet: () => {}, 'express-session': {},
     './server/config/environment': { validateEnvironment: () => validateEnvironment({}), ConfigurationError },
     './server/config/session': () => assert.fail('session init'), './server/config/db': () => assert.fail('database'),
-    './server/middleware/csrf': {} };
+    './server/middleware/csrf': {}, './server/middleware/identityContext': {} };
   vm.runInNewContext(read('server.js'), { require(name) { assert.ok(name in dependencies, 'unexpected initialization'); return dependencies[name]; },
     process: { exit(code) { assert.equal(code, 1); exited = true; } }, console: { error(message) { messages.push(message); } } });
   await new Promise(resolve => setImmediate(resolve));

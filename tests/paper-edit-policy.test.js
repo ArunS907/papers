@@ -56,6 +56,7 @@ function fixture() {
         } };
       }
     },
+    '../middleware/identityContext': { getResearchSubjectId: req => req.user._id },
     '../services/academic/academicSearchService': {}
   });
   async function update(body, user = 'owner', id = entryId) {
@@ -154,18 +155,21 @@ test('missing shared record returns 404; model validation and save failures retu
 });
 
 test('paper routes require authentication before update registration', () => {
-  const auth = loadModule('server/middleware/authMiddleware.js', {});
+  const auth = loadModule('server/middleware/authMiddleware.js', { './identityContext': { getIdentityContext() {} } });
   const calls = [];
   const router = {};
-  for (const method of ['use', 'get', 'post', 'put', 'delete']) router[method] = (...args) => calls.push([method, ...args]);
+  for (const method of ['use', 'get', 'post', 'put', 'patch', 'delete']) router[method] = (...args) => calls.push([method, ...args]);
   const updatePaper = () => {};
   loadModule('server/routes/paperRoutes.js', {
     express: { Router: () => router }, '../middleware/authMiddleware': auth,
+    '../middleware/identityContext': { requireResearchIdentity() {} },
     '../middleware/externalRateLimit': require('../server/middleware/externalRateLimit'),
     '../controllers/paperController': { updatePaper },
     '../controllers/paperVerificationController': { verifyDoi() {} }
   });
-  assert.deepEqual(calls[0], ['use', auth.ensureAuthenticated]);
+  assert.equal(calls[0][0], 'use');
+  assert.equal(calls[0][1], auth.ensureResearchAuthenticated);
+  assert.equal(calls[0].length, 3);
   assert.ok(calls.some(call => call[0] === 'put' && call[1] === '/:id' && call[2] === updatePaper));
   let status, body, next = false;
   auth.ensureAuthenticated({ isAuthenticated: () => false }, {
@@ -179,6 +183,7 @@ test('paper routes require authentication before update registration', () => {
 test('creation accepts reviewed metadata; reuse does not overwrite an existing Paper', async () => {
   let created, personal, existing = null;
   const controller = loadModule('server/controllers/paperController.js', {
+    '../middleware/identityContext': { getResearchSubjectId: req => req.user._id },
     '../services/academic/crossrefService': { async lookupCrossrefDoi() { return { title: body.title, authors: [body.author], doi: body.doi, publicationDate: body.publicationDate }; } },
     '../models/Paper': {
       find() { return { async sort() { return existing ? [existing] : []; } }; },
@@ -387,7 +392,7 @@ test('short and missing abstracts do not show a disclosure control', () => {
   assert.match(css, /max-height: 10\.08rem;[\s\S]*-webkit-line-clamp: 6/);
   assert.match(css, /max-height: 11\.88rem/);
   assert.match(css, /#mobile-abstract\.abstract-expanded \{ display: block; max-height: none; overflow: visible; \}/);
-  assert.match(css, /\.abstract-toggle \{\n  display: inline-flex; align-items: center; width: auto; min-height: 40px/);
+  assert.match(css, /\.abstract-toggle \{\r?\n  display: inline-flex; align-items: center; width: auto; min-height: 40px/);
   assert.match(css, /\.abstract-toggle:hover \{ text-decoration: underline/);
 });
 

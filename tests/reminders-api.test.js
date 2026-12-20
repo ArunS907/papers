@@ -59,7 +59,8 @@ function fixture() {
       return String(query.userId) === owner && query._id.$in.some(id => String(id) === entryId) ? [entry] : [];
     } }; }
   };
-  const controller = load('server/controllers/reminderController.js', { '../models/Reminder': Reminder, '../models/UserPaper': UserPaper });
+  const controller = load('server/controllers/reminderController.js', { '../models/Reminder': Reminder, '../models/UserPaper': UserPaper,
+    '../middleware/identityContext': { getResearchSubjectId: req => req.user._id } });
   async function call(method, user = owner, body = {}, id = reminderId) {
     const res = { code: 200, headers: {}, status(code) { this.code = code; return this; }, set(name, value) { this.headers[name] = value; return this; }, json(value) { this.body = value; return this; } };
     await controller[method]({ user: { _id: user }, body, params: { id } }, res);
@@ -82,10 +83,13 @@ test('route order requires authentication and global CSRF covers reminder mutati
   const calls = [];
   const router = Object.fromEntries(['use', 'get', 'post', 'put', 'patch', 'delete'].map(name => [name, (...args) => calls.push([name, ...args])]));
   const auth = require('../server/middleware/authMiddleware');
-  const controller = Object.fromEntries(['list', 'create', 'update', 'complete', 'remove'].map(name => [name, () => {}]));
-  load('server/routes/reminderRoutes.js', { express: { Router: () => router }, '../middleware/authMiddleware': auth, '../controllers/reminderController': controller });
-  assert.deepEqual(calls.map(call => `${call[0]} ${call[1] === auth.ensureAuthenticated ? 'auth' : call[1]}`),
-    ['use auth', 'get /', 'post /', 'put /:id', 'patch /:id/complete', 'delete /:id']);
+  const controller = Object.fromEntries(['list', 'create', 'update', 'complete', 'reopen', 'remove'].map(name => [name, () => {}]));
+  const identity = { requireResearchIdentity() {} };
+  load('server/routes/reminderRoutes.js', { express: { Router: () => router }, '../middleware/authMiddleware': auth,
+    '../middleware/identityContext': identity, '../controllers/reminderController': controller });
+  assert.deepEqual(calls.map(call => `${call[0]} ${call[1] === auth.ensureResearchAuthenticated ? 'auth' : call[1]}`),
+    ['use auth', 'get /', 'post /', 'put /:id', 'patch /:id/complete', 'patch /:id/reopen', 'delete /:id']);
+  assert.equal(calls[0][2], identity.requireResearchIdentity);
   assert.match(read('server.js'), /app\.use\('\/api', csrfProtection\);[\s\S]*app\.use\('\/api\/reminders',/);
   const res = { status(code) { this.code = code; return this; }, json(body) { this.body = body; } };
   let reached = false;

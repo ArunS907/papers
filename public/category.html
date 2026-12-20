@@ -15,7 +15,7 @@
 
   <link
     rel="stylesheet"
-    href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"
+    href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css"
   >
 
   <link rel="stylesheet" href="css/style.css">
@@ -366,44 +366,7 @@
     </div>
   </header>
 
-  <script>
-    (function(){
-      const btn =
-        document.getElementById('settings-toggle-btn');
-
-      const panel =
-        document.getElementById('settings-dropdown');
-
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-
-        const isOpen =
-          !panel.hidden;
-
-        panel.hidden =
-          isOpen;
-
-        btn.setAttribute(
-          'aria-expanded',
-          String(!isOpen)
-        );
-      });
-
-      document.addEventListener('click', (e) => {
-        if (
-          !panel.hidden &&
-          !e.target.closest('.popover-wrap')
-        ) {
-          panel.hidden = true;
-
-          btn.setAttribute(
-            'aria-expanded',
-            'false'
-          );
-        }
-      });
-    })();
-  </script>
+  <script src="js/utils/settingsPopover.js"></script>
 
   <main class="container-fluid">
 

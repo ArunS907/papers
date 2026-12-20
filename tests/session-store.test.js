@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 const sessionOptions = require('../server/config/session');
-const MongoStore = require('connect-mongo');
+const { MongoStore } = require('connect-mongo');
 const env = { SESSION_SECRET: 'offline-fixture-secret', NODE_ENV: 'development' };
 const week = 7 * 24 * 60 * 60 * 1000;
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
@@ -23,7 +23,22 @@ function database(index = async () => {}) {
       assert.ok(query.$or, 'expired sessions must be filtered even before TTL cleanup');
       return doc && doc.expires > new Date() ? doc : null;
     },
-    async deleteOne(query) { documents.delete(query._id); }
+    async deleteOne(query) { documents.delete(query._id); },
+    async deleteMany(filter) {
+      if (!filter || Object.keys(filter).length === 0) {
+        const count = documents.size;
+        documents.clear();
+        return { deletedCount: count };
+      }
+      let deletedCount = 0;
+      for (const [id, doc] of documents) {
+        if (filter._id === undefined || doc._id === filter._id) {
+          documents.delete(id);
+          deletedCount += 1;
+        }
+      }
+      return { deletedCount };
+    }
   };
   const client = { db(name) { calls.push(['db', name]); return {
     collection(name) { calls.push(['collection', name]); return collection; }
@@ -63,6 +78,13 @@ test('new store instance restores Passport identity, OAuth state and CSRF token;
   assert.equal(await call(first, 'get', 'fixture-sid'), null);
   await call(first, 'set', 'expired', { cookie: { expires: new Date(0) }, passport: data.passport });
   assert.equal(await call(second, 'get', 'expired'), null);
+
+  // connect-mongo v6 store.clear() calls deleteMany({}) instead of dropping the collection (preserving TTL index)
+  await call(first, 'set', 'to-clear-1', data);
+  await call(first, 'set', 'to-clear-2', data);
+  await call(first, 'clear');
+  assert.equal(db.documents.size, 0);
+  assert.equal(db.calls.filter(c => c[0] === 'index').length, 2);
 });
 
 test('fallback store lifetime is seven days when a session lacks cookie expiry', async () => {
@@ -88,10 +110,11 @@ test('server does not listen before database and session initialization, and exi
     const gate = new Promise((resolve, reject) => { ready = fail ? () => reject(new Error('private fixture')) : resolve; });
     const app = { set() {}, use() {}, get() {}, listen() { listened = true; } };
     const express = Object.assign(() => app, { json() {}, urlencoded() {}, static() {} });
-    const dependencies = { dotenv: { config() {} }, express, path, cors: () => {}, 'express-session': () => {},
+    const dependencies = { dotenv: { config() {} }, express, path, helmet: () => {}, 'express-session': () => {},
       './server/config/environment': { validateEnvironment: () => ({ port: 3000, trustProxy: false }), ConfigurationError: class extends Error {} },
       './server/config/db': async () => ({}), './server/config/session': () => gate,
-      './server/config/passport': { initialize() {}, session() {} }, './server/middleware/csrf': {} };
+      './server/config/passport': { initialize() {}, session() {} }, './server/middleware/csrf': {},
+      './server/middleware/identityContext': { createIdentityResolver() { return () => {}; } } };
     vm.runInNewContext(read('server.js'), { __dirname: path.join(__dirname, '..'),
       require(name) { if (name.startsWith('./server/routes/')) return {}; assert.ok(name in dependencies); return dependencies[name]; },
       process: { env: {}, exit(code) { assert.equal(code, 1); exited = true; } }, console: { log() {}, error(message) { assert.ok(!message.includes('private')); } }
@@ -104,17 +127,18 @@ test('server does not listen before database and session initialization, and exi
 
 test('logout persistence failure does not report successful destruction or clear the cookie', () => {
   const routes = new Map();
-  const router = { get() {}, put() {}, post(route, handler) { routes.set(route, handler); } };
+  const router = { get() {}, put() {}, post(route, ...handlers) { routes.set(route, handlers); } };
   vm.runInNewContext(read('server/routes/authRoutes.js'), { module: { exports: {} }, require(name) {
     if (name === 'express') return { Router: () => router };
     if (name === 'passport') return { authenticate() {} };
     if (name === '../middleware/csrf') return {};
-    if (name === '../middleware/authMiddleware') return {};
+    if (name === '../middleware/authMiddleware') return { ensureAuthenticated() {} };
+    if (name === '../middleware/identityContext') return { getIdentityContext() {} };
     if (name === '../controllers/profileController') return {};
     assert.fail(name);
   } });
   const failure = new Error('fixture store failure'); let forwarded;
-  routes.get('/logout')({ logout(callback) { callback(); }, session: { destroy(callback) { callback(failure); } } },
+  routes.get('/logout')[1]({ logout(callback) { callback(); }, session: { destroy(callback) { callback(failure); } } },
     { clearCookie() { assert.fail('must not claim success'); }, json() { assert.fail('must not claim success'); } },
     err => { forwarded = err; });
   assert.equal(forwarded, failure);

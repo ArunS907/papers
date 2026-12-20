@@ -1,24 +1,56 @@
 const SHELF_CAP = 4;
+const LIBRARY_PAGE_SIZE = 24;
 
 let allPapers = [];
+let serverPaginated = false;
+let serverFacets = null;
+let currentPage = 1;
+let totalPages = 1;
+let totalMatchingPapers = 0;
+let searchDebounceTimer = null;
 let categoryIconMap = {};
 let savedCategoryNames = [];
 let categoryFilter = "all";
 let searchTerm = "";
 const academicSelection = { domain: 'all', field: 'all', subfield: 'all' };
 let readingStatusFilter = 'all';
+const paginationNav = document.getElementById('pagination-nav');
+const paginationPrevBtn = document.getElementById('pagination-prev');
+const paginationNextBtn = document.getElementById('pagination-next');
+const paginationStatus = document.getElementById('pagination-status');
 const academicToggle = document.getElementById('academic-filter-toggle');
 const academicPanel = document.getElementById('academic-filters-panel');
 const academicControls = Object.fromEntries(['domain', 'field', 'subfield'].map(level =>
   [level, document.getElementById(`academic-${level}`)]));
 
-function populateAcademicFilters() {
-  for (const level of ['domain', 'field', 'subfield']) {
-    const control = academicControls[level];
+function facetOptionsFor(level) {
+  if (!serverFacets) {
     const values = AcademicVisuals.options(allPapers, level, academicSelection);
     if (level === 'domain' && allPapers.some(p => !AcademicVisuals.classification(p))) {
       values.push({ id: 'unclassified', name: 'Unclassified' });
     }
+    return values;
+  }
+  if (level === 'domain') {
+    const values = [...(serverFacets.domains || [])];
+    if (serverFacets.hasUnclassified) values.push({ id: 'unclassified', name: 'Unclassified' });
+    return values;
+  }
+  if (level === 'field') {
+    return (serverFacets.fields || []).filter(f =>
+      academicSelection.domain === 'all' || f.domainId === academicSelection.domain
+    );
+  }
+  return (serverFacets.subfields || []).filter(sf =>
+    (academicSelection.domain === 'all' || sf.domainId === academicSelection.domain) &&
+    (academicSelection.field === 'all' || sf.fieldId === academicSelection.field)
+  );
+}
+
+function populateAcademicFilters() {
+  for (const level of ['domain', 'field', 'subfield']) {
+    const control = academicControls[level];
+    const values = facetOptionsFor(level);
     if (!values.some(value => value.id === academicSelection[level])) academicSelection[level] = 'all';
     control.replaceChildren();
     const all = document.createElement('option');
@@ -60,12 +92,14 @@ for (const level of ['domain', 'field', 'subfield']) {
     if (level === 'domain') academicSelection.field = 'all';
     if (level !== 'subfield') academicSelection.subfield = 'all';
     populateAcademicFilters();
-    render();
+    if (serverPaginated) loadPapers(1);
+    else render();
   });
 }
 document.getElementById('academic-status').addEventListener('change', event => {
   readingStatusFilter = event.target.value;
-  render();
+  if (serverPaginated) loadPapers(1);
+  else render();
 });
 function resetLibraryFilters() {
   categoryFilter = 'all';
@@ -83,7 +117,8 @@ function resetLibraryFilters() {
   setAllPapersActive(true);
   populateCategoryDropdown();
   populateAcademicFilters();
-  render();
+  if (serverPaginated) loadPapers(1);
+  else render();
 }
 document.getElementById('reset-library-filters').addEventListener('click', resetLibraryFilters);
 
@@ -97,7 +132,7 @@ const searchClearBtn = document.getElementById("search-clear-btn");
 
 const urlParams = new URLSearchParams(window.location.search);
 const requestedStatus = urlParams.get('status');
-if (['to-read', 'in-progress', 'completed'].includes(requestedStatus)) {
+if (['to-read', 'in-progress', 'completed', 'dnf', 'dropped'].includes(requestedStatus)) {
   readingStatusFilter = requestedStatus;
   document.getElementById('academic-status').value = requestedStatus;
 }
@@ -114,7 +149,8 @@ function allCategories(papers){
 }
 
 function populateCategoryDropdown(){
-  const cats = [...new Set([...allCategories(allPapers), ...savedCategoryNames])].sort();
+  const facetCats = serverFacets && Array.isArray(serverFacets.categories) ? serverFacets.categories : [];
+  const cats = [...new Set([...allCategories(allPapers), ...facetCats, ...savedCategoryNames])].sort();
   categoryDropdown.innerHTML = "";
   if (cats.length === 0) {
     const message = document.createElement('p');
@@ -171,7 +207,8 @@ function populateCategoryDropdown(){
       selectedIcon.style.color = "currentColor";
       selectedIcon.setAttribute("aria-hidden", "true");
       categoryToggleBtn.replaceChildren(selectedIcon, ` ${cat} ▾`);
-      render();
+      if (serverPaginated) loadPapers(1);
+      else render();
     });
     categoryDropdown.appendChild(item);
   });
@@ -214,17 +251,32 @@ allPapersBtn.addEventListener("click", () => {
 searchInput.addEventListener("input", () => {
   searchTerm = searchInput.value.trim().toLowerCase();
   searchClearBtn.hidden = searchInput.value.length === 0;
-  render();
+  if (serverPaginated) {
+    if (typeof clearTimeout === 'function') clearTimeout(searchDebounceTimer);
+    if (typeof setTimeout === 'function') {
+      searchDebounceTimer = setTimeout(() => loadPapers(1), 220);
+    } else {
+      loadPapers(1);
+    }
+  } else {
+    render();
+  }
 });
 searchClearBtn.addEventListener("click", () => {
   searchInput.value = "";
   searchTerm = "";
   searchClearBtn.hidden = true;
-  render();
+  if (serverPaginated) loadPapers(1);
+  else render();
   searchInput.focus();
 });
 
 function getFilteredPapers(){
+  if (serverPaginated) {
+    // Trust the authoritative server-filtered page (covers title, author,
+    // journal, tags, category, status, and academic taxonomy facets).
+    return allPapers;
+  }
   return allPapers.filter(p => {
     const matchesCategory = categoryFilter === "all" || p.category === categoryFilter;
     const matchesSearch = !searchTerm ||
@@ -244,12 +296,22 @@ function render(){
   shelvesEl.innerHTML = "";
   let shown = 0;
   const updateCount = () => {
-    const summary = shown < filtered.length
-      ? `${shown} of ${filtered.length} matching papers shown`
+    const total = serverPaginated ? totalMatchingPapers : filtered.length;
+    const summary = shown < total
+      ? `${shown} of ${total} matching papers shown`
       : `${shown} ${shown === 1 ? 'paper' : 'papers'} shown`;
     document.getElementById('academic-filter-count').textContent = summary;
     // The mobile heading consumes this same summary, including capped shelves.
     shelvesEl.setAttribute('data-result-summary', summary);
+    if (paginationNav) {
+      const showNav = serverPaginated && totalPages > 1;
+      paginationNav.hidden = !showNav;
+      if (paginationPrevBtn) paginationPrevBtn.disabled = currentPage <= 1;
+      if (paginationNextBtn) paginationNextBtn.disabled = currentPage >= totalPages;
+      if (paginationStatus && showNav) {
+        paginationStatus.textContent = `Page ${currentPage} of ${totalPages} (${totalMatchingPapers} papers)`;
+      }
+    }
   };
 
   if (filtered.length === 0){
@@ -283,7 +345,7 @@ function render(){
     label.append(`${cat} `, count);
     head.appendChild(label);
 
-    if (!isSearching && items.length > SHELF_CAP) {
+    if (!isSearching && !serverPaginated && items.length > SHELF_CAP) {
       const viewMore = document.createElement("a");
       viewMore.className = "view-more-link shelf-view-more";
       viewMore.href = `category.html?cat=${encodeURIComponent(cat)}`;
@@ -294,7 +356,7 @@ function render(){
 
     const row = document.createElement("div");
     row.className = "shelf-row";
-    const visibleItems = isSearching ? items : items.slice(0, SHELF_CAP);
+    const visibleItems = (isSearching || serverPaginated) ? items : items.slice(0, SHELF_CAP);
     shown += visibleItems.length;
     visibleItems.forEach(p => row.appendChild(renderPaperCard(p, categoryIconMap)));
     shelf.appendChild(row);
@@ -304,12 +366,56 @@ function render(){
   updateCount();
 }
 
-async function loadPapers(){
+function buildPapersUrl(page = 1) {
+  const query = new URLSearchParams();
+  query.set('page', String(page));
+  query.set('limit', String(LIBRARY_PAGE_SIZE));
+  if (categoryFilter !== 'all') query.set('category', categoryFilter);
+  if (readingStatusFilter !== 'all') query.set('status', readingStatusFilter);
+  if (searchTerm) query.set('q', searchTerm);
+  if (academicSelection.domain !== 'all') query.set('domain', academicSelection.domain);
+  if (academicSelection.field !== 'all') query.set('field', academicSelection.field);
+  if (academicSelection.subfield !== 'all') query.set('subfield', academicSelection.subfield);
+  return `/api/papers?${query.toString()}`;
+}
+
+if (paginationPrevBtn && typeof paginationPrevBtn.addEventListener === 'function') {
+  paginationPrevBtn.addEventListener('click', () => {
+    if (currentPage > 1) loadPapers(currentPage - 1);
+  });
+}
+if (paginationNextBtn && typeof paginationNextBtn.addEventListener === 'function') {
+  paginationNextBtn.addEventListener('click', () => {
+    if (currentPage < totalPages) loadPapers(currentPage + 1);
+  });
+}
+
+async function loadPapers(page = 1){
   try {
-    const res = await fetch('/api/papers');
+    const res = await fetch(buildPapersUrl(page));
+    if (typeof handleUnauthorized === 'function' && handleUnauthorized(res)) return;
     if (!res.ok) throw new Error('Failed to load papers');
-    allPapers = await res.json();
-    await syncCategoriesFromPapers(allPapers, categoryIconMap);
+    const data = await res.json();
+    if (Array.isArray(data)) {
+      serverPaginated = false;
+      serverFacets = null;
+      allPapers = data;
+      currentPage = 1;
+      totalPages = 1;
+      totalMatchingPapers = data.length;
+    } else if (data && Array.isArray(data.items)) {
+      serverPaginated = true;
+      serverFacets = data.facets && typeof data.facets === 'object' ? data.facets : serverFacets;
+      allPapers = data.items;
+      currentPage = Number(data.page) || 1;
+      totalPages = Math.max(1, Number(data.totalPages) || 1);
+      totalMatchingPapers = Number(data.total) || data.items.length;
+    } else {
+      throw new Error('Unexpected papers response');
+    }
+    if (!serverPaginated || currentPage === 1) {
+      await syncCategoriesFromPapers(allPapers, categoryIconMap);
+    }
     populateCategoryDropdown();
     populateAcademicFilters();
     render();

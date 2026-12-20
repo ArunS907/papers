@@ -16,6 +16,7 @@ const body = { title: 'Single dose creatine improves cognitive performance durin
 const shared = { _id: 'paper-a', title: body.title, authors: [body.author], publicationDate: '2024-02-28',
   doi: DOI, abstract: 'Existing abstract', source: 'manual' };
 const plain = value => JSON.parse(JSON.stringify(value));
+const { resolvePassportIdentity } = require('../server/middleware/identityContext');
 
 function fixture(records = [], options = {}) {
   const papers = records.map(record => Object.freeze({ ...record, authors: Object.freeze([...record.authors]) }));
@@ -66,7 +67,8 @@ function fixture(records = [], options = {}) {
         if (options.entryError) throw options.entryError;
         const entry = { ...data, _id: `entry-${entries.length}` }; entries.push(entry); return entry;
       }
-    }
+    },
+    '../middleware/identityContext': { getResearchSubjectId: req => req.user._id }
   };
   const module = { exports: {} };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../server/controllers/paperController.js'), 'utf8'), {
@@ -76,7 +78,9 @@ function fixture(records = [], options = {}) {
   });
   async function create(input = body, user = 'aaaaaaaaaaaaaaaaaaaaaaaa') {
     const res = { code: 200, headers: {}, set(key, value) { this.headers[key] = value; return this; }, status(code) { this.code = code; return this; }, json(data) { this.body = plain(data); return this; } };
-    await module.exports.createPaper({ body: input, user: { _id: user }, session: {}, isAuthenticated: () => true }, res); return res;
+    const req = { body: input, user: { _id: user }, session: {}, isAuthenticated: () => true };
+    resolvePassportIdentity(req, {}, () => {});
+    await module.exports.createPaper(req, res); return res;
   }
   return { create, papers, queries, paperWrites, entryWrites, entries, events,
     lookupCalls: () => lookupCalls, limitCalls: () => limitCalls, entryReads: () => entryReads };

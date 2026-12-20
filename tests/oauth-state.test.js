@@ -46,6 +46,7 @@ function fixture(options = {}) {
   load('server/routes/authRoutes.js', { passport, express: { Router: () => router },
     '../middleware/csrf': require('../server/middleware/csrf'),
     '../middleware/authMiddleware': require('../server/middleware/authMiddleware'),
+    '../middleware/identityContext': { getIdentityContext() {} },
     '../controllers/profileController': { publicUser: user => ({ name: user.name, email: user.email }), updateProfile() {} } });
   function request(session = {}, query = {}, currentUser) {
     const req = { session, query, body: {}, user: currentUser,

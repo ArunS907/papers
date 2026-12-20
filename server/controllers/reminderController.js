@@ -1,5 +1,6 @@
 const Reminder = require('../models/Reminder');
 const UserPaper = require('../models/UserPaper');
+const { getResearchSubjectId } = require('../middleware/identityContext');
 
 const objectId = value => typeof value === 'string' && /^[a-f\d]{24}$/i.test(value);
 const plainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -8,10 +9,11 @@ const notFound = res => res.status(404).json({ error: 'Reminder not found.' });
 const badInput = res => res.status(400).json({ error: 'Check the reminder fields and choose a future date and time.' });
 const failure = (res, action) => res.status(500).json({ error: `Could not ${action} the reminder. Please try again.` });
 
-function details(body) {
+function details(body, { allowPastDate = false } = {}) {
   if (typeof body.scheduledFor !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(body.scheduledFor)) return null;
   const scheduledFor = new Date(body.scheduledFor);
-  if (!Number.isFinite(scheduledFor.getTime()) || scheduledFor.toISOString() !== body.scheduledFor || scheduledFor.getTime() <= Date.now()) return null;
+  if (!Number.isFinite(scheduledFor.getTime()) || scheduledFor.toISOString() !== body.scheduledFor) return null;
+  if (!allowPastDate && scheduledFor.getTime() <= Date.now()) return null;
   const note = body.note === undefined ? '' : body.note;
   const timeZone = body.timeZone === undefined ? '' : body.timeZone;
   if (typeof note !== 'string' || note.trim().length > 240 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(note) ||
@@ -41,9 +43,12 @@ async function ownedEntry(user, id) {
 
 exports.list = async (req, res) => {
   try {
-    const reminders = await Reminder.find({ user: req.user._id, completedAt: null }).sort({ scheduledFor: 1 }).lean();
+    const subjectId = getResearchSubjectId(req);
+    const includeCompleted = req.query?.includeCompleted === 'true';
+    const filter = includeCompleted ? { user: subjectId } : { user: subjectId, completedAt: null };
+    const reminders = await Reminder.find(filter).sort({ scheduledFor: 1 }).lean();
     const ids = reminders.map(reminder => reminder.userPaper);
-    const entries = await UserPaper.find({ _id: { $in: ids }, userId: req.user._id }).populate('paperId');
+    const entries = await UserPaper.find({ _id: { $in: ids }, userId: subjectId }).populate('paperId');
     const byId = new Map(entries.filter(entry => entry.paperId).map(entry => [String(entry._id), entry]));
     res.set('Cache-Control', 'no-store');
     res.json({ reminders: reminders.filter(reminder => byId.has(String(reminder.userPaper)))
@@ -57,9 +62,10 @@ exports.create = async (req, res) => {
   const fields = details(req.body);
   if (!fields) return badInput(res);
   try {
-    const entry = await ownedEntry(req.user._id, req.body.libraryEntryId);
+    const subjectId = getResearchSubjectId(req);
+    const entry = await ownedEntry(subjectId, req.body.libraryEntryId);
     if (!entry || !entry.paperId) return res.status(404).json({ error: 'Paper not found in your library.' });
-    const reminder = await Reminder.create({ user: req.user._id, userPaper: entry._id, ...fields });
+    const reminder = await Reminder.create({ user: subjectId, userPaper: entry._id, ...fields });
     res.status(201).json({ reminder: dto(reminder, entry) });
   } catch { failure(res, 'save'); }
 };
@@ -67,12 +73,15 @@ exports.create = async (req, res) => {
 exports.update = async (req, res) => {
   if (!objectId(req.params.id)) return notFound(res);
   if (!fieldsOnly(req.body, ['scheduledFor', 'timeZone', 'note'])) return badInput(res);
-  const fields = details(req.body);
-  if (!fields) return badInput(res);
   try {
-    const reminder = await Reminder.findOne({ _id: req.params.id, user: req.user._id, completedAt: null });
+    const subjectId = getResearchSubjectId(req);
+    const reminder = await Reminder.findOne({ _id: req.params.id, user: subjectId, completedAt: null });
     if (!reminder) return notFound(res);
-    const entry = await ownedEntry(req.user._id, reminder.userPaper);
+    const unchangedSchedule = typeof req.body.scheduledFor === 'string' &&
+      new Date(reminder.scheduledFor).toISOString() === req.body.scheduledFor;
+    const fields = details(req.body, { allowPastDate: unchangedSchedule });
+    if (!fields) return badInput(res);
+    const entry = await ownedEntry(subjectId, reminder.userPaper);
     if (!entry || !entry.paperId) return notFound(res);
     Object.assign(reminder, fields);
     await reminder.save();
@@ -84,8 +93,9 @@ exports.complete = async (req, res) => {
   if (!objectId(req.params.id)) return notFound(res);
   if (!fieldsOnly(req.body, []) || Object.keys(req.body).length) return badInput(res);
   try {
+    const subjectId = getResearchSubjectId(req);
     const reminder = await Reminder.findOneAndUpdate(
-      { _id: req.params.id, user: req.user._id, completedAt: null },
+      { _id: req.params.id, user: subjectId, completedAt: null },
       { $set: { completedAt: new Date() } }, { new: true }
     );
     if (!reminder) return notFound(res);
@@ -93,10 +103,26 @@ exports.complete = async (req, res) => {
   } catch { failure(res, 'complete'); }
 };
 
+exports.reopen = async (req, res) => {
+  if (!objectId(req.params.id)) return notFound(res);
+  if (!fieldsOnly(req.body, []) || Object.keys(req.body).length) return badInput(res);
+  try {
+    const subjectId = getResearchSubjectId(req);
+    const reminder = await Reminder.findOneAndUpdate(
+      { _id: req.params.id, user: subjectId, completedAt: { $ne: null } },
+      { $set: { completedAt: null } }, { new: true }
+    );
+    if (!reminder) return notFound(res);
+    const entry = await ownedEntry(subjectId, reminder.userPaper);
+    if (!entry || !entry.paperId) return notFound(res);
+    res.json({ reminder: dto(reminder, entry) });
+  } catch { failure(res, 'reopen'); }
+};
+
 exports.remove = async (req, res) => {
   if (!objectId(req.params.id)) return notFound(res);
   try {
-    const reminder = await Reminder.findOneAndDelete({ _id: req.params.id, user: req.user._id });
+    const reminder = await Reminder.findOneAndDelete({ _id: req.params.id, user: getResearchSubjectId(req) });
     if (!reminder) return notFound(res);
     res.json({ message: 'Reminder deleted.' });
   } catch { failure(res, 'delete'); }

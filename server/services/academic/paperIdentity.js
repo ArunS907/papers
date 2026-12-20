@@ -7,7 +7,7 @@ class SharedDoiConflictError extends Error {}
 
 function creationIdentity(body, userId) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw new InvalidPaperInputError();
-  const allowed = ['title', 'author', 'publicationDate', 'category', 'readingStatus', 'doi', 'tags', 'url', 'abstract', 'notes', 'source', 'classificationHandoff'];
+  const allowed = ['title', 'author', 'publicationDate', 'category', 'readingStatus', 'doi', 'journal', 'tags', 'url', 'abstract', 'notes', 'source', 'classificationHandoff'];
   if (Object.keys(body).some(key => !allowed.includes(key))) throw new InvalidPaperInputError();
   // Only the signed classification handoff is accepted, never provider identity
   // or a client-supplied classification object. Existing source semantics stay.
@@ -20,6 +20,12 @@ function creationIdentity(body, userId) {
   for (const field of ['url', 'abstract', 'notes']) {
     if (body[field] !== undefined && typeof body[field] !== 'string') throw new InvalidPaperInputError();
   }
+  if (body.journal !== undefined && (typeof body.journal !== 'string' ||
+      body.journal.length > 1000 ||
+      /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(body.journal))) {
+    throw new InvalidPaperInputError();
+  }
+  const journal = typeof body.journal === 'string' && body.journal.trim() ? body.journal.trim() : undefined;
   if (body.tags !== undefined && typeof body.tags !== 'string' &&
       !(Array.isArray(body.tags) && body.tags.every(tag => typeof tag === 'string'))) throw new InvalidPaperInputError();
   const metadata = {
@@ -32,7 +38,7 @@ function creationIdentity(body, userId) {
   const doi = body.doi === undefined || (typeof body.doi === 'string' && !body.doi.trim())
     ? undefined : normalizeDoi(body.doi);
   const academicClassification = readHandoff(body.classificationHandoff, userId, metadata, doi);
-  return { doi, metadata, ...(academicClassification ? { academicClassification } : {}) };
+  return { doi, metadata, ...(journal ? { journal } : {}), ...(academicClassification ? { academicClassification } : {}) };
 }
 
 function hasMetadataConflict(metadata, paper) {

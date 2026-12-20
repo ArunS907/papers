@@ -176,6 +176,7 @@ function render(){
 async function loadPapers(){
   try {
     const res = await fetch('/api/papers');
+    if (typeof handleUnauthorized === 'function' && handleUnauthorized(res)) return;
     if (!res.ok) throw new Error('Failed to load papers');
     const all = await res.json();
     categoryPapers = all.filter(p => p.category === categoryName);

@@ -27,9 +27,10 @@ function providerHeaders() {
   return headers;
 }
 
-async function searchOpenAlex(query, limit = 10, { requireComplete = false } = {}) {
+async function searchOpenAlex(query, limit = 10, { requireComplete = false, page = 1 } = {}) {
   const count = Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, MAX_RESULTS) : MAX_RESULTS;
-  const url = `https://api.openalex.org/works?search=${encodeURIComponent(query)}&per-page=${count}`;
+  const pageNum = Number.isSafeInteger(page) && page > 0 ? Math.min(page, 50) : 1;
+  const url = `https://api.openalex.org/works?search=${encodeURIComponent(query)}&per-page=${count}${pageNum > 1 ? `&page=${pageNum}` : ''}`;
   const headers = providerHeaders();
 
   try {
@@ -151,5 +152,47 @@ function normalizeOpenAlexWork(value) {
   };
 }
 
+async function searchOpenAlexPage(query, { limit = 10, page = 1 } = {}) {
+  const count = Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, MAX_RESULTS) : MAX_RESULTS;
+  const pageNum = Number.isSafeInteger(page) && page > 0 ? Math.min(page, 50) : 1;
+  const url = `https://api.openalex.org/works?search=${encodeURIComponent(query)}&per-page=${count}${pageNum > 1 ? `&page=${pageNum}` : ''}`;
+  const headers = providerHeaders();
+  try {
+    const data = await fetchBoundedJson(url, {
+      maxBytes: MAX_BYTES,
+      timeoutMs: 8000,
+      headers,
+      checkStatus: response => {
+        if (!response.ok) {
+          const error = new Error('Provider unavailable');
+          error.providerStatus = response.status;
+          throw error;
+        }
+      }
+    });
+    if (!object(data) || !Array.isArray(data.results)) {
+      const error = new Error('Invalid response');
+      error.providerFailureType = 'invalid-response-shape';
+      throw error;
+    }
+    const results = data.results.slice(0, count).filter(object);
+    const totalCount = object(data.meta) && Number.isSafeInteger(data.meta.count) && data.meta.count >= 0
+      ? data.meta.count : null;
+    const hasMore = totalCount !== null
+      ? pageNum * count < totalCount && pageNum < 50
+      : results.length === count && pageNum < 50;
+    return { results, page: pageNum, perPage: count, totalCount, hasMore };
+  } catch (error) {
+    if (Number.isInteger(error?.providerStatus)) {
+      console.error('OpenAlex search provider HTTP failure:', error.providerStatus);
+    } else if (error?.providerFailureType === 'invalid-response-shape') {
+      console.error('OpenAlex search provider returned an invalid response shape.');
+    } else {
+      console.error('OpenAlex search transport/response failure.');
+    }
+    throw new Error('Academic search is temporarily unavailable.');
+  }
+}
+
 const searchOpenAlexForBackfill = query => searchOpenAlex(query, MAX_RESULTS, { requireComplete: true });
-module.exports = { searchOpenAlex, normalizeOpenAlexWork, lookupOpenAlexWork, searchOpenAlexForBackfill };
+module.exports = { searchOpenAlex, searchOpenAlexPage, normalizeOpenAlexWork, lookupOpenAlexWork, searchOpenAlexForBackfill };

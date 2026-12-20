@@ -7,7 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/Logo.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -43,24 +43,7 @@
       </div>
     </div>
   </header>
-  <script>
-    (function(){
-      const btn = document.getElementById('settings-toggle-btn');
-      const panel = document.getElementById('settings-dropdown');
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const isOpen = !panel.hidden;
-        panel.hidden = isOpen;
-        btn.setAttribute('aria-expanded', String(!isOpen));
-      });
-      document.addEventListener('click', (e) => {
-        if (!panel.hidden && !e.target.closest('.popover-wrap')) {
-          panel.hidden = true;
-          btn.setAttribute('aria-expanded', 'false');
-        }
-      });
-    })();
-  </script>
+  <script src="js/utils/settingsPopover.js"></script>
 
   <main class="container-fluid">
     <div class="dash-section-head" style="margin-bottom:1.25rem;">
@@ -99,6 +82,12 @@
     </div>
 
     <div id="shelves"></div>
+
+    <nav class="pagination-nav" id="pagination-nav" aria-label="Library pagination" hidden>
+      <button type="button" class="btn-ghost" id="pagination-prev">← Previous</button>
+      <span class="pagination-status" id="pagination-status" role="status" aria-live="polite"></span>
+      <button type="button" class="btn-ghost" id="pagination-next">Next →</button>
+    </nav>
 
     <div class="empty-state" id="empty-state" style="display:none;">
       <p class="lead">No papers match here.</p>

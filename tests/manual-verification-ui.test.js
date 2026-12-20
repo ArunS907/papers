@@ -227,7 +227,7 @@ test('Use Crossref merges only supported present academic fields and saves once 
   const first = f.click('verification-use'); await f.click('verification-use'); await f.click('verification-keep'); await first;
   assert.equal(f.checks().length, 1); assert.deepEqual(f.saves().map(call => call.body), [{ ...manual,
     title: candidate.title, author: candidate.authors.join(', '), publicationDate: candidate.publicationDate,
-    doi: candidate.doi, url: candidate.url, abstract: candidate.abstract }]);
+    doi: candidate.doi, journal: candidate.journal, url: candidate.url, abstract: candidate.abstract }]);
 });
 
 test('missing/blank Crossref fields never erase manual fields', async () => {

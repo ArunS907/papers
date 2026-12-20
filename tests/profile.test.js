@@ -29,6 +29,7 @@ function fixture({ missing = false, fail = false } = {}) {
     module: { exports: {} }, require(name) {
       return ({ express: { Router: () => router }, passport: { authenticate() {} },
         '../middleware/csrf': {}, '../middleware/authMiddleware': { ensureAuthenticated },
+        '../middleware/identityContext': { getIdentityContext() {} },
         '../controllers/profileController': controllerModule.exports })[name];
     }
   });

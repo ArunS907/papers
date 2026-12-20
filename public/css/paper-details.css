@@ -212,3 +212,85 @@
   .paper-hero { grid-template-columns: 84px minmax(0,1fr); gap: 4px 11px; }
   .paper-hero-cover .detail-cover-card.paper-card.academic-paper { width: 84px; height: 103px; }
 }
+
+/* ---- Personal metadata overrides (Option C) ---- */
+.paper-facts-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 0.85rem;
+}
+.paper-facts-header h3 { margin: 0; }
+.btn-sm { min-height: 36px; padding: 0.35rem 0.7rem; font-size: 0.82rem; }
+.paper-detail-panel .btn-ghost,
+.metadata-overrides-panel .btn-ghost {
+  color: var(--ink);
+  border-color: #9e9378;
+}
+.paper-detail-panel .btn-ghost:hover,
+.metadata-overrides-panel .btn-ghost:hover {
+  background: rgba(29, 42, 34, 0.06);
+  border-color: var(--ink);
+}
+.metadata-override-indicator { margin: -4px 0 8px; }
+.metadata-override-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: #ede1c4;
+  color: #5c4516;
+  font: 600 0.7rem/1.3 'IBM Plex Sans', sans-serif;
+  vertical-align: middle;
+}
+.metadata-override-indicator .metadata-override-badge { margin-left: 0; }
+.metadata-overrides-panel { margin-top: 22px; }
+.override-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 6px;
+}
+.override-field-head label { margin: 0; }
+.override-reset-btn {
+  border: 0;
+  background: transparent;
+  color: var(--brass-dark);
+  font: 600 0.76rem/1.2 'IBM Plex Sans', sans-serif;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 4px 2px;
+}
+.override-reset-btn[hidden] { display: none; }
+.override-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.override-actions button { min-height: 44px; }
+.override-reset-all-btn { margin-left: auto; color: #8f2d27 !important; border-color: #bd8880 !important; }
+.overrides-discard-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.75rem 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: 8px;
+  background: #f3e6cf;
+  border: 1px solid #c9a96e;
+  color: var(--ink);
+  font-size: 0.88rem;
+}
+.overrides-discard-confirm[hidden] { display: none; }
+
+@media (max-width: 600px) {
+  .btn-sm, .override-reset-btn { min-height: 44px; }
+  .override-reset-all-btn { margin-left: 0; }
+  .override-actions button { width: 100%; }
+}

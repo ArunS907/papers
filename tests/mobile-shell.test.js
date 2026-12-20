@@ -632,8 +632,9 @@ test('desktop Settings gear keeps its existing category/report destinations and 
     assert.match(html, /id="settings-dropdown"/);
     assert.match(html, /manage-categories\.html/);
     assert.match(html, /https:\/\/github\.com\/ArunS907\/cognishelf-support\/issues/);
-    assert.match(html, /btn\.addEventListener\('click'/);
-    const source = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(match => match[1].includes('settings-toggle-btn'))[1];
+    assert.match(html, /<script src="js\/utils\/settingsPopover\.js"><\/script>/);
+    const source = fs.readFileSync(path.join(__dirname, '../public/js/utils/settingsPopover.js'), 'utf8');
+    assert.match(source, /btn\.addEventListener\('click'/);
     let click, outside;
     const button = { addEventListener(_, handler) { click = handler; }, setAttribute(key, value) { this[key] = value; } };
     const panel = { hidden: true };

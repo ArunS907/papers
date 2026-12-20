@@ -149,6 +149,7 @@ function fixture({ existing, now = options.now, conflict = false } = {}) {
   });
   const controller = load('server/controllers/paperController.js', {
     '../services/academic/paperIdentity':identity, '../services/academic/academicSearchService':search,
+    '../middleware/identityContext': { getResearchSubjectId: req => req.user._id },
     '../services/academic/doi':doiTools, '../services/academic/metadataComparison':comparison,
     '../middleware/externalRateLimit': { newDoiRateLimit(req,res,next) { events.push('limit'); next(); } },
     '../services/academic/crossrefService': { async lookupCrossrefDoi() {
@@ -169,7 +170,7 @@ function fixture({ existing, now = options.now, conflict = false } = {}) {
   });
   async function call(method, input = {}, user = USER) {
     const res = {code:200,headers:{},set(k,v){this.headers[k]=v;return this;},status(c){this.code=c;return this;},json(v){this.body=copy(v);return this;}};
-    await controller[method]({body:input,user:{_id:user},query:{q:'fixture'},params:{id:'111111111111111111111111'}},res);
+    await controller[method]({body:input,user:{_id:user},query:method==='searchPapers'?{q:'fixture'}:{},params:{id:'111111111111111111111111'}},res);
     return res;
   }
   return {call,writes,entries,events};

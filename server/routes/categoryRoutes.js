@@ -1,9 +1,10 @@
 const express = require('express');
 const router = express.Router();
-const { ensureAuthenticated } = require('../middleware/authMiddleware');
+const { ensureResearchAuthenticated } = require('../middleware/authMiddleware');
+const { requireResearchIdentity } = require('../middleware/identityContext');
 const categoryController = require('../controllers/categoryController');
 
-router.use(ensureAuthenticated);
+router.use(ensureResearchAuthenticated, requireResearchIdentity);
 
 router.get('/', categoryController.getMyCategories);
 router.post('/', categoryController.saveCategory);

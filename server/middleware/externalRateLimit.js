@@ -1,5 +1,6 @@
 const { performance } = require('node:perf_hooks');
 const { Types } = require('mongoose');
+const { getResearchSubjectId } = require('./identityContext');
 
 // Per-process fixed windows, starting with each user's first request. Separate
 // instances keep the two routes independent. Multiple app instances require a
@@ -15,11 +16,12 @@ function createRateLimiter({ limit, windowMs = 60000, maxEntries = 10000,
   return function rateLimit(req, res, next) {
     // Only Passport's authenticated user is authoritative, never request input
     // or raw session fields. No malformed identity gets an anonymous bucket.
-    if (typeof req.isAuthenticated !== 'function' || !req.isAuthenticated() ||
-        !req.session || typeof req.session !== 'object' || Array.isArray(req.session)) {
+    if (!req.session || typeof req.session !== 'object' || Array.isArray(req.session)) {
       return res.status(401).json({ error: 'You must be logged in to do that.' });
     }
-    const id = req.user?._id;
+    let id;
+    try { id = getResearchSubjectId(req); }
+    catch { return res.status(401).json({ error: 'You must be logged in to do that.' }); }
     const key = id instanceof Types.ObjectId ? id.toHexString() : id;
     if (typeof key !== 'string' || !/^[a-fA-F0-9]{24}$/.test(key)) {
       return res.status(401).json({ error: 'You must be logged in to do that.' });
@@ -31,8 +33,8 @@ function createRateLimiter({ limit, windowMs = 60000, maxEntries = 10000,
       if (entry.expires > time) break;
       entries.delete(storedKey);
     }
-    const identity = key.toLowerCase();
-    let entry = entries.get(identity);
+    const quotaKey = key.toLowerCase();
+    let entry = entries.get(quotaKey);
     const reject = expires => {
       res.set('Retry-After', String(Math.max(1, Math.ceil((expires - time) / 1000))));
       return res.status(429).json({ code: 'RATE_LIMITED', error: 'Too many requests. Please try again later.' });
@@ -42,7 +44,7 @@ function createRateLimiter({ limit, windowMs = 60000, maxEntries = 10000,
       // earliest expiry rather than bypassing limits or growing memory.
       if (entries.size >= maxEntries) return reject(entries.values().next().value.expires);
       entry = { count: 0, expires: time + windowMs };
-      entries.set(identity, entry);
+      entries.set(quotaKey, entry);
     }
     if (entry.count >= limit) return reject(entry.expires);
     entry.count++;

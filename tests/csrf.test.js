@@ -93,9 +93,25 @@ for (const [method, url] of unsafeRoutes) test(`central protection blocks contro
 
 function browser(fetch) {
   const alerts = [];
-  const context = vm.createContext({ fetch, Headers, URL, window: { location: { href: 'https://example.invalid/dashboard.html', origin: 'https://example.invalid' } }, alert: message => alerts.push(message) });
+  let banner = null;
+  const document = {
+    body: { prepend(el) { banner = el; } },
+    getElementById(id) { return id === 'app-status-banner' ? banner : null; },
+    createElement() {
+      const attrs = {};
+      return {
+        attrs,
+        hidden: true,
+        className: '',
+        setAttribute(k, v) { attrs[k] = v; },
+        set textContent(v) { this._text = v; alerts.push(v); },
+        get textContent() { return this._text; }
+      };
+    }
+  };
+  const context = vm.createContext({ fetch, Headers, URL, document, window: { location: { href: 'https://example.invalid/dashboard.html', origin: 'https://example.invalid' } } });
   vm.runInContext(read('public/js/utils/api.js'), context);
-  return { context, alerts, send: (url, options) => context.csrfFetch(url, options) };
+  return { context, alerts, get banner() { return banner; }, send: (url, options) => context.csrfFetch(url, options) };
 }
 const json = (status, value) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } });
 

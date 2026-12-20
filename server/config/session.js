@@ -1,4 +1,4 @@
-const MongoStore = require('connect-mongo');
+const { MongoStore } = require('connect-mongo');
 
 const SEVEN_DAYS_MS = 1000 * 60 * 60 * 24 * 7;
 

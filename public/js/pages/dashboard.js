@@ -40,6 +40,7 @@ const categoryInput = document.getElementById("category-input");
 const categoryOptionsList = document.getElementById("category-options");
 const statusInput = document.getElementById("status-input");
 const doiInput = document.getElementById("doi-input");
+const journalInput = document.getElementById("journal-input");
 const tagsInput = document.getElementById("tags-input");
 const urlInput = document.getElementById("url-input");
 const abstractInput = document.getElementById("abstract-input");
@@ -52,6 +53,12 @@ const comparisonContainer = document.getElementById("verification-comparison");
 const useCrossrefBtn = document.getElementById("verification-use");
 const keepDetailsBtn = document.getElementById("verification-keep");
 const verificationBackBtn = document.getElementById("verification-back");
+
+let academicSearchQuery = "";
+let academicSearchPage = 1;
+let academicSearchHasMore = false;
+const academicSearchPagination = document.getElementById("academic-search-pagination");
+const academicSearchLoadMoreBtn = document.getElementById("academic-search-load-more");
 
 const navSearchInput = document.getElementById("nav-search-input");
 const searchClearBtn = document.getElementById("search-clear-btn");
@@ -118,6 +125,10 @@ chooseSearch.addEventListener("click", () => {
   academicSearchStatus.textContent = "";
   academicSearchStatus.className = "search-status-note";
   academicSearchInput.value = "";
+  academicSearchQuery = "";
+  academicSearchPage = 1;
+  academicSearchHasMore = false;
+  if (academicSearchPagination) academicSearchPagination.hidden = true;
   openModal(academicSearchModal);
 });
 
@@ -166,7 +177,7 @@ form.addEventListener("change", invalidateVerification);
 
 function crossrefPayload(payload, metadata){
   const merged = { ...payload };
-  for (const field of ["title", "doi", "publicationDate", "url", "abstract"]) {
+  for (const field of ["title", "doi", "publicationDate", "journal", "url", "abstract"]) {
     if (typeof metadata[field] === "string" && metadata[field].trim()) merged[field] = metadata[field];
   }
   const authors = Array.isArray(metadata.authors)
@@ -310,18 +321,48 @@ async function verifyManualPaper(payload){
   return preparePaperSave(payload);
 }
 
-// ---- Academic search ----
-academicSearchForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const q = academicSearchInput.value.trim();
-  if (!q) return;
+function normalizeDoiForMatch(value) {
+  if (typeof value !== 'string') return '';
+  return value.trim()
+    .replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '')
+    .replace(/^doi:\s*/i, '')
+    .toLowerCase();
+}
 
-  academicSearchResults.innerHTML = "";
+function libraryDoiSet() {
+  const set = new Set();
+  papers.forEach(p => {
+    const key = normalizeDoiForMatch(p?.doi);
+    if (key) set.add(key);
+  });
+  return set;
+}
+
+function notifyUser(message, type = 'error') {
+  if (typeof showAppNotice === 'function') {
+    showAppNotice(message, { type });
+  } else {
+    verificationStatus.className = type === 'error' ? 'search-status-note error' : 'search-status-note';
+    verificationStatus.textContent = message;
+  }
+}
+
+// ---- Academic search ----
+async function runAcademicSearch(q, page = 1, append = false) {
+  if (!append) {
+    academicSearchResults.innerHTML = "";
+    academicSearchQuery = q;
+    academicSearchPage = 1;
+    academicSearchHasMore = false;
+    if (academicSearchPagination) academicSearchPagination.hidden = true;
+  }
   academicSearchStatus.className = "search-status-note";
-  academicSearchStatus.textContent = "Searching OpenAlex…";
+  academicSearchStatus.textContent = append ? "Loading more results…" : "Searching OpenAlex…";
+  if (academicSearchLoadMoreBtn) academicSearchLoadMoreBtn.disabled = true;
 
   try {
-    const res = await fetch(`/api/papers/search?q=${encodeURIComponent(q)}`);
+    const res = await fetch(`/api/papers/search?q=${encodeURIComponent(q)}&page=${encodeURIComponent(String(page))}`);
+    if (typeof handleUnauthorized === 'function' && handleUnauthorized(res)) return;
     const data = await res.json();
 
     if (!res.ok) {
@@ -330,22 +371,48 @@ academicSearchForm.addEventListener("submit", async (e) => {
       return;
     }
 
-    if (data.length === 0) {
-      academicSearchStatus.className = "search-status-note";
-      academicSearchStatus.textContent = "No papers found matching your search.";
+    if (!Array.isArray(data) || data.length === 0) {
+      if (!append) {
+        academicSearchStatus.className = "search-status-note";
+        academicSearchStatus.textContent = "No papers found matching your search.";
+      } else {
+        academicSearchHasMore = false;
+        if (academicSearchPagination) academicSearchPagination.hidden = true;
+        academicSearchStatus.textContent = "No more results.";
+      }
       return;
     }
 
+    academicSearchPage = Number(res.headers?.get?.('X-Search-Page')) || page;
+    academicSearchHasMore = res.headers?.get?.('X-Search-Has-More') === 'true';
+    const existingDois = libraryDoiSet();
     academicSearchStatus.textContent = "";
-    data.forEach(result => academicSearchResults.appendChild(renderSearchResultRow(result)));
+    data.forEach(result => academicSearchResults.appendChild(renderSearchResultRow(result, existingDois)));
+    if (academicSearchPagination) academicSearchPagination.hidden = !academicSearchHasMore;
   } catch (err) {
     console.error(err);
     academicSearchStatus.className = "search-status-note error";
     academicSearchStatus.textContent = "We couldn't retrieve academic results right now. Please try again.";
+  } finally {
+    if (academicSearchLoadMoreBtn) academicSearchLoadMoreBtn.disabled = false;
   }
+}
+
+academicSearchForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const q = academicSearchInput.value.trim();
+  if (!q) return;
+  await runAcademicSearch(q, 1, false);
 });
 
-function renderSearchResultRow(result){
+if (academicSearchLoadMoreBtn && typeof academicSearchLoadMoreBtn.addEventListener === 'function') {
+  academicSearchLoadMoreBtn.addEventListener('click', async () => {
+    if (!academicSearchQuery || !academicSearchHasMore) return;
+    await runAcademicSearch(academicSearchQuery, academicSearchPage + 1, true);
+  });
+}
+
+function renderSearchResultRow(result, existingDois = libraryDoiSet()){
   const row = document.createElement("div");
   row.className = "paper-row";
   row.style.setProperty("--accent", "var(--brass)");
@@ -369,11 +436,24 @@ function renderSearchResultRow(result){
   main.appendChild(title);
   main.appendChild(meta);
 
+  const normalizedDoi = normalizeDoiForMatch(result.doi);
+  const alreadySaved = normalizedDoi && existingDois.has(normalizedDoi);
+
+  if (alreadySaved) {
+    const badge = document.createElement("span");
+    badge.className = "in-library-badge";
+    badge.textContent = "In your library";
+    main.appendChild(badge);
+  }
+
   const addBtn = document.createElement("button");
   addBtn.type = "button";
-  addBtn.className = "btn-brass";
-  addBtn.textContent = "Add to library";
-  addBtn.addEventListener("click", () => openManualAddPrefilled(result));
+  addBtn.className = alreadySaved ? "btn-ghost" : "btn-brass";
+  addBtn.textContent = alreadySaved ? "Already saved" : "Add to library";
+  addBtn.disabled = Boolean(alreadySaved);
+  if (!alreadySaved) {
+    addBtn.addEventListener("click", () => openManualAddPrefilled(result));
+  }
 
   row.appendChild(main);
   row.appendChild(addBtn);
@@ -394,6 +474,7 @@ function openManualAddPrefilled(result){
   authorInput.value = result.author || "";
   pubdateInput.value = result.publicationDate || "";
   doiInput.value = result.doi || "";
+  if (journalInput) journalInput.value = result.journal || "";
   urlInput.value = result.url || "";
   abstractInput.value = result.abstract || "";
   categoryInput.value = "";
@@ -458,6 +539,7 @@ function updateStats(){
 async function loadPapers(){
   try {
     const res = await fetch('/api/papers');
+    if (typeof handleUnauthorized === 'function' && handleUnauthorized(res)) return;
     if (!res.ok) throw new Error('Failed to load papers');
     papers = await res.json();
     draw();
@@ -481,6 +563,7 @@ async function submitPaper(payload){
     });
     const data = await res.json();
     if (attempt !== verificationAttempt) return;
+    if (typeof handleUnauthorized === 'function' && handleUnauthorized(res)) return;
 
     if (!res.ok) {
       if (payload.doi && ['DOI_METADATA_CONFLICT', 'DOI_VERIFICATION_REQUIRED', 'DOI_VERIFICATION_UNAVAILABLE',
@@ -489,7 +572,7 @@ async function submitPaper(payload){
         showDoiFallback(payload, data.error || 'We could not confirm this DOI. Save without DOI or go back.');
         return;
       }
-      alert(data.error || "Couldn't save the paper. Please try again.");
+      notifyUser(data.error || "Couldn't save the paper. Please try again.", 'error');
       return;
     }
 
@@ -503,7 +586,7 @@ async function submitPaper(payload){
   } catch (err) {
     if (attempt !== verificationAttempt) return;
     console.error(err);
-    alert("Couldn't save the paper. Check your connection and try again.");
+    notifyUser("Couldn't save the paper. Check your connection and try again.", 'error');
   } finally {
     if (attempt !== verificationAttempt) return;
     if (!choosingFallback) resetVerification();
@@ -538,6 +621,8 @@ form.addEventListener("submit", async (e) => {
     abstract: abstractInput.value.trim(),
     notes: notesInput.value.trim()
   };
+  const journal = journalInput ? journalInput.value.trim() : "";
+  if (journal) payload.journal = journal;
   if (addMode === 'openalex' && classificationHandoff) payload.classificationHandoff = classificationHandoff;
 
   verificationNotice.textContent = "";
