@@ -17,9 +17,11 @@ async function start() {
   // Render/Vercel terminate HTTPS at ingress; do not trust forwarded headers locally.
   app.set('trust proxy', trustProxy);
   const passport = identityProvider === 'passport' ? require('./server/config/passport') : null;
-  // Do not accept requests until the database and persistent session store exist.
-  const connection = await connectDB();
-  const sessions = await sessionOptions(connection);
+  // Do not accept requests until the database and (in standalone mode) persistent session store exist.
+  const connection = identityProvider === 'parent'
+    ? await require('./server/config/storageAdapter').createStorageAdapter({ identityProvider, connect: connectDB }).connect()
+    : await connectDB();
+  const sessions = identityProvider === 'parent' ? null : await sessionOptions(connection);
 
   // Middleware
   app.use(helmet({
@@ -42,8 +44,10 @@ async function start() {
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
 
-  // Session middleware (required for Passport/Google login)
-  app.use(session(sessions));
+  // Session middleware (required for Passport/Google login; never mounted in parent mode)
+  if (sessions) {
+    app.use(session(sessions));
+  }
 
   // Passport (must be initialized after sessions)
   if (passport) {

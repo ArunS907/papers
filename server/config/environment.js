@@ -16,10 +16,13 @@ function validateEnvironment(env = process.env) {
   if (env.VERCEL === '1' && env.NODE_ENV !== 'production') {
     throw new ConfigurationError('NODE_ENV must be production on Vercel');
   }
-  if (!['passport', 'development'].includes(env.IDENTITY_PROVIDER)) {
+  if (!['passport', 'development', 'parent'].includes(env.IDENTITY_PROVIDER)) {
     throw new ConfigurationError('Invalid IDENTITY_PROVIDER configuration');
   }
   let developmentIdentityUserId;
+  let parentIssuer;
+  let parentClientId;
+  let parentJwksProvider;
   if (env.IDENTITY_PROVIDER === 'passport') {
     if (typeof env.DEVELOPMENT_IDENTITY_USER_ID === 'string' && env.DEVELOPMENT_IDENTITY_USER_ID.trim()) {
       throw new ConfigurationError('DEVELOPMENT_IDENTITY_USER_ID must be unset in passport mode');
@@ -27,6 +30,31 @@ function validateEnvironment(env = process.env) {
     const google = ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'];
     const missingGoogle = google.filter(key => typeof env[key] !== 'string' || !env[key].trim());
     if (missingGoogle.length) throw new ConfigurationError(`Missing required environment variables: ${missingGoogle.join(', ')}`);
+  } else if (env.IDENTITY_PROVIDER === 'parent') {
+    if (typeof env.DEVELOPMENT_IDENTITY_USER_ID === 'string' && env.DEVELOPMENT_IDENTITY_USER_ID.trim()) {
+      throw new ConfigurationError('DEVELOPMENT_IDENTITY_USER_ID must be unset in parent mode');
+    }
+    if (['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'].some(key => typeof env[key] === 'string' && env[key].trim())) {
+      throw new ConfigurationError('Google OAuth credentials must be unset in parent identity mode');
+    }
+    const parentReq = ['PARENT_ISSUER_URL', 'PARENT_GATEWAY_CLIENT_ID', 'PARENT_JWKS_JSON'];
+    const missingParent = parentReq.filter(key => typeof env[key] !== 'string' || !env[key].trim());
+    if (missingParent.length) {
+      throw new ConfigurationError(`Missing required environment variables: ${missingParent.join(', ')}`);
+    }
+    let parsedJwks;
+    try {
+      parsedJwks = JSON.parse(env.PARENT_JWKS_JSON);
+    } catch {
+      throw new ConfigurationError('Invalid PARENT_JWKS_JSON configuration');
+    }
+    if (!parsedJwks || typeof parsedJwks !== 'object' || !Array.isArray(parsedJwks.keys) || parsedJwks.keys.length === 0) {
+      throw new ConfigurationError('Invalid PARENT_JWKS_JSON configuration');
+    }
+    parentIssuer = env.PARENT_ISSUER_URL.trim();
+    parentClientId = env.PARENT_GATEWAY_CLIENT_ID.trim();
+    const frozenJwks = Object.freeze(parsedJwks);
+    parentJwksProvider = () => frozenJwks;
   } else {
     if (['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'].some(key => typeof env[key] === 'string' && env[key].trim())) {
       throw new ConfigurationError('Google OAuth credentials must be unset in development identity mode');
@@ -56,12 +84,18 @@ function validateEnvironment(env = process.env) {
     throw new ConfigurationError('PORT must be an integer from 1 to 65535');
   }
   const hosted = env.RENDER === 'true' || env.VERCEL === '1';
-  return {
+  const result = {
     port,
     trustProxy: hosted && env.NODE_ENV === 'production' ? 1 : false,
     identityProvider: env.IDENTITY_PROVIDER,
     developmentIdentityUserId
   };
+  if (env.IDENTITY_PROVIDER === 'parent') {
+    result.parentIssuer = parentIssuer;
+    result.parentClientId = parentClientId;
+    result.parentJwksProvider = parentJwksProvider;
+  }
+  return result;
 }
 
 module.exports = { validateEnvironment, ConfigurationError };

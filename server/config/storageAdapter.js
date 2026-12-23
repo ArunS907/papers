@@ -13,9 +13,13 @@ const defaultSessionOptions = require('./session');
 function createStorageAdapter({
   connection: injectedConnection = null,
   dbName = null,
+  identityProvider = process.env.IDENTITY_PROVIDER,
   connect = connectDB,
   createSessionOptions = defaultSessionOptions
 } = {}) {
+  if (identityProvider === 'parent' && injectedConnection !== null) {
+    throw new Error('parent-injected database connection mode is prohibited when IDENTITY_PROVIDER=parent; fail-closed');
+  }
   if (injectedConnection !== null && (typeof injectedConnection !== 'object' || Array.isArray(injectedConnection))) {
     throw new TypeError('Injected connection must be a Mongoose connection object');
   }
