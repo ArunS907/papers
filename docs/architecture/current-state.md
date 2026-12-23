@@ -199,4 +199,12 @@ Branched from published Phase 4.1 HEAD `450992a8c80a8079de61647f6c5e9373e9738907
 - **Rollback:** Revert branch `feat/gate4-phase42-d24-integration` and drop isolated synthetic test database only.
 - **High-severity RBAC remediation (2026-12-23, awaiting fresh independent verification):** Remediated **H-1** (`normalizeRoleGrantsFromRolesInfo()` checks non-empty `doc.roles` and both `doc.privileges`/`doc.inheritedPrivileges`, deduplicating only MongoDB's exact mirror entries), **H-2** (cross-DB, empty-db, cluster-wide, wildcard, and malformed resources are preserved rather than skipped across all 6 roles), and **H-3** (exact `papers_wa_runtime` `RUNTIME_DOMAIN_ACTIONS` allowlist, wildcard/unknown/extra/missing/duplicate rejection). Re-validated on fresh disposable auth-enabled Docker MongoDB `7.0.50` replica set `rs0`: `node --test tests/*.test.js` → **`692/692` passed (`0` failed, `0` skipped)**; `npm audit --omit=dev` → **`0` vulnerabilities**.
 
+## Gate 4 Phase 4.3 — D23 Atomic `omac_` Consumption & Mapping Lifecycle (`feat/gate4-phase42-d24-integration`, 2026-12-23)
+
+- **Published Phase 4.2 baseline:** `75fd383a6c5fe4daa05bedccb5e4304376bee296` published on `origin/feat/gate4-phase42-d24-integration` (independently verified prior to push).
+- **Added (`server/services/d24/od2Consumption.js`):** Offline operator transaction helper (no HTTP endpoints) executing D23 atomic single-use `omac_` consumption, `owner_mappings`, `owner_mapping_events` (`previousEventDigest` chain), and `owner_mapping_tx_fence` updates under `D24_TX_OPTIONS` for `created`, `revoked` (terminal), and `recovered` (strictly new `mappingId` + two distinct approvals).
+- **Tests (`tests/gate4-phase43-od2-mongo.test.js`):** Live disposable auth-enabled Docker MongoDB `7.0.50` replica-set `rs0` suite proving concurrent approval race (`1` success, `1` `E11000`, zero partial rows), creation-approval reuse rejection on `revoked`, `mappingId` reuse rejection on `recovered`, distinct origin/action enforcement, and chained `eventDigest` verification.
+- **Validation (Linux x64, Node.js `v22.23.5`):** `GATE4_MONGO_URI=... node --test tests/*.test.js` → **`693/693` passed (`0` failed, `0` skipped)**; `npm audit --omit=dev` → **`0` vulnerabilities**. *(Local commit only — not pushed; awaiting separate independent review.)*
+
+
 
