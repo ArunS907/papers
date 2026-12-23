@@ -81,15 +81,20 @@ function parseStrictJson(text) {
     if (text[i] !== '"') throw new ParentAssertionError('Malformed JSON string.');
     i += 1;
     while (i < len) {
-      const ch = text[i];
-      if (ch === '\\') {
+      const code = text.charCodeAt(i);
+      if (code < 0x20) {
+        throw new ParentAssertionError('Unescaped control character in JSON string.');
+      }
+      if (code === 0x5c) {
+        if (i + 1 >= len) throw new ParentAssertionError('Unterminated escape in JSON string.');
         i += 2;
-      } else if (ch === '"') {
+        continue;
+      }
+      if (code === 0x22) {
         i += 1;
         return JSON.parse(text.slice(start, i));
-      } else {
-        i += 1;
       }
+      i += 1;
     }
     throw new ParentAssertionError('Unterminated JSON string.');
   }
@@ -103,11 +108,16 @@ function parseStrictJson(text) {
     if (ch === '"') return parseString();
     const start = i;
     while (i < len && !',]} \t\n\r'.includes(text[i])) i += 1;
+    let parsed;
     try {
-      return JSON.parse(text.slice(start, i));
+      parsed = JSON.parse(text.slice(start, i));
     } catch {
       throw new ParentAssertionError('Malformed JSON literal.');
     }
+    if (typeof parsed === 'number' && !Number.isFinite(parsed)) {
+      throw new ParentAssertionError('Non-finite JSON number.');
+    }
+    return parsed;
   }
 
   function parseArray() {
@@ -132,12 +142,12 @@ function parseStrictJson(text) {
 
   function parseObject() {
     i += 1;
-    const obj = {};
+    const obj = Object.create(null);
     const seen = new Set();
     skipWs();
     if (text[i] === '}') {
       i += 1;
-      return obj;
+      return {};
     }
     while (true) {
       skipWs();
@@ -145,16 +155,18 @@ function parseStrictJson(text) {
       if (seen.has(key)) {
         throw new ParentAssertionError(`Duplicate JSON key rejected: ${key}.`);
       }
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+        throw new ParentAssertionError(`Disallowed JSON member name: ${key}.`);
+      }
       seen.add(key);
       skipWs();
       if (text[i] !== ':') throw new ParentAssertionError('Expected colon in JSON object.');
       i += 1;
-      const val = parseValue();
-      Object.defineProperty(obj, key, { value: val, enumerable: true, writable: true, configurable: true });
+      obj[key] = parseValue();
       skipWs();
       if (text[i] === '}') {
         i += 1;
-        return obj;
+        return Object.assign({}, obj);
       }
       if (text[i] !== ',') throw new ParentAssertionError('Expected comma in JSON object.');
       i += 1;
@@ -177,11 +189,13 @@ function canonicalizeJcs(value) {
     return Object.is(value, -0) ? '0' : JSON.stringify(value);
   }
   if (typeof value === 'string') return JSON.stringify(value);
-  if (Array.isArray(value)) return `[${value.map((v) => (v === undefined ? 'null' : canonicalizeJcs(v))).join(',')}]`;
+  if (Array.isArray(value)) {
+    return `[${value.map((v) => (v === undefined || typeof v === 'function' || typeof v === 'symbol' ? 'null' : canonicalizeJcs(v))).join(',')}]`;
+  }
   if (typeof value === 'object') {
     const keys = Object.keys(value)
-      .filter((k) => value[k] !== undefined)
-      .sort();
+      .filter((k) => value[k] !== undefined && typeof value[k] !== 'function' && typeof value[k] !== 'symbol')
+      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
     return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalizeJcs(value[k])}`).join(',')}}`;
   }
   throw new TypeError(`Unsupported JCS value type: ${typeof value}`);
@@ -236,6 +250,10 @@ function validateJwksDocument(doc) {
       k.alg !== 'ES256' ||
       typeof k.kid !== 'string' ||
       !KID_RE.test(k.kid) ||
+      typeof k.x !== 'string' ||
+      k.x.length === 0 ||
+      typeof k.y !== 'string' ||
+      k.y.length === 0 ||
       'd' in k ||
       map.has(k.kid)
     ) {
@@ -321,7 +339,12 @@ function createParentAssertionVerifier({
       throw new ParentAssertionError('Unknown or unusable signing key.', 'UNKNOWN_KID', 401);
     }
 
-    const pubKey = crypto.createPublicKey({ key: jwk, format: 'jwk' });
+    let pubKey;
+    try {
+      pubKey = crypto.createPublicKey({ key: jwk, format: 'jwk' });
+    } catch {
+      throw new ParentAssertionError('Invalid JWK key material.', 'INVALID_JWKS', 503);
+    }
     const sigBuf = Buffer.from(sigB64, 'base64url');
     if (sigBuf.length !== 64) {
       throw new ParentAssertionError('Invalid ES256 signature length.');

@@ -265,3 +265,68 @@ test('Gate 4 Phase 4.1: Contract §5.1–§5.2 / §7.1 lookup-context headers & 
   assert.throws(() => validateLookupContextHeaders({ ...validHeaders, 'X-CogniShelf-Tool-Name': 'papers,upload' }), /Tool-Name/);
   assert.throws(() => validateLookupContextHeaders(validHeaders, 'mismatched-path-key'), /Path idempotency key/);
 });
+
+test('Gate 4 Phase 4.1 independent remediation: strict JSON keys/control chars, JWK x/y 503, issuer URL scheme, and JCS parity', () => {
+  const kp = makeKeyPair();
+  const now = Math.floor(Date.now() / 1000);
+
+  // P-6: Invalid PARENT_ISSUER_URL rejected
+  for (const badIssuer of ['not-a-url', 'ftp://identity.cognishelf.local', 'javascript:alert(1)']) {
+    assert.throws(
+      () => validateEnvironment({
+        MONGODB_URI: 'mongodb://127.0.0.1:27017/papers',
+        SESSION_SECRET: 's'.repeat(64),
+        IDENTITY_PROVIDER: 'parent',
+        PARENT_ISSUER_URL: badIssuer,
+        PARENT_GATEWAY_CLIENT_ID: CLIENT_ID,
+        PARENT_JWKS_JSON: JSON.stringify({ keys: [kp.publicJwk] })
+      }),
+      ConfigurationError
+    );
+  }
+
+  // P-1: __proto__, duplicate key, and unescaped control char rejected
+  const verifier = createParentAssertionVerifier({
+    expectedIssuer: ISSUER,
+    expectedClientId: CLIENT_ID,
+    jwksProvider: () => ({ keys: [kp.publicJwk] }),
+    nowFn: () => now
+  });
+  const hdrB64 = Buffer.from(JSON.stringify({ alg: 'ES256', kid: kp.kid, typ: 'at+jwt' }), 'utf8').toString('base64url');
+  const sigB64 = Buffer.alloc(64, 1).toString('base64url');
+  for (const rawPay of [
+    '{"__proto__":{"polluted":true}}',
+    '{"iss":"a","iss":"b"}',
+    '{"note":"bad\u0007ctrl"}'
+  ]) {
+    const payB64 = Buffer.from(rawPay, 'utf8').toString('base64url');
+    assert.throws(() => verifier.verifyAtAssertion(`${hdrB64}.${payB64}.${sigB64}`), /Disallowed|Duplicate|control/i);
+  }
+
+  // P-5: Missing JWK x/y returns 503 INVALID_JWKS (never untyped crypto error)
+  const badJwksVerifier = createParentAssertionVerifier({
+    expectedIssuer: ISSUER,
+    expectedClientId: CLIENT_ID,
+    jwksProvider: () => ({ keys: [{ kty: 'EC', crv: 'P-256', use: 'sig', alg: 'ES256', kid: kp.kid }] }),
+    nowFn: () => now
+  });
+  const validAt = signJws(
+    { alg: 'ES256', kid: kp.kid, typ: 'at+jwt' },
+    { iss: ISSUER, sub: OWNER_A, aud: APPROVED_AT_AUDIENCE, iat: now, exp: now + 60, jti: '33333333-3333-4333-8333-333333333333', client_id: CLIENT_ID, permissions: ['papers:access'] },
+    kp.privateKey
+  );
+  assert.throws(() => badJwksVerifier.verifyAtAssertion(validAt), (err) => err.status === 503 && err.code === 'INVALID_JWKS');
+
+  // P-5: Malformed base64url JWK x/y fails closed with 503 INVALID_JWKS
+  const corruptJwksVerifier = createParentAssertionVerifier({
+    expectedIssuer: ISSUER,
+    expectedClientId: CLIENT_ID,
+    jwksProvider: () => ({ keys: [{ kty: 'EC', crv: 'P-256', use: 'sig', alg: 'ES256', kid: kp.kid, x: 'bad', y: 'bad' }] }),
+    nowFn: () => now
+  });
+  assert.throws(() => corruptJwksVerifier.verifyAtAssertion(validAt), (err) => err.status === 503 && err.code === 'INVALID_JWKS');
+
+  // P-3: JCS parity with Parent (drops function/symbol object fields, converts them to null in arrays)
+  const { canonicalizeJcs } = require('../server/services/identity/parentAssertionVerifier');
+  assert.equal(canonicalizeJcs({ b: 1, fn: () => {}, a: [1, () => {}, Symbol('x'), undefined] }), '{"a":[1,null,null,null],"b":1}');
+});

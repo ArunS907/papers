@@ -51,6 +51,15 @@ function validateEnvironment(env = process.env) {
     if (!parsedJwks || typeof parsedJwks !== 'object' || !Array.isArray(parsedJwks.keys) || parsedJwks.keys.length === 0) {
       throw new ConfigurationError('Invalid PARENT_JWKS_JSON configuration');
     }
+    let issuerUrl;
+    try {
+      issuerUrl = new URL(env.PARENT_ISSUER_URL.trim());
+    } catch {
+      throw new ConfigurationError('Invalid PARENT_ISSUER_URL configuration');
+    }
+    if (!['http:', 'https:'].includes(issuerUrl.protocol)) {
+      throw new ConfigurationError('Invalid PARENT_ISSUER_URL configuration');
+    }
     parentIssuer = env.PARENT_ISSUER_URL.trim();
     parentClientId = env.PARENT_GATEWAY_CLIENT_ID.trim();
     const frozenJwks = Object.freeze(parsedJwks);

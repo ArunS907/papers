@@ -7,7 +7,7 @@ const { getIdentityContext } = require('../middleware/identityContext');
 // Startup validation guarantees an explicit mode. Defaulting only inside isolated
 // module tests preserves their historical Passport fixture without affecting runtime.
 const configuredProvider = typeof process === 'object' ? process.env.IDENTITY_PROVIDER : undefined;
-const passport = configuredProvider === 'development' ? null : require('passport');
+const passport = configuredProvider === 'development' || configuredProvider === 'parent' ? null : require('passport');
 
 router.get('/csrf-token', csrfToken);
 // The central /api CSRF middleware runs before this authenticated update route.
@@ -51,7 +51,7 @@ router.post('/logout', ensureAuthenticated, (req, res, next) => {
 
 // Lets frontend JS ask "am I logged in, and as who?"
 router.get('/me', (req, res) => {
-  if (req.isAuthenticated()) {
+  if (typeof req.isAuthenticated === 'function' && req.isAuthenticated()) {
     res.json({
       isAuthenticated: true,
       user: publicUser(req.user)
@@ -62,6 +62,12 @@ router.get('/me', (req, res) => {
       accountAuthenticated: false,
       identityProvider: 'development',
       user: { name: 'Local development', email: '', profileImage: '', bio: '' }
+    });
+  } else if (getIdentityContext(req)?.provider === 'parent') {
+    res.json({
+      isAuthenticated: false,
+      accountAuthenticated: false,
+      identityProvider: 'parent'
     });
   } else {
     res.json({ isAuthenticated: false });
