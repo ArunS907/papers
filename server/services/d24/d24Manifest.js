@@ -278,49 +278,124 @@ function buildCustomRoleDefinitions(dbName) {
   return defs;
 }
 
+function addGrantAction(target, key, action) {
+  if (!Object.hasOwn(target, key)) target[key] = [];
+  target[key].push(action);
+}
+
+function classifyPrivilegeKey(resource, dbName) {
+  if (!isPlainRecord(resource)) return { key: '__malformed_resource__', isApprovedDdlScope: false };
+  if (resource.cluster === true) return { key: '__cluster__', isApprovedDdlScope: false };
+  if (typeof resource.db !== 'string') return { key: '__malformed_resource_db__', isApprovedDdlScope: false };
+  if (typeof resource.collection !== 'string') return { key: '__malformed_resource_collection__', isApprovedDdlScope: false };
+  if (resource.db !== dbName) {
+    const dbLabel = resource.db === '' ? '<empty>' : resource.db;
+    const colLabel = resource.collection === '' ? '*' : resource.collection;
+    return { key: `__cross_db__:${dbLabel}/${colLabel}`, isApprovedDdlScope: false };
+  }
+  const colName = resource.collection.length > 0 ? resource.collection : '*';
+  const extraKeys = Object.keys(resource).some((k) => k !== 'db' && k !== 'collection');
+  return {
+    key: colName,
+    isApprovedDdlScope: resource.collection === '' && !extraKeys
+  };
+}
+
 /**
  * Converts MongoDB `rolesInfo` (with `showPrivileges: true`) documents into the
  * normalized `roleGrants` snapshot consumed by `evaluateD24Preflight()`.
+ *
+ * Fail-closed guarantees (H-1 / H-2):
+ * - Rejects missing/malformed `rolesInfo` payloads and entries.
+ * - Flags any non-empty `doc.roles` inheritance assignment.
+ * - Evaluates BOTH `doc.privileges` and `doc.inheritedPrivileges`.
+ * - Preserves cross-DB, empty-db, cluster-wide, wildcard, and malformed resource scopes
+ *   so `evaluateD24Preflight()` fails closed with 503.
  */
 function normalizeRoleGrantsFromRolesInfo(rolesInfoDocs, dbName, { includeDdlAdmin = false } = {}) {
   const roleGrants = {};
-  if (!Array.isArray(rolesInfoDocs)) return roleGrants;
-  for (const doc of rolesInfoDocs) {
-    if (!isPlainRecord(doc) || typeof doc.role !== 'string') continue;
-    if (doc.role === 'papers_ddl_admin' && !includeDdlAdmin) {
-      const unexpected = {};
-      const ddlSet = new Set(DDL_ADMIN_ACTIONS);
-      const privs = Array.isArray(doc.privileges) ? doc.privileges : [];
-      for (const priv of privs) {
-        if (!isPlainRecord(priv) || !isPlainRecord(priv.resource)) continue;
-        if (priv.resource.db !== dbName) continue;
-        const isDbWide = !priv.resource.collection;
-        const colName = isDbWide ? '*' : priv.resource.collection;
-        const actions = Array.isArray(priv.actions) ? priv.actions : [];
-        for (const act of actions) {
-          if (!isDbWide || !ddlSet.has(act)) {
-            if (!Object.hasOwn(unexpected, colName)) unexpected[colName] = [];
-            if (!unexpected[colName].includes(act)) unexpected[colName].push(act);
-          }
-        }
-      }
-      roleGrants[doc.role] = unexpected;
+  if (!Array.isArray(rolesInfoDocs)) {
+    return { __malformed_rolesInfo__: { '*': ['invalid_rolesInfo'] } };
+  }
+  const ddlSet = new Set(DDL_ADMIN_ACTIONS);
+
+  for (let idx = 0; idx < rolesInfoDocs.length; idx += 1) {
+    const doc = rolesInfoDocs[idx];
+    if (!isPlainRecord(doc) || typeof doc.role !== 'string' || doc.role.length === 0) {
+      roleGrants[`__malformed_role_entry_${idx}__`] = { '*': ['malformed_role_entry'] };
       continue;
     }
     const map = {};
-    const privs = Array.isArray(doc.privileges) ? doc.privileges : [];
-    for (const priv of privs) {
-      if (!isPlainRecord(priv) || !isPlainRecord(priv.resource)) continue;
-      if (priv.resource.db !== dbName) continue;
-      const colName = typeof priv.resource.collection === 'string' && priv.resource.collection.length > 0
-        ? priv.resource.collection
-        : '*';
-      const actions = Array.isArray(priv.actions) ? priv.actions : [];
-      if (!Object.hasOwn(map, colName)) map[colName] = [];
-      for (const act of actions) {
-        if (!map[colName].includes(act)) map[colName].push(act);
+
+    // H-1: Detect malformed or non-empty inherited role assignments
+    if (doc.roles !== undefined && !Array.isArray(doc.roles)) {
+      addGrantAction(map, '__malformed_roles_field__', 'malformed_roles_field');
+    } else if (Array.isArray(doc.roles) && doc.roles.length > 0) {
+      for (const r of doc.roles) {
+        if (isPlainRecord(r) && typeof r.role === 'string' && typeof r.db === 'string') {
+          addGrantAction(map, `__inherited_role__:${r.db}.${r.role}`, 'inherited_role');
+        } else {
+          addGrantAction(map, '__inherited_role__:malformed', 'inherited_role');
+        }
       }
     }
+
+    // H-1: Inspect BOTH direct `privileges` and `inheritedPrivileges`.
+    // MongoDB's `rolesInfo({ showPrivileges: true })` echoes direct privileges inside `inheritedPrivileges`.
+    // Process direct privileges first (preserving any intra-list duplicates), then record any inherited
+    // privilege that is NOT an exact mirror of a direct privilege (so escalated inherited grants always fail closed).
+    const directSeen = new Set();
+    const isDdlRuntimeCheck = doc.role === 'papers_ddl_admin' && !includeDdlAdmin;
+
+    const recordPrivilegeList = (privList, isInherited) => {
+      for (const priv of privList) {
+        if (!isPlainRecord(priv)) {
+          addGrantAction(map, '__malformed_privilege__', 'malformed_privilege');
+          continue;
+        }
+        const { key, isApprovedDdlScope } = classifyPrivilegeKey(priv.resource, dbName);
+        if (!Array.isArray(priv.actions)) {
+          addGrantAction(map, key, 'malformed_actions');
+          continue;
+        }
+        for (const act of priv.actions) {
+          if (typeof act !== 'string' || act.length === 0) {
+            addGrantAction(map, key, 'malformed_action_entry');
+            continue;
+          }
+          const sig = `${key}\0${act}\0${isApprovedDdlScope ? '1' : '0'}`;
+          if (isInherited) {
+            if (directSeen.has(sig)) continue;
+          } else {
+            directSeen.add(sig);
+          }
+          // Only strip the exact approved DB-scoped DDL actions on `papers_ddl_admin` when includeDdlAdmin is false.
+          if (isDdlRuntimeCheck && isApprovedDdlScope && ddlSet.has(act)) {
+            continue;
+          }
+          addGrantAction(map, key, act);
+        }
+      }
+    };
+
+    if (doc.privileges !== undefined) {
+      if (!Array.isArray(doc.privileges)) {
+        addGrantAction(map, '__malformed_privileges__', 'malformed_privileges');
+      } else {
+        recordPrivilegeList(doc.privileges, false);
+      }
+    }
+    if (doc.inheritedPrivileges !== undefined) {
+      if (!Array.isArray(doc.inheritedPrivileges)) {
+        addGrantAction(map, '__malformed_inherited_privileges__', 'malformed_inherited_privileges');
+      } else {
+        recordPrivilegeList(doc.inheritedPrivileges, true);
+      }
+    }
+    if (doc.privileges === undefined && doc.inheritedPrivileges === undefined) {
+      addGrantAction(map, '__missing_privileges__', 'missing_privileges');
+    }
+
     roleGrants[doc.role] = map;
   }
   return roleGrants;
@@ -441,10 +516,12 @@ function evaluateD24Preflight({
     }
   }
 
-  // 4. Least-privilege RBAC checks
+  // 4. Least-privilege RBAC checks (H-1 / H-2 / H-3)
   if (!isPlainRecord(roleGrants)) {
     fail('rbac', 'roleGrants', 'roleGrants snapshot is required.');
   } else {
+    const runtimeDomainActionSet = new Set(RUNTIME_DOMAIN_ACTIONS);
+
     for (const roleName of Object.keys(roleGrants)) {
       if (!D24_ROLE_SET.has(roleName)) {
         fail('rbac', roleName, `Unexpected role '${roleName}' present in roleGrants snapshot.`);
@@ -465,9 +542,12 @@ function evaluateD24Preflight({
           fail('rbac', `${roleName}.${colName}`, `Malformed non-string action entry for ${roleName} on ${colName}.`);
           continue;
         }
+        if (new Set(rawActions).size !== rawActions.length) {
+          fail('rbac', `${roleName}.${colName}`, `Duplicate action entry for ${roleName} on ${colName}.`);
+        }
         if (roleName === 'papers_ddl_admin') {
           if (rawActions.length > 0) {
-            fail('rbac', `papers_ddl_admin.${colName}`, `DDL-only role papers_ddl_admin must not hold runtime privileges on ${colName}.`);
+            fail('rbac', `papers_ddl_admin.${colName}`, `DDL-only role papers_ddl_admin must not hold unauthorized privileges on ${colName}.`);
           }
           continue;
         }
@@ -476,13 +556,21 @@ function evaluateD24Preflight({
           if (!Object.hasOwn(colDef.roles, roleName) && rawActions.length > 0) {
             fail('rbac', `${roleName}.${colName}`, `Role ${roleName} holds forbidden privileges on ${colName}.`);
           }
-        } else if (roleName !== 'papers_wa_runtime' && rawActions.length > 0) {
-          const label = D24_DOMAIN_SET.has(colName) ? 'domain collection' : 'non-D24 collection';
+        } else if (roleName === 'papers_wa_runtime' && D24_DOMAIN_SET.has(colName)) {
+          // H-3: Domain collections are verified strictly below for exact RUNTIME_DOMAIN_ACTIONS.
+          for (const act of rawActions) {
+            if (!runtimeDomainActionSet.has(act)) {
+              fail('rbac', `papers_wa_runtime.${colName}`, `Role papers_wa_runtime holds forbidden extra action '${act}' on domain collection ${colName}.`);
+            }
+          }
+        } else if (rawActions.length > 0) {
+          const label = D24_DOMAIN_SET.has(colName) ? 'domain collection' : 'non-D24/wildcard resource';
           fail('rbac', `${roleName}.${colName}`, `Role ${roleName} MUST have zero access to ${label} ${colName}.`);
         }
       }
     }
 
+    // Verify exact required/allowed action sets for every D24 collection role mapping
     for (const col of D24_COLLECTIONS) {
       for (const [roleName, expectedActions] of Object.entries(col.roles)) {
         const grantsForRole = Object.hasOwn(roleGrants, roleName) ? roleGrants[roleName] : undefined;
@@ -503,6 +591,24 @@ function evaluateD24Preflight({
         for (const act of actualSet) {
           if (!expectedSet.has(act)) {
             fail('rbac', `${roleName}.${col.name}`, `Role ${roleName} holds forbidden extra action '${act}' on ${col.name}.`);
+          }
+        }
+      }
+    }
+
+    // H-3: Verify papers_wa_runtime holds exact RUNTIME_DOMAIN_ACTIONS on all 4 D24_DOMAIN_COLLECTIONS
+    const waGrants = Object.hasOwn(roleGrants, 'papers_wa_runtime') ? roleGrants.papers_wa_runtime : undefined;
+    if (isPlainRecord(waGrants)) {
+      for (const domainCol of D24_DOMAIN_COLLECTIONS) {
+        const rawActions = Object.hasOwn(waGrants, domainCol) ? waGrants[domainCol] : undefined;
+        if (!Array.isArray(rawActions)) {
+          fail('rbac', `papers_wa_runtime.${domainCol}`, `Missing required domain grant snapshot for papers_wa_runtime on ${domainCol}.`);
+          continue;
+        }
+        const actualSet = new Set(rawActions.filter((a) => typeof a === 'string' && a.length > 0));
+        for (const reqAct of runtimeDomainActionSet) {
+          if (!actualSet.has(reqAct)) {
+            fail('rbac', `papers_wa_runtime.${domainCol}`, `Role papers_wa_runtime missing required action '${reqAct}' on domain collection ${domainCol}.`);
           }
         }
       }

@@ -80,6 +80,145 @@ test('Papers Phase 4.2 (unit): D24 manifest defines 14 collections, valid custom
   assert.equal(empty.status, 503);
 });
 
+test('Papers Phase 4.2 (H-1/H-2/H-3 regressions): rejects inherited roles/privileges, cross-DB/cluster scopes across all 6 roles, malformed metadata, and WA wildcard/extra domain actions', () => {
+  const dbName = 'papers_audit_db';
+  const makeIndexes = () => {
+    const out = {};
+    for (const col of D24_COLLECTIONS) {
+      out[col.name] = [
+        { name: '_id_', key: { _id: 1 } },
+        ...col.indexes.map((i) => ({
+          name: i.name,
+          key: { ...i.key },
+          unique: true,
+          ...(i.partialFilterExpression ? { partialFilterExpression: { ...i.partialFilterExpression } } : {})
+        }))
+      ];
+    }
+    return out;
+  };
+  const evalWithRoles = (rolesInfoDocs) => evaluateD24Preflight({
+    hello: { isWritablePrimary: true, setName: 'rs0', logicalSessionTimeoutMinutes: 30 },
+    shardedCollections: [],
+    indexesByCollection: makeIndexes(),
+    roleGrants: normalizeRoleGrantsFromRolesInfo(rolesInfoDocs, dbName),
+    txProbeOk: true
+  });
+  const baseDocs = () => Object.values(buildCustomRoleDefinitions(dbName)).map((d) => ({
+    ...d,
+    privileges: d.privileges.map((p) => ({ resource: { ...p.resource }, actions: [...p.actions] })),
+    inheritedPrivileges: [],
+    roles: []
+  }));
+
+  // Valid baseline passes
+  assert.equal(evalWithRoles(baseDocs()).ready, true);
+
+  // H-1: readWrite inherited from D24 db
+  const h1ReadWrite = baseDocs().map((d) => (d.role === 'papers_ctrl_epoch'
+    ? { ...d, roles: [{ role: 'readWrite', db: dbName }], inheritedPrivileges: [{ resource: { db: dbName, collection: 'operation_logs' }, actions: ['find', 'update', 'remove'] }] }
+    : d));
+  assert.equal(evalWithRoles(h1ReadWrite).status, 503);
+
+  // H-1: dbAdmin inherited privileges
+  const h1DbAdmin = baseDocs().map((d) => (d.role === 'offline_od2'
+    ? { ...d, roles: [{ role: 'dbAdmin', db: dbName }], inheritedPrivileges: [{ resource: { db: dbName, collection: '' }, actions: ['dropDatabase', 'collMod'] }] }
+    : d));
+  assert.equal(evalWithRoles(h1DbAdmin).status, 503);
+
+  // H-1: root / cluster inherited privileges
+  const h1Root = baseDocs().map((d) => (d.role === 'checkpoint_publisher'
+    ? { ...d, roles: [{ role: 'root', db: 'admin' }], inheritedPrivileges: [{ resource: { cluster: true }, actions: ['anyAction'] }] }
+    : d));
+  assert.equal(evalWithRoles(h1Root).status, 503);
+
+  // H-1: non-empty `roles` even with empty inheritedPrivileges
+  const h1RolesOnly = baseDocs().map((d) => (d.role === 'offline_key_tool'
+    ? { ...d, roles: [{ role: 'read', db: dbName }], inheritedPrivileges: [] }
+    : d));
+  assert.equal(evalWithRoles(h1RolesOnly).status, 503);
+
+  // H-1: unexpected inheritedPrivileges even with empty `roles`
+  const h1InheritedOnly = baseDocs().map((d) => (d.role === 'papers_wa_runtime'
+    ? { ...d, inheritedPrivileges: [{ resource: { db: dbName, collection: 'operation_logs' }, actions: ['update'] }] }
+    : d));
+  assert.equal(evalWithRoles(h1InheritedOnly).status, 503);
+
+  // H-1: malformed / missing rolesInfo metadata fails closed
+  assert.equal(evalWithRoles(null).status, 503);
+  assert.equal(evalWithRoles([{ bad: true }]).status, 503);
+  const h1MissingPrivs = baseDocs().map((d) => (d.role === 'papers_ctrl_epoch' ? { role: d.role, roles: [] } : d));
+  assert.equal(evalWithRoles(h1MissingPrivs).status, 503);
+  const h1BadRolesField = baseDocs().map((d) => (d.role === 'papers_ctrl_epoch' ? { ...d, roles: 'readWrite' } : d));
+  assert.equal(evalWithRoles(h1BadRolesField).status, 503);
+
+  // H-2: cross-DB, empty-db, cluster, and malformed resource scopes rejected across ALL 6 roles
+  for (const roleName of D24_ROLE_NAMES) {
+    const emptyDb = baseDocs().map((d) => (d.role === roleName
+      ? { ...d, privileges: [...d.privileges, { resource: { db: '', collection: '' }, actions: ['find'] }] }
+      : d));
+    assert.equal(evalWithRoles(emptyDb).status, 503, `H-2 empty db should fail for ${roleName}`);
+
+    const adminDb = baseDocs().map((d) => (d.role === roleName
+      ? { ...d, privileges: [...d.privileges, { resource: { db: 'admin', collection: 'system.users' }, actions: ['find'] }] }
+      : d));
+    assert.equal(evalWithRoles(adminDb).status, 503, `H-2 admin db should fail for ${roleName}`);
+
+    const configDb = baseDocs().map((d) => (d.role === roleName
+      ? { ...d, privileges: [...d.privileges, { resource: { db: 'config', collection: 'collections' }, actions: ['find'] }] }
+      : d));
+    assert.equal(evalWithRoles(configDb).status, 503, `H-2 config db should fail for ${roleName}`);
+
+    const clusterScope = baseDocs().map((d) => (d.role === roleName
+      ? { ...d, privileges: [...d.privileges, { resource: { cluster: true }, actions: ['listDatabases'] }] }
+      : d));
+    assert.equal(evalWithRoles(clusterScope).status, 503, `H-2 cluster scope should fail for ${roleName}`);
+
+    const badResource = baseDocs().map((d) => (d.role === roleName
+      ? { ...d, privileges: [...d.privileges, { resource: 'invalid', actions: ['find'] }] }
+      : d));
+    assert.equal(evalWithRoles(badResource).status, 503, `H-2 malformed resource should fail for ${roleName}`);
+
+    const badActions = baseDocs().map((d) => (d.role === roleName
+      ? { ...d, privileges: [...d.privileges, { resource: { db: dbName, collection: 'papers' }, actions: 'find' }] }
+      : d));
+    assert.equal(evalWithRoles(badActions).status, 503, `H-2 malformed actions should fail for ${roleName}`);
+  }
+
+  // H-3: papers_wa_runtime wildcard '*', extra destructive domain action, unknown collection, missing action, duplicate action
+  const baseGrants = () => normalizeRoleGrantsFromRolesInfo(baseDocs(), dbName);
+  const evalGrants = (roleGrants) => evaluateD24Preflight({
+    hello: { isWritablePrimary: true, setName: 'rs0', logicalSessionTimeoutMinutes: 30 },
+    shardedCollections: [],
+    indexesByCollection: makeIndexes(),
+    roleGrants,
+    txProbeOk: true
+  });
+  const waWildcard = baseGrants();
+  waWildcard.papers_wa_runtime['*'] = ['dropDatabase', 'createUser'];
+  assert.equal(evalGrants(waWildcard).status, 503);
+
+  const waDropCol = baseGrants();
+  waDropCol.papers_wa_runtime.papers = ['find', 'insert', 'update', 'remove', 'dropCollection'];
+  assert.equal(evalGrants(waDropCol).status, 503);
+
+  const waUnknownCol = baseGrants();
+  waUnknownCol.papers_wa_runtime.sessions = ['find'];
+  assert.equal(evalGrants(waUnknownCol).status, 503);
+
+  const waMissingAct = baseGrants();
+  waMissingAct.papers_wa_runtime.reminders = ['find', 'insert'];
+  assert.equal(evalGrants(waMissingAct).status, 503);
+
+  const waDupAct = baseGrants();
+  waDupAct.papers_wa_runtime.papers = ['find', 'find', 'insert', 'update', 'remove'];
+  assert.equal(evalGrants(waDupAct).status, 503);
+
+  const waBadMap = baseGrants();
+  waBadMap.papers_wa_runtime = 'not-a-map';
+  assert.equal(evalGrants(waBadMap).status, 503);
+});
+
 test('Papers Phase 4.2 (live MongoDB replica set): D24 provisioning, index tamper detection, majority tx/rollback, and negative RBAC', {
   skip: !MONGO_URI ? 'Set GATE4_MONGO_URI to an auth-enabled disposable replica set to run live MongoDB D24 tests' : false
 }, async (t) => {
